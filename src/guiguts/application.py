@@ -4,7 +4,6 @@
 import argparse
 import logging
 from importlib.metadata import version
-from pathlib import Path
 import os
 import sys
 import tkinter as tk
@@ -35,7 +34,14 @@ from guiguts.content_providing import (
 )
 from guiguts.file import NUM_RECENT_FILES, File, the_file
 from guiguts.footnotes import FootnoteIndexStyle, footnote_check, footnote_mask
-from guiguts.html_convert import HTMLGeneratorDialog, HTMLMarkupTypes, add_css_file, end_of_css
+from guiguts.html_convert import (
+    HTMLGeneratorDialog,
+    HTMLMarkupTypes,
+    add_css_file,
+    end_of_css,
+    get_css_filenames,
+)
+>>>>>>> cc23628 (test functions no longer use user css.)
 from guiguts.html_tools import (
     CSSValidator,
     EbookmakerChecker,
@@ -1362,13 +1368,13 @@ class Guiguts:
             "HTML Ext~ract Alt Text", lambda: HTMLAltTextChecker().run()
         )
         html_menu.add_button("HTML Language ~Finder", lambda: LanguageFinder().run())
-        css_dir = Path(preferences.prefsdir, "css")
-        if os.path.exists(css_dir):
+        css_filenames = get_css_filenames()
+        if css_filenames:
             css_menu = html_menu.add_submenu("A~dd CSS")
-            for css_file in sorted(css_dir.glob("*.css")):
+            for file in css_filenames:
                 css_menu.add_button(
-                    css_file.name,
-                    lambda fn=css_file.name: add_css_file(fn),  # type: ignore[misc]
+                    file,
+                    lambda fn=file: add_css_file(fn),  # type: ignore[misc]
                 )
         html_menu.add_separator()
         html_menu.add_button("~Unmatched HTML Tags", unmatched_html_markup)
