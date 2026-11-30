@@ -135,14 +135,14 @@ from guiguts.misc_tools import (
 )
 from guiguts.page_details import PageDetailsDialog
 from guiguts.preferences import preferences, PrefKey, PersistentBoolean
-from guiguts.root import root
+from guiguts.root import root, install_macos_hide_workaround
 from guiguts.search import (
     show_search_dialog,
     find_next,
     replace_matched_string,
     SearchDialog,
 )
-from guiguts.spell import spell_check
+from guiguts.spell import spell_check, LanguageFinder
 from guiguts.tools.bookloupe import bookloupe_check
 from guiguts.tools.jeebies import jeebies_check, JeebiesParanoiaLevel
 from guiguts.tools.levenshtein import levenshtein_check, LevenshteinEditDistance
@@ -557,6 +557,12 @@ class Guiguts:
         preferences.set_default(PrefKey.PREF_TAB_CURRENT, 0)
         preferences.set_default(PrefKey.SPELL_THRESHOLD, 3)
         preferences.set_default(PrefKey.SPELL_SUGGESTIONS, True)
+        preferences.set_default(PrefKey.LANGUAGE_FINDER_EXCLUDE, "en")
+        preferences.set_default(PrefKey.LANGUAGE_FINDER_INCLUDE, "fr")
+        preferences.set_default(PrefKey.LANGUAGE_FINDER_EXCLUDE_HISTORY, ["en"])
+        preferences.set_default(
+            PrefKey.LANGUAGE_FINDER_INCLUDE_HISTORY, ["de", "es", "fr", "nl", "pt"]
+        )
         preferences.set_default(PrefKey.UNMATCHED_NESTABLE, False)
         preferences.set_default(PrefKey.UNMATCHED_WITHIN_PARA, False)
         preferences.set_default(
@@ -873,6 +879,7 @@ class Guiguts:
             )
             root().createcommand("tk::mac::OpenDocument", self.open_document)
             root().createcommand("tk::mac::Quit", self.quit_program)
+            install_macos_hide_workaround(root())
 
         menubar_metadata().set_shortcuts_from_prefs()
         self.recreate_menus()
@@ -931,8 +938,8 @@ class Guiguts:
             WordFrequencyDialog.highlight_charsuite_refresh(),
         )
         cp_menu.add_separator()
-        cp_menu.add_button("Run ~Dehyphenator...", lambda: DehyphenatorChecker().run())
         cp_menu.add_button("~Filter File...", cp_show_process_dialog)
+        cp_menu.add_button("Run ~Dehyphenator...", lambda: DehyphenatorChecker().run())
         cp_menu.add_button("Fix ~Common English Scannos...", cp_fix_common_scannos)
         cp_menu.add_button("Add [~Blank Page] to Empty Pages", cp_fix_empty_pages)
         cp_menu.add_button("Fix ~Olde Englifh...", cp_fix_englifh)
@@ -1319,6 +1326,7 @@ class Guiguts:
             "Google Books Ngram ~Viewer (opens in browser)",
             open_ngram,
         )
+        tools_menu.add_separator()
 
     def init_text_menu(self) -> None:
         """Create the Text menu."""
@@ -1358,6 +1366,7 @@ class Guiguts:
         html_menu.add_button(
             "HTML Ext~ract Alt Text", lambda: HTMLAltTextChecker().run()
         )
+        html_menu.add_button("HTML Language ~Finder", lambda: LanguageFinder().run())
         css_filenames = get_css_filenames()
         if css_filenames:
             css_menu = html_menu.add_submenu("A~dd CSS")

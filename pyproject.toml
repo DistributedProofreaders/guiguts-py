@@ -1,14 +1,14 @@
 [tool.poetry]
 name = "guiguts"
-version = "2.1.9"
+version = "2.1.11"
 description = "Guiguts version 2, Python/tkinter version"
 authors = ["DP Guiguts Dev Team <windymilla@users.noreply.github.com>"]
 readme = "README.md"
 packages = [{include = "guiguts", from = "src"}]
 
 [tool.poetry.dependencies]
-python = "^3.11"
-Pillow = "^12.3"
+python = ">=3.11.5,<4.0"
+Pillow = "^13.0"
 pywin32 = {version = ">=312,<313", platform = "win32"}
 roman = "^5.2"
 regex = "^2026.9"
