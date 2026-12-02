@@ -1,8 +1,6 @@
 """Tools relating to HTML."""
 
 import gzip
-from html.parser import HTMLParser
-from importlib.metadata import version
 import io
 import logging
 import os
@@ -16,6 +14,7 @@ import zipfile
 from collections.abc import Callable
 from enum import StrEnum
 from html.parser import HTMLParser
+from importlib.metadata import version
 from pathlib import Path
 from tkinter import ttk
 from typing import Any
