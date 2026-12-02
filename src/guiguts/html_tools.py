@@ -8,7 +8,6 @@ import shutil
 import subprocess
 import threading
 import tkinter as tk
-from urllib.parse import urlsplit
 import webbrowser
 import xml.sax
 import zipfile
@@ -18,6 +17,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from tkinter import ttk
 from typing import Any
+from urllib.parse import urlsplit
 
 import regex as re
 import requests
