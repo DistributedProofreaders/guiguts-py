@@ -1,44 +1,45 @@
 """Store, analyze and report on word frequency and inconsistencies."""
 
-from collections import Counter
-from enum import StrEnum, auto
 import importlib.resources
 import json
 import logging
 import tkinter as tk
-from tkinter import ttk
-from typing import Any, Callable, Optional, cast
 import unicodedata
+from collections import Counter
+from collections.abc import Callable
+from enum import StrEnum, auto
+from tkinter import ttk
+from typing import Any, cast
 
 import regex as re
 
 from guiguts.checkers import CheckerDialog, CheckerEntry, CheckerSortType
-from guiguts.data import confusables
 from guiguts.content_providing import CPCharSuitesDialog
-from guiguts.maintext import maintext, HighlightTag
-from guiguts.misc_tools import tool_save, do_open_ngram
+from guiguts.data import confusables
+from guiguts.maintext import HighlightTag, maintext
+from guiguts.misc_tools import do_open_ngram, tool_save
 from guiguts.preferences import (
-    preferences,
     PersistentBoolean,
     PersistentString,
     PrefKey,
+    preferences,
 )
 from guiguts.search import SearchDialog
 from guiguts.utilities import (
-    sing_plur,
     DiacriticRemover,
     IndexRange,
     IndexRowCol,
-    sound_bell,
-    process_accel,
     cmd_ctrl_string,
     non_text_line,
+    process_accel,
+    sing_plur,
+    sound_bell,
 )
 from guiguts.widgets import (
+    Busy,
     Combobox,
     ToolTip,
     mouse_bind,
-    Busy,
 )
 
 logger = logging.getLogger(__package__)
@@ -1165,9 +1166,11 @@ class WordFrequencyDialog(CheckerDialog):
         """Populate the WF dialog with the list of all ALLCAPS words, excluding single characters."""
         self.wf_populate_by_match(
             "ALLCAPS",
-            lambda word: len(word) > 1
-            and re.search(r"\p{IsUpper}", word)
-            and not re.search(r"\p{IsLower}", word),
+            lambda word: (
+                len(word) > 1
+                and re.search(r"\p{IsUpper}", word)
+                and not re.search(r"\p{IsLower}", word)
+            ),
         )
 
     def wf_populate_mixedcase(self) -> None:
@@ -1180,13 +1183,15 @@ class WordFrequencyDialog(CheckerDialog):
         word_chunk_regex = r"\p{Upper}?[\p{Lower}\p{Mark}\d'’*-]*"
         self.wf_populate_by_match(
             "MiXeD CasE",
-            lambda word: re.search(r"\p{Upper}", word)
-            and re.search(r"\p{Lower}", word)
-            and not re.fullmatch(
-                rf"{word_chunk_regex}([-'’\.]{word_chunk_regex})*",
-                word,
-            )
-            and not re.match(r"Ma?c\p{Upper}", word),
+            lambda word: (
+                re.search(r"\p{Upper}", word)
+                and re.search(r"\p{Lower}", word)
+                and not re.fullmatch(
+                    rf"{word_chunk_regex}([-'’\.]{word_chunk_regex})*",
+                    word,
+                )
+                and not re.match(r"Ma?c\p{Upper}", word)
+            ),
         )
 
     def wf_populate_initialcaps(self) -> None:
@@ -1490,7 +1495,7 @@ class WordFrequencyDialog(CheckerDialog):
     @classmethod
     def highlight_charsuite_refresh(cls) -> None:
         """Maybe redraw WF display due to charsuite highlight change."""
-        dlg: Optional[WordFrequencyDialog] = WordFrequencyDialog.get_dialog()
+        dlg: WordFrequencyDialog | None = WordFrequencyDialog.get_dialog()
         if dlg is None:
             return
         if preferences.get(PrefKey.WFDIALOG_SORT_TYPE) != WFDisplayType.CHAR_COUNTS:

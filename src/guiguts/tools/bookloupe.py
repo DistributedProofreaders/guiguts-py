@@ -4,15 +4,15 @@
 # was based on https://sourceforge.net/projects/gutcheck
 
 import logging
-from typing import Optional, Any
+from typing import Any
 
 import regex as re
 import roman  # type: ignore[import-untyped]
 
-from guiguts.checkers import CheckerDialog, CheckerViewOptionsDialog, CheckerFilterText
+from guiguts.checkers import CheckerDialog, CheckerFilterText, CheckerViewOptionsDialog
 from guiguts.maintext import maintext
 from guiguts.misc_tools import tool_save
-from guiguts.utilities import IndexRange, DiacriticRemover, non_text_line
+from guiguts.utilities import DiacriticRemover, IndexRange, non_text_line
 
 logger = logging.getLogger(__package__)
 
@@ -177,7 +177,7 @@ class BookloupeChecker:
 
     def __init__(self) -> None:
         """Initialize BookloupeChecker class."""
-        self.dialog: Optional[BookloupeCheckerDialog] = None
+        self.dialog: BookloupeCheckerDialog | None = None
         self.hebe_regex = re.compile(
             r'(?i)(\b(be could|be would|be is|was be|is be|to he)|",? be)\b'
         )

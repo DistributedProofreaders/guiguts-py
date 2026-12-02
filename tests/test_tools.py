@@ -3,7 +3,8 @@
 import pytest
 
 from guiguts.application import Guiguts
-from guiguts.html_convert import do_html_autogenerate, HTMLGeneratorDialog
+from guiguts.html_convert import HTMLGeneratorDialog, do_html_autogenerate
+
 from .test_support import run_test
 
 
@@ -15,7 +16,9 @@ from .test_support import run_test
     ],
 )
 def test_htmlconvert_output(
-    guiguts_app: Guiguts, base_in: str, base_exp: str  # pylint: disable=unused-argument
+    guiguts_app: Guiguts,  # pylint: disable=unused-argument
+    base_in: str,
+    base_exp: str,
 ) -> None:
     """Test the HTML conversion tool."""
 

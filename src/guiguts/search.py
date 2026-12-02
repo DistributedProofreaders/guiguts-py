@@ -2,33 +2,34 @@
 
 import logging
 import tkinter as tk
-from tkinter import ttk
-from tkinter import font as tk_font
 import traceback
-from typing import Any, Tuple, Optional, Callable
+from collections.abc import Callable
+from tkinter import font as tk_font
+from tkinter import ttk
+from typing import Any
 
 import regex as re
 import roman  # type: ignore[import-untyped]
 
 from guiguts.checkers import CheckerDialog, CheckerMatchType
-from guiguts.maintext import maintext, TclRegexCompileError, FindMatch, menubar_metadata
-from guiguts.preferences import preferences, PersistentBoolean, PrefKey, PersistentInt
+from guiguts.maintext import FindMatch, TclRegexCompileError, maintext, menubar_metadata
+from guiguts.preferences import PersistentBoolean, PersistentInt, PrefKey, preferences
 from guiguts.utilities import (
-    sound_bell,
-    IndexRowCol,
     IndexRange,
-    sing_plur,
-    process_accel,
+    IndexRowCol,
     make_anchor,
+    process_accel,
+    sing_plur,
+    sound_bell,
 )
 from guiguts.widgets import (
-    ToplevelDialog,
+    Busy,
     Combobox,
+    ToolTip,
+    ToplevelDialog,
     mouse_bind,
     register_focus_widget,
-    Busy,
     themed_style,
-    ToolTip,
 )
 
 logger = logging.getLogger(__package__)
@@ -502,7 +503,7 @@ class SearchDialog(ToplevelDialog):
         geometry = re.sub(r"(\d+x)\d+(.+)", rf"\g<1>{height + offset}\g<2>", geometry)
         self.geometry(geometry)
 
-    def is_valid_regex(self, new_value: Optional[str] = None) -> bool:
+    def is_valid_regex(self, new_value: str | None = None) -> bool:
         """Validation routine for Search Combobox - check value is a valid regex.
 
         Note that it always returns True because we want user to be able to type
@@ -607,7 +608,7 @@ class SearchDialog(ToplevelDialog):
         )
         return "break"
 
-    def count_clicked(self) -> Optional[list[FindMatch]]:
+    def count_clicked(self) -> list[FindMatch] | None:
         """Count how many times search string occurs in file (or selection).
 
         Display count in Search dialog.
@@ -1161,7 +1162,7 @@ def get_search_start(backwards: bool) -> IndexRowCol:
 def strip_outer_lookarounds(pattern: str) -> str:
     """Remove leading/trailing lookahead/behind constructs from a regex pattern."""
 
-    def find_matching_paren(s: str, start: int) -> Optional[int]:
+    def find_matching_paren(s: str, start: int) -> int | None:
         """Find index of matching ')' for '(' at index start, considering nesting."""
         depth = 0
         for i in range(start, len(s)):
@@ -1329,7 +1330,7 @@ def get_regex_replacement(
     return replace_str
 
 
-def get_search_ranges() -> Tuple[Optional[list[IndexRange]], str]:
+def get_search_ranges() -> tuple[list[IndexRange] | None, str]:
     """Get ranges to search over, based on checkbox settings.
 
     Returns:
