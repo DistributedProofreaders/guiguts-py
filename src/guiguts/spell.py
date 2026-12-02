@@ -3,11 +3,13 @@
 import importlib.resources
 import logging
 import tkinter as tk
+import unicodedata
 from collections.abc import Callable
 from pathlib import Path
 from tkinter import ttk
-from typing import Callable, Optional, Any
-import unicodedata
+from typing import Any, Optional
+
+import regex as re
 from rapidfuzz import process
 from rapidfuzz.distance import Levenshtein
 
@@ -26,7 +28,7 @@ from guiguts.utilities import (
     non_text_line,
     process_accel,
 )
-from guiguts.widgets import ToolTip, mouse_bind, Combobox, Busy
+from guiguts.widgets import Busy, Combobox, ToolTip, mouse_bind
 
 logger = logging.getLogger(__package__)
 
