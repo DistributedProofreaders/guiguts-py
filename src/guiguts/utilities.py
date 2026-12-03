@@ -399,17 +399,19 @@ def get_keyboard_layout() -> int:
 class DiacriticRemover:
     """Supports removal of diacritics from strings."""
 
-    outliers: Mapping
     source_outliers = "æ  ǽ  đ ð ƒ ħ ı ł ø ǿ œ  ß  ŧ Æ  Ǽ  Ð Ƒ Ħ I Ł Ø Ǿ Œ  ẞ  Ŧ Þ  þ"
     target_outliers = "ae ae d d f h i l o o oe ss t AE AE D F H I L O O OE SS T TH th"
+    outliers: Mapping = str.maketrans(
+        dict(zip(source_outliers.split(), target_outliers.split(), strict=True))
+    )
 
     @classmethod
     def setup_outliers(cls, source_outliers: str, target_outliers: str) -> None:
         """Setup the outliers mapping from source & target strings.
 
         Should be called with the relevant outliers when the language is changed."""
-        DiacriticRemover.outliers = str.maketrans(
-            dict(zip(source_outliers.split(), target_outliers.split()))
+        cls.outliers = str.maketrans(
+            dict(zip(source_outliers.split(), target_outliers.split(), strict=True))
         )
 
     @classmethod
@@ -420,15 +422,9 @@ class DiacriticRemover:
         First fixes a few outliers, like ǿ --> o, then uses Unicode Normalization
         to decompose string, then discards combining characters.
         """
-        try:
-            DiacriticRemover.outliers
-        except AttributeError:
-            DiacriticRemover.setup_outliers(
-                DiacriticRemover.source_outliers, DiacriticRemover.target_outliers
-            )
         return "".join(
             char
-            for char in normalize("NFD", string.translate(DiacriticRemover.outliers))
+            for char in normalize("NFD", string.translate(cls.outliers))
             if not combining(char)
         )
 

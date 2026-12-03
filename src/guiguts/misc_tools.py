@@ -824,7 +824,7 @@ def unmatched_brackets() -> None:
                 return "[][]", False
             case "]":
                 return "[][]", True
-        assert False, f"'{bracket_in}' is not a bracket character"
+        raise AssertionError(f"'{bracket_in}' is not a bracket character")
 
     unmatched_markup_check(
         UnmatchedBracketDialog,
@@ -2567,7 +2567,11 @@ class CurlyQuotesDialog(CheckerDialog):
             linebeg = f"{line_num}.0"
             lineend = maintext().index(f"{line_num}.end")
 
-            def add_quote_entry(prefix: str) -> None:
+            def add_quote_entry(
+                prefix: str,
+                linebeg: str = linebeg,
+                lineend: str = lineend,
+            ) -> None:
                 """Add entry highlighting matched quote. Only report any given quote once.
 
                 Args:
