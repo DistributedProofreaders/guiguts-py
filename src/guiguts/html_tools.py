@@ -1498,6 +1498,26 @@ class HTMLLinkChecker:
         parser = HTMLParserLink()
         parser.feed(maintext().get_text())
 
+        # Also check style block for refs to image files, e.g. `background-image: url('images/illo.jpg')`
+        if end_style := maintext().search("</style>", "1.0", tk.END):
+            end_rowcol = IndexRowCol(end_style)
+            search_start = IndexRowCol("1.0")
+            while True:
+                search_range = IndexRange(search_start, end_rowcol)
+                match = maintext().find_match(
+                    r"url *\(.*?\)", search_range, regexp=True
+                )
+                if match is None:
+                    break
+                text = maintext().get_match_text(match)
+                text = re.sub(r"^.*?['\"]", "", text)
+                text = re.sub(r"['\"].*$", "", text)
+                # Store position 5 characters before "url" since `get_url_range` expects that
+                temp_rowcol = maintext().rowcol(f"{match.rowcol.index()}-5c")
+                urls.append(UrlPos(text, (temp_rowcol.row, temp_rowcol.col), 0))
+                search_start = match.rowcol
+                search_start.col += match.count
+
         n_externals = 0
         # Report on any broken links
         for link in links:
