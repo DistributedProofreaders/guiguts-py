@@ -122,10 +122,9 @@ class SearchDialog(ToplevelDialog):
 
         # Initialize "Selection" variable on first instantiation.
         # Persistent only during this run of the program.
-        try:
-            SearchDialog.selection
-        except AttributeError:
+        if not hasattr(SearchDialog, "selection"):
             SearchDialog.selection = tk.BooleanVar(value=False)
+
         kwargs["resize_y"] = False
         kwargs["disable_geometry_save"] = True
         super().__init__("Search & Replace", *args, **kwargs)
@@ -976,9 +975,7 @@ def find_next(previous: bool = False) -> None:
     Args:
         previous: True to return to previous match, i.e. opposite direction of "Reverse" flag.
     """
-    try:
-        SearchDialog.selection
-    except AttributeError:
+    if not hasattr(SearchDialog, "selection"):
         sound_bell()
         return  # Dialog has never been instantiated
 
@@ -1045,9 +1042,7 @@ def _do_find_next(
 
 def replace_matched_string() -> None:
     """Replace the found string with the replacement."""
-    try:
-        SearchDialog.selection
-    except AttributeError:
+    if not hasattr(SearchDialog, "selection"):
         sound_bell()
         return  # Dialog has never been instantiated
 
