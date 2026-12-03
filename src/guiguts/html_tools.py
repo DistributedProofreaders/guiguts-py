@@ -1279,7 +1279,7 @@ class CSSValidator:
                 self.line = ""
                 self.skippedstring = ""
                 self.message = ""
-                self.pass_fail = "FAILED"
+                self.ok_fail = "FAILED"
 
             def startElement(self, name: str, _: Any) -> None:
                 """Handle an XML start tag.
@@ -1306,7 +1306,7 @@ class CSSValidator:
                         self.message += re.sub("\n+", RETURN_ARROW, content).strip()
                     case "m:validity":
                         if content.strip() == "true":
-                            self.pass_fail = "PASSED"
+                            self.ok_fail = "PASSED"
 
             def endElement(self, name: str) -> None:
                 """Handle an XML end tag - add error to dialog
@@ -1321,7 +1321,7 @@ class CSSValidator:
                         else:
                             level = "CSS Level 2.1"
                         self.dialog.add_header(
-                            f"{self.pass_fail} {level} validation.", ""
+                            f"{self.ok_fail} {level} validation.", ""
                         )
                     case "m:error":
                         message = re.sub(f"^{RETURN_ARROW}+", "", self.message)
@@ -1336,7 +1336,7 @@ class CSSValidator:
                         self.dialog.add_entry(message, location)
 
         xml_handler = XMLHandler(self.dialog)
-        xml.sax.parseString(response.text, xml_handler)
+        xml.sax.parseString(response.text, xml_handler)  # noqa: S317 - trust XML from CSS validator
 
         self.dialog.display_entries()
 
@@ -1877,7 +1877,7 @@ class EbookmakerChecker:
 
         # Find the proper path to the venv
         result = subprocess.run(
-            ["pipenv", "--venv"],
+            ["pipenv", "--venv"],  # noqa: S607 - don't want to specify complete path to command
             capture_output=True,
             text=True,
             cwd=cwd,
@@ -1937,7 +1937,7 @@ class EbookmakerChecker:
         command.append(f"--title={title}")
         command.append(file_name)
 
-        result = subprocess.run(
+        result = subprocess.run(  # noqa: S603 - command is not "untrusted input"
             command,
             capture_output=False,
             stdout=subprocess.PIPE,
@@ -3092,7 +3092,7 @@ def latex_svg_convert() -> None:
         f.write(maintext().get_text())
     # Run m2svg and capture stdout & stderr
     with open(err_file, "w", encoding="utf-8") as err:
-        subprocess.run(
+        subprocess.run(  # noqa: S603 - command is not "untrusted input"
             [m2svg, "-i", tmp_file, "-o", svg_file],
             stdout=err,
             stderr=subprocess.STDOUT,
