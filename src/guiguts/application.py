@@ -3,11 +3,9 @@
 
 import argparse
 import logging
-from importlib.metadata import version
 import os
 import sys
 import tkinter as tk
-from typing import Optional
 import unicodedata
 import webbrowser
 from importlib.metadata import version
@@ -38,10 +36,8 @@ from guiguts.html_convert import (
     HTMLGeneratorDialog,
     HTMLMarkupTypes,
     add_css_file,
-    end_of_css,
     get_css_filenames,
 )
->>>>>>> cc23628 (test functions no longer use user css.)
 from guiguts.html_tools import (
     CSSValidator,
     EbookmakerChecker,
