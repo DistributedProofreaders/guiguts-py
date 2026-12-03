@@ -14,6 +14,7 @@ import zipfile
 from collections.abc import Callable
 from enum import StrEnum
 from html.parser import HTMLParser
+from importlib.metadata import version
 from pathlib import Path
 from tkinter import ttk
 from typing import Any
@@ -1950,6 +1951,7 @@ class EbookmakerCheckerAPI:
     def __init__(self) -> None:
         """Initialize ebookmaker checker."""
 
+        self.headers = {"user-agent": f"guiguts/{version('guiguts')}"}
         self.dialog = EbookmakerCheckerAPIDialog.show_dialog(
             rerun_command=self.run,
             sort_key_alpha=ebookmaker_sort_key_type,
@@ -2074,6 +2076,7 @@ class EbookmakerCheckerAPI:
                     "title": get_title(),
                 },
                 timeout=timeout,
+                headers=self.headers,
             )
         except (requests.exceptions.Timeout, TimeoutError) as exc:
             report_exception(f"Initial request to {url} timed out.", exc)
@@ -2100,7 +2103,9 @@ class EbookmakerCheckerAPI:
 
         # Get output.txt
         try:
-            output_response = requests.get(output_txt_url, timeout=timeout)
+            output_response = requests.get(
+                output_txt_url, timeout=timeout, headers=self.headers
+            )
         except (requests.exceptions.Timeout, TimeoutError) as exc:
             report_exception("Download request for output.txt timed out.", exc)
             return
@@ -2128,7 +2133,9 @@ class EbookmakerCheckerAPI:
             get_name = f"{ebooknum}-{ftype}"
             put_name = f"{file_base}-{ftype}"
             try:
-                response = requests.get(f"{output_dir}/{get_name}", timeout=timeout)
+                response = requests.get(
+                    f"{output_dir}/{get_name}", timeout=timeout, headers=self.headers
+                )
             except (requests.exceptions.Timeout, TimeoutError) as exc:
                 report_exception(f"Download request for {put_name} timed out.", exc)
                 break
