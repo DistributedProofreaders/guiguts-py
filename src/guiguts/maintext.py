@@ -10,7 +10,7 @@ from html.parser import HTMLParser
 from idlelib.redirector import WidgetRedirector  # type: ignore[import-not-found, import-untyped]
 from tkinter import Text, messagebox, ttk
 from tkinter import font as tk_font
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 
 import regex as re
 
@@ -1964,7 +1964,7 @@ class MainText(tk.Text):
         self,
         insert_pos: IndexRowCol,
         focus: bool = True,
-        focus_widget: Optional["MainText | TextPeer"] = None,
+        focus_widget: "MainText" | "TextPeer" | None = None,
         see_end_rowcol: IndexRowCol | None = None,
         top_of_page: bool = False,
         store_location: bool = True,

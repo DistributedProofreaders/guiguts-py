@@ -4,7 +4,7 @@ import logging
 import tkinter as tk
 from enum import StrEnum, auto
 from tkinter import ttk
-from typing import Any, Optional
+from typing import Any
 
 import regex as re
 import roman  # type: ignore[import-untyped]
@@ -28,7 +28,7 @@ from guiguts.widgets import Busy, ToolTip
 
 logger = logging.getLogger(__package__)
 
-_THE_FOOTNOTE_CHECKER: Optional["FootnoteChecker"] = None
+_THE_FOOTNOTE_CHECKER: "FootnoteChecker" | None = None
 
 INSERTION_MARK_PREFIX = "Shadow"
 UNPAIRED_ANCHOR_PREFIX = "UNPAIRED ANCHOR: "
