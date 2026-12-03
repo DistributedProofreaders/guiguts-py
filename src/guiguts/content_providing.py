@@ -1679,7 +1679,7 @@ class CPRenumberDialog(ToplevelDialog):
         # To avoid overwriting, rename to temporary names first
         # First pass: rename to temporary names to avoid collisions
         temp_files: list[Path] = []
-        for idx, file in enumerate(files, start=1):
+        for file in files:
             temp_name = src_dir / f"__temp_{file.name}"
             file.rename(temp_name)
             temp_files.append(temp_name)
@@ -1935,7 +1935,7 @@ def cp_fix_englifh() -> None:
             # Ensure we preserve the case of the original, e.g. Thanklefs --> Thankless
             # but not for uppercase "F", e.g. "fire"-->"*ire", but "Fire" --> "Fire"
             replacement = "".join(
-                o if o.isupper() else e for e, o in zip(english, original)
+                o if o.isupper() else e for e, o in zip(english, original, strict=True)
             )
             if replacement != original:
                 start_rowcol = maintext().rowcol(start)

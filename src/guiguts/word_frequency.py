@@ -979,7 +979,7 @@ class WordFrequencyDialog(CheckerDialog):
             case WFDisplayType.REGEXP:
                 self.wf_populate_regexps()
             case _ as bad_value:
-                assert False, f"Invalid WFDisplayType: {bad_value}"
+                raise AssertionError(f"Invalid WFDisplayType: {bad_value}")
         self.goto_word(0, force_first=True)
 
     def wf_populate_all(self) -> None:
