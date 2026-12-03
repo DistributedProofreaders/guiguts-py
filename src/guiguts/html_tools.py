@@ -1,61 +1,62 @@
 """Tools relating to HTML."""
 
-from enum import StrEnum
 import gzip
-from html.parser import HTMLParser
 import io
 import logging
 import os
-from pathlib import Path
-import subprocess
-import tkinter as tk
-from tkinter import ttk
-from typing import Optional, Any, Callable
-import xml.sax
 import shutil
+import subprocess
 import threading
+import tkinter as tk
 import webbrowser
+import xml.sax
 import zipfile
+from collections.abc import Callable
+from enum import StrEnum
+from html.parser import HTMLParser
+from pathlib import Path
+from tkinter import ttk
+from typing import Any
 
-from PIL import Image, ImageTk, UnidentifiedImageError
 import regex as re
 import requests
 import roman  # type: ignore[import-untyped]
+from PIL import Image, ImageTk, UnidentifiedImageError
 
 from guiguts.checkers import CheckerDialog, CheckerEntry, CheckerEntrySeverity
 from guiguts.file import the_file
 from guiguts.html_convert import make_anchor_id
-from guiguts.maintext import maintext, menubar_metadata, HighlightTag
+from guiguts.maintext import HighlightTag, maintext, menubar_metadata
 from guiguts.page_details import (
-    PageDetail,
-    PageDetails,
     STYLE_ARABIC,
     STYLE_ROMAN,
+    PageDetail,
+    PageDetails,
 )
 from guiguts.preferences import (
-    PersistentString,
     PersistentBoolean,
+    PersistentString,
     PrefKey,
     preferences,
 )
 from guiguts.utilities import (
-    IndexRange,
-    sound_bell,
     DiacriticRemover,
+    IndexRange,
     IndexRowCol,
     folder_dir_str,
     is_windows,
     make_anchor,
+    sound_bell,
 )
 from guiguts.widgets import (
-    ToplevelDialog,
     Busy,
     Combobox,
-    ToolTip,
-    TreeviewList,
-    mouse_bind,
-    grab_focus,
     FileDialog,
+    ToolTip,
+    ToplevelDialog,
+    TreeviewList,
+    grab_focus,
+    mouse_bind,
 )
 
 logger = logging.getLogger(__package__)
@@ -89,11 +90,11 @@ class HTMLImageBaseDialog(ToplevelDialog):
         """
         super().__init__(str(dlg_type))
 
-        self.image: Optional[Image.Image] = None
-        self.imagetk: Optional[ImageTk.PhotoImage] = None
+        self.image: Image.Image | None = None
+        self.imagetk: ImageTk.PhotoImage | None = None
         self.width = 0
         self.height = 0
-        self.illo_range: Optional[IndexRange] = None
+        self.illo_range: IndexRange | None = None
         self.mark_img_start = HTMLImageEditDialog.get_dlg_name() + "ImgStart"
         self.mark_img_end = HTMLImageEditDialog.get_dlg_name() + "ImgEnd"
         self.mark_alt_start = HTMLImageEditDialog.get_dlg_name() + "AltStart"
@@ -871,12 +872,11 @@ class HTMLImageBaseDialog(ToplevelDialog):
         unit_type = preferences.get(PrefKey.HTML_IMAGE_UNIT)
         width = self.width_textvariable.get()
         height = self.height_textvariable.get()
-        img_size = img_class = fig_class = style = ""
+        img_size = fig_class = style = ""
         if unit_type == "px":
             img_size = f' width="{width}" height="{height}"'
             style = f' style="width: {width}px;"'
         else:
-            img_class = ' class="w100"'
             fig_class = " illow"
             fig_class += "p" if unit_type == "%" else "e"
             fig_class += width.replace(".", "_")
@@ -894,7 +894,7 @@ class HTMLImageBaseDialog(ToplevelDialog):
             html = f'<hr class="hrimage {hr_class}">'
         else:
             html = f'<figure class="{alignment}{fig_class}" id="{image_id}"{style}>\n'
-            html += f'  <img{img_class} src="{filename}"{img_size}{alt}{role}>\n'
+            html += f'  <img src="{filename}"{img_size}{alt}{role}>\n'
             html += f"{caption}</figure>"
 
         maintext().undo_block_begin()
@@ -1167,7 +1167,7 @@ class HTMLValidator:
             except KeyError:
                 line = "Data error - no message found"
             try:
-                error_type = f'{message["type"].upper()}: '
+                error_type = f"{message['type'].upper()}: "
             except KeyError:
                 error_type = ""
 
@@ -2680,8 +2680,10 @@ class HTMLMarkupDialog(ToplevelDialog):
                 ttk.Button(
                     markup_frame,
                     text=f"<{markup}>",
-                    command=lambda attr_key=attr_key, markup=markup, cbx=cbx: self.add_custom_markup(  # type: ignore[misc]
-                        attr_key, markup, cbx
+                    command=lambda attr_key=attr_key, markup=markup, cbx=cbx: (
+                        self.add_custom_markup(  # type: ignore[misc]
+                            attr_key, markup, cbx
+                        )
                     ),
                 ).grid(
                     row=first_row + row,
@@ -2718,7 +2720,7 @@ class HTMLMarkupDialog(ToplevelDialog):
 
     @classmethod
     def add_custom_markup(
-        cls, attr_key: PrefKey, markup: str, cbx: Optional[Combobox]
+        cls, attr_key: PrefKey, markup: str, cbx: Combobox | None
     ) -> None:
         """Add custom markup around selected text, or if none, just insert it.
 
@@ -2886,7 +2888,7 @@ class HTMLLinksDialog(ToplevelDialog):
             anchor_frame, text="Insert Anchor At Selection", command=self.insert_anchor
         ).grid(row=0, column=0)
 
-    def insert_ilink(self, event: Optional[tk.Event]) -> None:
+    def insert_ilink(self, event: tk.Event | None) -> None:
         """Insert internal link corresponding to row clicked.
 
         Args:
@@ -3048,7 +3050,7 @@ def latex_svg_convert() -> None:
         )
     # Check if anything in err_file, except "...Finished"
     try:
-        with open(err_file, "r", encoding="utf-8") as fh:
+        with open(err_file, encoding="utf-8") as fh:
             for line in fh:
                 if (
                     line == ""

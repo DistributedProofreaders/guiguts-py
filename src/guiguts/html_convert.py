@@ -1,12 +1,11 @@
 """Functions to convert from text to HTML."""
 
-from enum import StrEnum, auto
 import importlib.resources
 import logging
-from pathlib import Path
 import tkinter as tk
-from tkinter import ttk, messagebox
-from typing import Optional
+from enum import StrEnum, auto
+from pathlib import Path
+from tkinter import messagebox, ttk
 
 import regex as re
 
@@ -16,24 +15,24 @@ from guiguts.maintext import maintext
 from guiguts.misc_tools import tool_save
 from guiguts.page_details import PAGE_LABEL_PREFIX, PageDetail
 from guiguts.preferences import (
-    preferences,
-    PrefKey,
-    PersistentString,
     PersistentBoolean,
+    PersistentString,
+    PrefKey,
+    preferences,
 )
 from guiguts.utilities import (
-    IndexRange,
     DiacriticRemover,
+    IndexRange,
     IndexRowCol,
     is_test,
     process_accel,
 )
-from guiguts.widgets import ToplevelDialog, Busy
+from guiguts.widgets import Busy, ToplevelDialog
 
 logger = logging.getLogger(__package__)
 
 css_indents: set[int] = set()
-BOOK_TITLE: Optional[str] = None
+BOOK_TITLE: str | None = None
 DEFAULT_HTML_DIR = importlib.resources.files(html)
 HTML_HEADER_NAME = "html_header.txt"
 PAGE_ID_PREFIX = "Page_"
@@ -1619,7 +1618,7 @@ def html_add_chapter_divs() -> None:
     enclose pagenum spans where appropriate."""
     h2_end = "1.0"
     while h2_start := maintext().search("  <h2", h2_end, tk.END):
-        h2_end = f'{maintext().search("</h2>", h2_start, tk.END)} lineend'
+        h2_end = f"{maintext().search('</h2>', h2_start, tk.END)} lineend"
         prev_page_break = maintext().search(
             '<span class="pagenum"', h2_start, "1.0", backwards=True
         )

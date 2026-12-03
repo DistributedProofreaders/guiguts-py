@@ -24,8 +24,7 @@ cssselect = "^1.6"
 html5lib = "^1.1"
 
 [tool.poetry.group.dev.dependencies]
-black = "^26.10"
-flake8 = "^7.4"
+ruff = "^0.17"
 pytest = "^9.1"
 mypy = "^2.4"
 pylint = "^4.1"
@@ -69,6 +68,14 @@ disable = [
 ]
 enable = ["c-extension-no-member"]
 extension-pkg-allow-list = ["unicodedataplus", "lxml.etree"]
+
+[tool.ruff]
+target-version = "py311"
+src = ["src"]
+
+[tool.ruff.lint]
+ignore = ["E501"] # Rely on `ruff format` for line length
+select = ["E", "F", "W", "I", "UP"]
 
 [build-system]
 requires = ["poetry-core"]

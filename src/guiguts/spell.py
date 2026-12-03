@@ -2,30 +2,32 @@
 
 import importlib.resources
 import logging
-from pathlib import Path
 import tkinter as tk
+from collections.abc import Callable
+from pathlib import Path
 from tkinter import ttk
-from typing import Callable, Optional, Any
+from typing import Any, Optional
+
+import regex as re
 from rapidfuzz import process
 from rapidfuzz.distance import Levenshtein
-import regex as re
 
+from guiguts.checkers import CheckerDialog, CheckerEntry, CheckerMatchType
 from guiguts.data import dictionaries
 from guiguts.file import ProjectDict, the_file
-from guiguts.checkers import CheckerDialog, CheckerEntry, CheckerMatchType
-from guiguts.maintext import maintext, FindMatch
+from guiguts.maintext import FindMatch, maintext
 from guiguts.misc_tools import tool_save
-from guiguts.preferences import preferences, PersistentInt, PrefKey, PersistentString
+from guiguts.preferences import PersistentInt, PersistentString, PrefKey, preferences
 from guiguts.utilities import (
-    IndexRowCol,
     IndexRange,
-    load_wordfile_into_dict,
+    IndexRowCol,
     cmd_ctrl_string,
-    process_accel,
-    non_text_line,
     is_test,
+    load_wordfile_into_dict,
+    non_text_line,
+    process_accel,
 )
-from guiguts.widgets import ToolTip, mouse_bind, Combobox
+from guiguts.widgets import Combobox, ToolTip, mouse_bind
 
 logger = logging.getLogger(__package__)
 
@@ -644,7 +646,7 @@ def process_suggestion(checker_entry: CheckerEntry) -> None:
     end_mark = SpellCheckerDialog.mark_from_rowcol(checker_entry.text_range.end)
     word = re.sub(r" \(.+\)$", "", checker_entry.text)
     match_text = maintext().get(start_mark, end_mark)
-    dialog: Optional[SpellCheckerDialog] = SpellCheckerDialog.get_dialog()
+    dialog: SpellCheckerDialog | None = SpellCheckerDialog.get_dialog()
     assert dialog is not None
     replacement_text = dialog.suggestion_var.get()
     if word != match_text or replacement_text == dialog.no_suggestions:

@@ -4,10 +4,11 @@ import pytest
 
 from guiguts.application import Guiguts
 from guiguts.file import the_file
-from guiguts.spell import spell_check, SpellCheckerDialog
-from guiguts.tools.jeebies import jeebies_check, JeebiesCheckerDialog
+from guiguts.spell import SpellCheckerDialog, spell_check
+from guiguts.tools.jeebies import JeebiesCheckerDialog, jeebies_check
 from guiguts.tools.pphtml import PPhtmlChecker, PPhtmlCheckerDialog
-from guiguts.tools.pptxt import pptxt, PPtxtCheckerDialog
+from guiguts.tools.pptxt import PPtxtCheckerDialog, pptxt
+
 from .test_support import run_test
 
 
@@ -19,7 +20,9 @@ from .test_support import run_test
     ],
 )
 def test_spellcheck_output(
-    guiguts_app: Guiguts, base_in: str, base_exp: str  # pylint: disable=unused-argument
+    guiguts_app: Guiguts,  # pylint: disable=unused-argument
+    base_in: str,
+    base_exp: str,
 ) -> None:
     """Test the spellchecker."""
     run_test(
@@ -42,7 +45,9 @@ def test_spellcheck_output(
     ],
 )
 def test_jeebies_output(
-    guiguts_app: Guiguts, base_in: str, base_exp: str  # pylint: disable=unused-argument
+    guiguts_app: Guiguts,  # pylint: disable=unused-argument
+    base_in: str,
+    base_exp: str,
 ) -> None:
     """Test Jeebies."""
     run_test(
@@ -61,7 +66,9 @@ def test_jeebies_output(
     ],
 )
 def test_pptxt_output(
-    guiguts_app: Guiguts, base_in: str, base_exp: str  # pylint: disable=unused-argument
+    guiguts_app: Guiguts,  # pylint: disable=unused-argument
+    base_in: str,
+    base_exp: str,
 ) -> None:
     """Test PPtxt."""
     run_test(
@@ -80,7 +87,9 @@ def test_pptxt_output(
     ],
 )
 def test_pphtml_output(
-    guiguts_app: Guiguts, base_in: str, base_exp: str  # pylint: disable=unused-argument
+    guiguts_app: Guiguts,  # pylint: disable=unused-argument
+    base_in: str,
+    base_exp: str,
 ) -> None:
     """Test PPhtml."""
     run_test(

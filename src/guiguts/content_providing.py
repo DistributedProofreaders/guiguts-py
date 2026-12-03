@@ -3,42 +3,43 @@
 import gzip
 import importlib.resources
 import logging
-from pathlib import Path
 import shutil
 import subprocess
 import tkinter as tk
+from collections.abc import Iterator
+from pathlib import Path
 from tkinter import ttk
-from typing import Any, Final, Iterator, Optional
+from typing import Any, Final
 
-from PIL import Image, UnidentifiedImageError
 import regex as re
+from PIL import Image, UnidentifiedImageError
 
 from guiguts.checkers import (
+    MARK_ENTRY_TO_SELECT,
     CheckerDialog,
     CheckerEntry,
-    CheckerMatchType,
     CheckerEntrySeverity,
-    CheckerViewOptionsDialog,
     CheckerFilterErrorPrefix,
+    CheckerMatchType,
     CheckerSortType,
-    MARK_ENTRY_TO_SELECT,
+    CheckerViewOptionsDialog,
 )
 from guiguts.data import cp_files
 from guiguts.file import the_file
 from guiguts.maintext import maintext
+from guiguts.preferences import PersistentBoolean, PrefKey, preferences
 from guiguts.project_dict import ProjectDict
 from guiguts.root import root
-from guiguts.spell import get_spell_checker, SPELL_CHECK_OK_YES
+from guiguts.spell import SPELL_CHECK_OK_YES, get_spell_checker
 from guiguts.utilities import (
-    folder_dir_str,
-    cmd_ctrl_string,
-    load_dict_from_json,
     IndexRange,
     IndexRowCol,
+    cmd_ctrl_string,
+    folder_dir_str,
+    load_dict_from_json,
     sing_plur,
 )
-from guiguts.preferences import PersistentBoolean, PrefKey, preferences
-from guiguts.widgets import ToplevelDialog, Busy, ToolTip, FileDialog
+from guiguts.widgets import Busy, FileDialog, ToolTip, ToplevelDialog
 
 logger = logging.getLogger(__package__)
 
@@ -56,7 +57,7 @@ HEAD_FOOT_CHECKER_FILTERS = [
 ]
 
 
-def check_prep_text_order(importing: bool) -> Optional[list[str]]:
+def check_prep_text_order(importing: bool) -> list[str] | None:
     """Check the prep text file order matches sort order, both
     case-sensitive and insensitive.
 
@@ -536,7 +537,7 @@ class HeadFootCheckerDialog(CheckerDialog):
         even_foot_btn.grid(row=0, column=3, padx=5)
         self.view_options_filters[3].on = True
         self.header_footer_list: list[tuple[int, str]] = []
-        self.saved_index: Optional[int] = 0
+        self.saved_index: int | None = 0
 
     def process_remove_entries(
         self, process: bool, remove: bool, all_matching: bool

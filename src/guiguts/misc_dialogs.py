@@ -1,59 +1,59 @@
 """Miscellaneous dialogs."""
 
-from datetime import date
 import importlib.resources
-from importlib.metadata import version
 import json
 import logging
 import platform
 import sys
 import tkinter as tk
-from tkinter import ttk, font, messagebox, colorchooser
-from typing import Literal, Optional, Callable
 import unicodedata
 import webbrowser
+from collections.abc import Callable
+from datetime import date
+from importlib.metadata import version
+from tkinter import colorchooser, font, messagebox, ttk
+from typing import Literal
 
+import regex as re
 from packaging.version import Version
 from rapidfuzz import process
-import regex as re
 
 from guiguts.data import tips
 from guiguts.file import the_file
 from guiguts.maintext import (
-    maintext,
-    menubar_metadata,
+    ColorKey,
     EntryMetadata,
     KeyboardShortcutsDict,
     StyleDict,
-    ColorKey,
+    maintext,
+    menubar_metadata,
 )
-
 from guiguts.mainwindow import ScrolledReadOnlyText, mainimage
 from guiguts.preferences import (
-    PrefKey,
     PersistentBoolean,
     PersistentInt,
     PersistentString,
+    PrefKey,
     preferences,
 )
 from guiguts.root import root
-from guiguts.utilities import is_mac, is_windows, sound_bell, process_accel, IndexRange
+from guiguts.utilities import IndexRange, is_mac, is_windows, process_accel, sound_bell
 from guiguts.widgets import (
-    ToplevelDialog,
-    ToolTip,
-    insert_in_focus_widget,
-    focus_in_focus_widget,
+    Combobox,
+    FileDialog,
+    Notebook,
     OkApplyCancelDialog,
     OkCancelDialog,
-    mouse_bind,
-    Combobox,
-    Notebook,
-    TreeviewList,
     ScrollableFrame,
-    themed_style,
-    set_global_font,
+    ToolTip,
+    ToplevelDialog,
+    TreeviewList,
+    focus_in_focus_widget,
     get_global_font,
-    FileDialog,
+    insert_in_focus_widget,
+    mouse_bind,
+    set_global_font,
+    themed_style,
 )
 
 logger = logging.getLogger(__package__)
@@ -772,10 +772,12 @@ class PreferencesDialog(ToplevelDialog):
             desc.grid(row=row, column=0, sticky="NSEW", padx=2, pady=2)
             desc.insert("1.0", self.color_settings[key].description)
             desc.bind(
-                "<Enter>", lambda _, desc=desc: desc.see("1.0")  # type: ignore[misc]
+                "<Enter>",
+                lambda _, desc=desc: desc.see("1.0"),  # type: ignore[misc]
             )
             desc.bind(
-                "<Leave>", lambda _, desc=desc: desc.see("1.0")  # type: ignore[misc]
+                "<Leave>",
+                lambda _, desc=desc: desc.see("1.0"),  # type: ignore[misc]
             )
             desc.tag_configure(sample_tag_name, style_dict)
             desc.tag_add(sample_tag_name, "1.0", "1.end")
@@ -978,7 +980,7 @@ class HelpAboutDialog(ToplevelDialog):
             tk.END,
             f"""Guiguts - an application to support creation of ebooks for PG
 
-Guiguts version: {version('guiguts')}
+Guiguts version: {version("guiguts")}
 
 Python version: {sys.version}
 Tk/Tcl version: {root().call("info", "patchlevel")}
@@ -1714,7 +1716,7 @@ class ComposeHelpDialog(ToplevelDialog):
                 anchor=tk.W,
             )
 
-    def process_click(self, event: Optional[tk.Event]) -> None:
+    def process_click(self, event: tk.Event | None) -> None:
         """Insert character corresponding to row clicked or change sort order
 
         Args:
@@ -2017,7 +2019,7 @@ class CommandPaletteDialog(ToplevelDialog):
     manual_page = "Help_Menu#Command_Palette"
     NUM_HISTORY = 5
     SEPARATOR_TAG = "separator"
-    recreate_menus_callback: Optional[Callable] = None
+    recreate_menus_callback: Callable | None = None
 
     def __init__(self) -> None:
         """Initialize the command palette window."""
@@ -2025,7 +2027,7 @@ class CommandPaletteDialog(ToplevelDialog):
         self.commands = menubar_metadata().get_all_palette_commands()
         self.filtered_entries: list[RecentPlusEntry] = []
         self.num_recent = 0
-        self.edit_dialog: Optional[CommandEditDialog] = None
+        self.edit_dialog: CommandEditDialog | None = None
 
         self.top_frame.grid_rowconfigure(0, weight=0)
         self.top_frame.grid_rowconfigure(1, weight=1)
@@ -2150,9 +2152,7 @@ class CommandPaletteDialog(ToplevelDialog):
                 score = RecentPlusEntry.MENUMATCH  # strong menu prefix
             else:  # fallback to fuzzy match
                 score = int(
-                    process.extractOne(search_text, [f"{menu_lower} {label_lower}"])[
-                        1
-                    ]  # type: ignore[index]
+                    process.extractOne(search_text, [f"{menu_lower} {label_lower}"])[1]  # type: ignore[index]
                 )
             return score
 
@@ -2264,7 +2264,7 @@ class CommandPaletteDialog(ToplevelDialog):
         self.edit_dialog = CommandEditDialog.show_dialog(command_dlg=self)
         self.edit_dialog.load(entry)
 
-    def execute_command(self, event: Optional[tk.Event] = None) -> None:
+    def execute_command(self, event: tk.Event | None = None) -> None:
         """Execute the selected command."""
         # Ignore if modifier key used: Shift, Ctrl, Cmd, Alt (platform-specific)
         bad_modifiers = 0x0001 | 0x0004 | 0x0008 | 0x0080 | 0x20000
@@ -2281,7 +2281,7 @@ class CommandPaletteDialog(ToplevelDialog):
         self.destroy()
         command()
 
-    def get_selected_entry(self) -> Optional[EntryMetadata]:
+    def get_selected_entry(self) -> EntryMetadata | None:
         """Return EntryMetadata associated with selected entry in list (or None)."""
         selection = self.list.selection()
         if not selection:

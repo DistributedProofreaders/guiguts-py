@@ -2,7 +2,7 @@
 
 import tkinter as tk
 from tkinter import ttk
-from typing import Optional, Any
+from typing import Any
 
 import roman  # type: ignore[import-untyped]
 
@@ -10,10 +10,10 @@ from guiguts.maintext import maintext, page_mark_from_img
 from guiguts.utilities import cmd_ctrl_string, process_accel
 from guiguts.widgets import (
     OkApplyCancelDialog,
-    mouse_bind,
     ToolTip,
     TreeviewList,
     askinteger,
+    mouse_bind,
 )
 
 STYLE_COLUMN = "#2"
@@ -171,7 +171,7 @@ class PageDetailsDialog(OkApplyCancelDialog):
             lambda _: self.item_clicked(NUMBER_COLUMN, reverse=True),
         )
 
-        def display_page(_event: Optional[tk.Event] = None) -> None:
+        def display_page(_event: tk.Event | None = None) -> None:
             """Display the page for the selected row."""
             try:
                 png = self.list.set(self.list.focus())[COL_HEAD_IMG]
