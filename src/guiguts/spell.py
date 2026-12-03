@@ -6,7 +6,7 @@ import tkinter as tk
 from collections.abc import Callable
 from pathlib import Path
 from tkinter import ttk
-from typing import Any, Optional
+from typing import Any
 
 import regex as re
 from rapidfuzz import process
@@ -37,7 +37,7 @@ SPELL_CHECK_OK_YES = 0
 SPELL_CHECK_OK_NO = 1
 SPELL_CHECK_OK_BAD = 2
 
-_THE_SPELL_CHECKER: Optional["SpellChecker"] = None
+_THE_SPELL_CHECKER: "SpellChecker" | None = None
 
 
 class DictionaryNotFoundError(Exception):
