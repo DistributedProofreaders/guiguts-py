@@ -1399,10 +1399,10 @@ class PPhtmlChecker:
         if not fail_string:
             fail_string = PPhtmlChecker.fail_flag
         if test_passed is None:
-            pass_string = "[info]"
+            ok_string = "[info]"
         else:
-            pass_string = "[pass]" if test_passed else fail_string
-        self.add_subsection(f"{pass_string} {title}")
+            ok_string = "[pass]" if test_passed else fail_string
+        self.add_subsection(f"{ok_string} {title}")
         for error in errors:
             if isinstance(error, str):
                 self.dialog.add_entry(error)

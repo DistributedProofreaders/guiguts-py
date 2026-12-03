@@ -74,8 +74,9 @@ target-version = "py311"
 src = ["src"]
 
 [tool.ruff.lint]
-ignore = ["E501"] # Rely on `ruff format` for line length
-select = ["E", "F", "W", "I", "UP"]
+# Rely on `ruff format` for line length
+ignore = ["E501", "S101"]
+select = ["E", "F", "W", "I", "UP", "S"]
 
 [build-system]
 requires = ["poetry-core"]

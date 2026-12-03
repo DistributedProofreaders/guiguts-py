@@ -605,7 +605,7 @@ class File:
         Returns:
             MD5 checksum
         """
-        return hashlib.md5(maintext().get_text().encode()).hexdigest()
+        return hashlib.md5(maintext().get_text().encode()).hexdigest()  # noqa: S324 - hash is not for security
 
     def store_recent_file(self, filename: str) -> None:
         """Store given filename in list of recent files.

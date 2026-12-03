@@ -2027,7 +2027,7 @@ def compress_png_file(command: list[str], src: Path, dest: Path) -> bool:
     command = [s.replace("$in", str(src)).replace("$out", str(dest)) for s in command]
     if command and command[0]:
         try:
-            subprocess.run(command, check=True)
+            subprocess.run(command, check=True)  # noqa: S603 - command is not "untrusted input"
         except FileNotFoundError:
             logger.error(f"Failed to compress {src}: Unable to run {command[0]}")
             return False

@@ -1284,7 +1284,7 @@ def get_regex_replacement(
         """Evaluate string as python and return results as string."""
         global_vars = {"lglobal": lglobal, "cset": cset, "cget": cget, "cinc": cinc}
         try:
-            return str(eval(python_in, global_vars))  # pylint:disable=eval-used
+            return str(eval(python_in, global_vars))  # pylint:disable=eval-used # noqa: S307 - intentional execution of user-supplied Python
         except Exception as exc:
             tb = re.sub(
                 r'.+File "<string>", line 1[^\n]*',
