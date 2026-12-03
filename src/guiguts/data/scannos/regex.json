@@ -116,7 +116,7 @@
 "hint": "Find the string ii preceded by a vowel and change it to ll"
 },
 {
-"match": "\\b(\\S+)([ \n])\\1\\b ?",
+"match": "\\b(\\S+)([ \\n])\\1\\b ?",
 "replacement": "\\1\\2",
 "hint": "Find repeated words or word sequences and remove one"
 },
