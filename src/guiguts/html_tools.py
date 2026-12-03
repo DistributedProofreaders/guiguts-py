@@ -14,9 +14,11 @@ import zipfile
 from collections.abc import Callable
 from enum import StrEnum
 from html.parser import HTMLParser
+from importlib.metadata import version
 from pathlib import Path
 from tkinter import ttk
 from typing import Any
+from urllib.parse import urlsplit
 
 import regex as re
 import requests
@@ -1950,6 +1952,7 @@ class EbookmakerCheckerAPI:
     def __init__(self) -> None:
         """Initialize ebookmaker checker."""
 
+        self.headers = {"user-agent": f"guiguts/{version('guiguts')}"}
         self.dialog = EbookmakerCheckerAPIDialog.show_dialog(
             rerun_command=self.run,
             sort_key_alpha=ebookmaker_sort_key_type,
@@ -2051,6 +2054,8 @@ class EbookmakerCheckerAPI:
                     for root, _, files in os.walk(folder_path):
                         for f in files:
                             full_path = os.path.join(root, f)
+                            if os.path.islink(full_path):
+                                continue
                             arcname = os.path.relpath(
                                 full_path, start=os.path.dirname(folder_path)
                             )
@@ -2074,6 +2079,7 @@ class EbookmakerCheckerAPI:
                     "title": get_title(),
                 },
                 timeout=timeout,
+                headers=self.headers,
             )
         except (requests.exceptions.Timeout, TimeoutError) as exc:
             report_exception(f"Initial request to {url} timed out.", exc)
@@ -2095,12 +2101,37 @@ class EbookmakerCheckerAPI:
             return
 
         result = response.json()
+
+        def is_valid_ebookmaker_url(url: str) -> bool:
+            """Check that a URL belongs to the Ebookmaker service."""
+            try:
+                parsed = urlsplit(url)
+                return (
+                    parsed.scheme == "https" and parsed.netloc == "ebookmaker.pglaf.org"
+                )
+            except ValueError:
+                return False
+
         output_txt_url = result["output_log"]
+        if not is_valid_ebookmaker_url(output_txt_url):
+            report_exception(
+                "Ebookmaker returned an invalid output.txt URL.",
+                output_txt_url,
+            )
+            return
         output_dir = result["output_dir"]
+        if not is_valid_ebookmaker_url(output_dir):
+            report_exception(
+                "Ebookmaker returned an invalid output directory URL.",
+                output_dir,
+            )
+            return
 
         # Get output.txt
         try:
-            output_response = requests.get(output_txt_url, timeout=timeout)
+            output_response = requests.get(
+                output_txt_url, timeout=timeout, headers=self.headers
+            )
         except (requests.exceptions.Timeout, TimeoutError) as exc:
             report_exception("Download request for output.txt timed out.", exc)
             return
@@ -2128,7 +2159,9 @@ class EbookmakerCheckerAPI:
             get_name = f"{ebooknum}-{ftype}"
             put_name = f"{file_base}-{ftype}"
             try:
-                response = requests.get(f"{output_dir}/{get_name}", timeout=timeout)
+                response = requests.get(
+                    f"{output_dir}/{get_name}", timeout=timeout, headers=self.headers
+                )
             except (requests.exceptions.Timeout, TimeoutError) as exc:
                 report_exception(f"Download request for {put_name} timed out.", exc)
                 break
