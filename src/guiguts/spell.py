@@ -3,6 +3,7 @@
 import importlib.resources
 import logging
 import tkinter as tk
+import unicodedata
 from collections.abc import Callable
 from pathlib import Path
 from tkinter import ttk
@@ -27,7 +28,7 @@ from guiguts.utilities import (
     non_text_line,
     process_accel,
 )
-from guiguts.widgets import Combobox, ToolTip, mouse_bind
+from guiguts.widgets import Busy, Combobox, ToolTip, mouse_bind
 
 logger = logging.getLogger(__package__)
 
@@ -393,6 +394,9 @@ class SpellChecker:
             if non_text_line(line):
                 continue
 
+            # Mask HTML code, like `<span...>`, `</div>`, etc. (to preserve columns)
+            line = re.sub(r"<[^>]*", lambda m: "." * len(m.group()), line)
+
             words = re.split(r"[^\p{Alnum}\p{Mark}'’]", line)
             next_col = 0
             for word in words:
@@ -596,6 +600,8 @@ class SpellChecker:
             lang: Language to be loaded.
             default_only: If default dictionary exists, just load it not user dictionary.
         """
+        if not lang:  # No language --> empty dictionary
+            return
         path = DEFAULT_DICTIONARY_DIR.joinpath(f"dict_{lang}_default.txt")
         words_loaded = load_wordfile_into_dict(path, self.dictionary)
         if not words_loaded:
@@ -742,6 +748,70 @@ class LanguageFinderDialog(CheckerDialog):
             textvariable=PersistentString(PrefKey.LANGUAGE_FINDER_INCLUDE),
         )
         self.include_combo.grid(row=0, column=3)
+        merge_btn = ttk.Button(
+            self.custom_frame, text="Merge Spans", command=self.merge_language_spans
+        )
+        self.custom_frame.columnconfigure(4, weight=1)
+        merge_btn.grid(row=0, column=4, sticky="E")
+
+    def merge_language_spans(self) -> None:
+        """Merge adjacent spans having the first "include" language.
+
+        Spans may be separated by whitespace and/or punctuation.
+        """
+        Busy.busy()
+        lang = preferences.get(PrefKey.LANGUAGE_FINDER_INCLUDE).strip().split("+")[0]
+        text = maintext().get("1.0", "end-1c")
+
+        span_re = re.compile(
+            rf"""<span\b(?=[^>]*\blang\s*=\s*(?:"{re.escape(lang)}"|
+            '{re.escape(lang)}'))[^>]*>.*?</span>""",
+            re.IGNORECASE | re.DOTALL | re.VERBOSE,
+        )
+        spans = list(span_re.finditer(text))
+
+        def is_mergeable(gap: str) -> bool:
+            """Return True if the gap contains only whitespace/punctuation."""
+            return all(
+                char.isspace() or unicodedata.category(char).startswith("P")
+                for char in gap
+            )
+
+        # Identify groups of consecutive spans to merge.
+        deletions: list[tuple[int, int]] = []
+        i = 0
+
+        while i < len(spans):
+            j = i + 1
+
+            while j < len(spans):
+                gap = text[spans[j - 1].end() : spans[j].start()]
+                if not is_mergeable(gap):
+                    break
+                j += 1
+
+            if j - i > 1:
+                # Remove closing tags of all but the last span,
+                # and opening tags of all but the first span.
+                for k in range(i, j - 1):
+                    deletions.append((spans[k].end() - len("</span>"), spans[k].end()))
+                    next_span = spans[k + 1]
+                    deletions.append(
+                        (
+                            next_span.start(),
+                            next_span.start() + next_span.group().find(">") + 1,
+                        )
+                    )
+
+            i = j
+
+        # Apply deletions backwards to preserve character offsets.
+        maintext().undo_block_begin()
+        for start, end in reversed(deletions):
+            start_index = maintext().index(f"1.0 + {start} chars")
+            end_index = maintext().index(f"1.0 + {end} chars")
+            maintext().delete(start_index, end_index)
+        Busy.unbusy()
 
 
 class LanguageFinder:
@@ -817,21 +887,35 @@ class LanguageFinder:
         include_lang = "+".join(
             [lang for lang in re.split(r"\W", lang_include) if lang]
         )
-        if not lang_exclude or not lang_include:
-            logger.error("Exclude and Include lanuage lists cannot be empty")
+        if not lang_include:
+            logger.error("Include lanuage list cannot be empty")
             self.dialog.display_entries(complete_msg=False)
             self.dialog.lift()
             return
         # Create exclude/include spellcheckers
         saved_langs = "+".join(maintext().get_language_list())
         maintext().set_languages(exclude_lang)
-        checker_exclude = SpellChecker(default_only=True)
+        try:
+            checker_exclude = SpellChecker(default_only=True)
+        except DictionaryNotFoundError as exc:
+            logger.error(f"Dictionary not found for language: {exc.language}")
+            self.dialog.display_entries(complete_msg=False)
+            self.dialog.lift()
+            return
         maintext().set_languages(include_lang)
-        checker_include = SpellChecker(default_only=True)
+        try:
+            checker_include = SpellChecker(default_only=True)
+        except DictionaryNotFoundError as exc:
+            logger.error(f"Dictionary not found for language: {exc.language}")
+            self.dialog.display_entries(complete_msg=False)
+            self.dialog.lift()
+            return
         maintext().set_languages(saved_langs)
         # Get list of spellings not in excluded languages (e.g. "en") dictionaries
         no_project_dict = ProjectDict()
-        potentials = checker_exclude.do_spell_check(no_project_dict)
+        potentials: list[SpellingError] = checker_exclude.do_spell_check(
+            no_project_dict
+        )
         # For each such word, check if it is included languages (e.g. "fr") dictionaries
         found: list[SpellingError] = []
         found_counts: dict[str, int] = {}
@@ -870,9 +954,9 @@ class LanguageFinder:
             checker_entry.text_range.start
         )
         end_mark = LanguageFinderDialog.mark_from_rowcol(checker_entry.text_range.end)
-        "ab".split()
         lang_include = (
             preferences.get(PrefKey.LANGUAGE_FINDER_INCLUDE).strip().split("+")[0]
         )
+        maintext().undo_block_begin()
         maintext().insert(end_mark, "</span>")
         maintext().insert(start_mark, f'<span lang="{lang_include}">')
