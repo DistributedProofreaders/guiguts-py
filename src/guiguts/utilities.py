@@ -505,16 +505,16 @@ class TextWrapper:
         # Will hold the newline-terminated lines that are split from
         # the passed in paragraph text. This is the source of the
         # lines to be rewrapped by the Knuth algorithm.
-        from_lines = []
+        from_lines: list[str] = []
         # Will hold the trimmed and newline-terminated lines that are
         # the result of the Knuth rewrapping.
-        to_lines = []
+        to_lines: list[str] = []
         # Used by reflow_trial() to pick the break for the last line
         # which gives the least penalties for previous lines.
         lastbreak = 0
         # Is the list of breaks determined by reflow_trial. Will be used
         # by print_output() to construct the each of the rewrapped lines.
-        linkbreak = []
+        linkbreak: list[int] = []
         # The list of words from the passed in paragraph that are used
         # in the calculations by the Knuth algorithm to build rewrapped
         # lines with optimal breaks.
@@ -631,8 +631,7 @@ class TextWrapper:
         def print_lines(lines: list[str]) -> None:
             """Trim EOL spaces and store the lines in the output buffer."""
 
-            for line in lines:
-                to_lines.append(re.sub(r"[ \t]+\n", r"\n", line))
+            to_lines.extend(re.sub(r"[ \t]+\n", r"\n", line) for line in lines)
 
         def reflow_penalties() -> None:
             """Initialise global word- and space-length lists"""
@@ -690,10 +689,7 @@ class TextWrapper:
             lastbreak = reflow_trial()
             compute_output()
             # Restore spaces in ellipses
-            tmp = []
-            for line in output:
-                tmp.append(re.sub(r"\x9f", " ", line))
-            output = tmp.copy()
+            output = [re.sub(r"\x9f", " ", line) for line in output]
             print_lines(output)
             words = []
 
@@ -720,8 +716,7 @@ class TextWrapper:
                 print_lines([f"{indent1}\n"])
             else:
                 # Add contents of global 'linewords' list to global 'words' list.
-                for word in linewords:
-                    words.append(word)
+                words.extend(linewords)
 
         ####
         # Executable section of enclosing function 'fill'.
