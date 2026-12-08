@@ -1331,7 +1331,7 @@ class FootnoteCheckerDialog(CheckerDialog):
             textvariable=PersistentInt(PrefKey.FOOTNOTE_LIMIT_LINES),
             validate=tk.ALL,
             validatecommand=(
-                self.register(lambda val: val.isdigit() and int(val) > 0 or not val),
+                self.register(lambda val: (val.isdigit() and int(val) > 0) or not val),
                 "%P",
             ),
         )

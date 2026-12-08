@@ -385,7 +385,7 @@ def get_keyboard_layout() -> int:
                 ["setxkbmap", "-query"],  # noqa: S607 - don't want to specify complete path to command
                 capture_output=True,
                 text=True,
-                check=False,  # noqa: S607 - don't want to specify complete path to command
+                check=False,
             )
             for line in result.stdout.splitlines():
                 if line.startswith("layout:"):

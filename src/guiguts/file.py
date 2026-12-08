@@ -362,7 +362,7 @@ class File:
             logger.error(
                 f"Unable to save backup file.\n"
                 f"If problem persists, try saving as a different name or in a different {folder_dir_str(lowercase=True)}.\n"
-                f"Error details:\n{str(exc)}"
+                f"Error details:\n{exc!s}"
             )
         try:
             maintext().do_save(self.filename)
@@ -370,7 +370,7 @@ class File:
             logger.error(
                 f"Unable to save file.\n"
                 f"If problem persists, try saving as a different name or in a different {folder_dir_str(lowercase=True)}.\n"
-                f"Error details:\n{str(exc)}"
+                f"Error details:\n{exc!s}"
             )
         try:
             self.save_bin(self.filename)
@@ -378,7 +378,7 @@ class File:
             logger.error(
                 f"Unable to save project json file.\n"
                 f"If problem persists, try saving as a different name or in a different {folder_dir_str(lowercase=True)}.\n"
-                f"Error details:\n{str(exc)}"
+                f"Error details:\n{exc!s}"
             )
         self.reset_autosave()
         # May be too quick for user to see without a delay

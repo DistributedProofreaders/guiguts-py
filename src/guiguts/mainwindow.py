@@ -859,7 +859,7 @@ class MainImage(tk.Frame):
             elif is_mac():
                 cmd = ["open", "-g"]  # `-g` to avoid bringing app to foreground
                 if viewer_path:
-                    cmd += ["-a"] + viewer_path.split()
+                    cmd += ["-a", *viewer_path.split()]
             else:
                 if viewer_path:
                     cmd = viewer_path.split()
@@ -1840,7 +1840,9 @@ class MainWindow:
             force_show: True to force dock or float image
         """
         image_already_loaded = mainimage().is_image_loaded()
-        if force_show or mainimage().load_image(filename) and not image_already_loaded:
+        if force_show or (
+            mainimage().load_image(filename) and not image_already_loaded
+        ):
             if preferences.get(PrefKey.IMAGE_VIEWER_EXTERNAL) and not force_show:
                 return  # External viewer launched from MainImage
             if preferences.get(PrefKey.IMAGE_WINDOW_DOCKED):

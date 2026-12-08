@@ -6,7 +6,7 @@ import webbrowser
 from collections.abc import Callable
 from tkinter import filedialog, ttk
 from tkinter import font as tk_font
-from typing import Any, TypeVar
+from typing import Any, ClassVar, TypeVar
 
 import darkdetect  # type: ignore[import-untyped]
 import regex as re
@@ -41,7 +41,7 @@ class ToplevelDialog(tk.Toplevel):
 
     # Dictionary of ToplevelDialog objects, keyed by class name.
     # Used to ensure only one instance of any dialog is created.
-    toplevel_dialogs: dict[str, "ToplevelDialog"] = {}
+    toplevel_dialogs: ClassVar[dict[str, "ToplevelDialog"]] = {}
 
     # Most recently focused dialog - must check it still exists before using it
     recent_dialog: tk.Toplevel | None = None
@@ -1390,7 +1390,7 @@ class Busy:
 
     BUSY_DELAY = 500  # Suggested time delay before setting unbusy
     _busy_widget: ttk.Label | None = None
-    _busy_widget_cursors: dict[tk.Widget | tk.Tk | tk.Toplevel, str] = {}
+    _busy_widget_cursors: ClassVar[dict[tk.Widget | tk.Tk | tk.Toplevel, str]] = {}
 
     @classmethod
     def busy_widget_setup(cls, widget: ttk.Label) -> None:

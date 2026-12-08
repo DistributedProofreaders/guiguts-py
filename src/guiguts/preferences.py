@@ -457,9 +457,7 @@ class Preferences:
                 except FileNotFoundError:
                     pass  # Nothing we can do
                 except PermissionError as exc:
-                    logger.error(
-                        f"Unable to back up GGPrefs file. Details:\n{str(exc)}"
-                    )
+                    logger.error(f"Unable to back up GGPrefs file. Details:\n{exc!s}")
 
         if is_older_than(day_backup, 86400):  # 1 day
             if os.path.exists(self.prefsfile):
@@ -469,7 +467,7 @@ class Preferences:
                     pass  # Nothing we can do
                 except PermissionError as exc:
                     logger.error(
-                        f"Unable to back up GGPrefs day file. Details:\n{str(exc)}"
+                        f"Unable to back up GGPrefs day file. Details:\n{exc!s}"
                     )
 
         try:
@@ -477,7 +475,7 @@ class Preferences:
                 json.dump(self.dict, fp, indent=2, ensure_ascii=False)
         except (PermissionError, OSError) as exc:
             logger.error(
-                f"Unable to save preferences to GGPrefs file. Details:\n{str(exc)}"
+                f"Unable to save preferences to GGPrefs file. Details:\n{exc!s}"
             )
 
     def load(self, prefs_basefile: str | None) -> None:
