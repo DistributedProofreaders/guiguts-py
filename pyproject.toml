@@ -76,9 +76,8 @@ src = ["src"]
 [tool.ruff.lint]
 # Rely on `ruff format` for line length
 ignore = ["E501", "S101", "RUF001", "RUF002", "RUF003"]
-select = ["E", "F", "W", "I", "UP", "S", "B", "RUF", "C4", "PIE"]
+select = ["E", "F", "W", "I", "UP", "S", "B", "RUF", "C4", "PIE", "A"]
 # others to try: SIM, PERF
-# **A	flake8-builtins	Detects shadowing of Python built-ins
 # RET	flake8-return	Checks return statements and unnecessary returns
 # PTH	flake8-use-pathlib	Suggests pathlib instead of os.path operations
 
