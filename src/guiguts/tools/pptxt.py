@@ -43,7 +43,7 @@ class PPtxtCheckerDialog(CheckerDialog):
 
         frame = ttk.LabelFrame(self.custom_frame, text="Checks")
         frame.grid(row=1, column=0, sticky="NSEW")
-        for col in range(0, 5):
+        for col in range(5):
             frame.columnconfigure(col, weight=1)
 
         for cnt, (prefkey, label) in enumerate(

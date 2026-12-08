@@ -261,10 +261,10 @@ class WordFrequencyDialog(CheckerDialog):
         self.message_controls_frame.grid_remove()
 
         # Display type radio buttons
-        for col in range(0, 2):
+        for col in range(2):
             self.custom_frame.columnconfigure(index=col, weight=1)
         self.custom_frame.columnconfigure(index=3, weight=0)
-        for row in range(0, 5):
+        for row in range(5):
             self.custom_frame.rowconfigure(index=row, uniform="wfequal")
 
         WordFrequencyDialog.display_type = PersistentString(

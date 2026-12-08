@@ -1826,7 +1826,7 @@ def cp_fix_englifh() -> None:
             self.custom_frame.columnconfigure(0, weight=1)
             frame = ttk.Frame(self.custom_frame)
             frame.grid(column=0, row=1, sticky="NSEW", pady=5)
-            for col in range(0, 6):
+            for col in range(6):
                 frame.columnconfigure(col, weight=1)
             ttk.Button(
                 frame,

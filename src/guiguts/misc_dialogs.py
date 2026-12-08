@@ -2824,7 +2824,7 @@ class UnicodeSearchDialog(ToplevelDialog):
         # (including hyphenated, e.g. BREAK will match NO-BREAK, but not NON-BREAKING)
         found = False
         if len(match_words) > 0:
-            for ordinal in range(0, sys.maxunicode + 1):
+            for ordinal in range(sys.maxunicode + 1):
                 char = chr(ordinal)
                 name, flag = unicode_char_to_name(char)
                 name_list = name.lower().split(" ")
