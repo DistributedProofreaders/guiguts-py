@@ -38,7 +38,7 @@ SPELL_CHECK_OK_YES = 0
 SPELL_CHECK_OK_NO = 1
 SPELL_CHECK_OK_BAD = 2
 
-_THE_SPELL_CHECKER: "SpellChecker" | None = None
+_THE_SPELL_CHECKER: "SpellChecker | None" = None
 
 
 class DictionaryNotFoundError(Exception):
