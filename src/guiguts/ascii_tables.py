@@ -182,9 +182,9 @@ class ASCIITableDialog(ToplevelDialog):
         )
         center_frame.grid(row=0, column=0, columnspan=4, sticky="NSEW")
 
-        for row in range(0, 4):
+        for row in range(4):
             center_frame.rowconfigure(row, pad=2)
-        for col in range(0, 4):
+        for col in range(4):
             center_frame.columnconfigure(col, pad=2)
 
         # First row of buttons.
