@@ -612,8 +612,8 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
         # The resulting lists still contain multiple occurrences of a word. Use set() to
         # create a unique collection of words from each list. Then turn the result back
         # into a list and sort it.
-        suspect_words_unique = sorted(list(set(suspect_words_unique)))
-        good_words_unique = sorted(list(set(good_words_unique)))
+        suspect_words_unique = sorted(set(suspect_words_unique))
+        good_words_unique = sorted(set(good_words_unique))
 
         # For each lowercase form of a suspect word do distance check against the lowercase
         # form of every good word; i.e. 'test' words. Some obvious filtering of both suspect

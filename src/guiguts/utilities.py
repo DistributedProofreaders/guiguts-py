@@ -612,7 +612,7 @@ class TextWrapper:
             if len(lines) > 0 and lines[-1] == "":
                 lines.pop()
             # Restore the terminating newlines.
-            lines_with_newlines = map(lambda s: f"{s}\n", lines)
+            lines_with_newlines = (f"{s}\n" for s in lines)
             # Create a global list of lines.
             from_lines = list(lines_with_newlines)
 
@@ -672,7 +672,7 @@ class TextWrapper:
                 lastbreak = linkbreak[lastbreak]
             output.reverse()
             # Add the indent to all but the first line.
-            mapped = map(lambda s: f"{indent2}{s}", output[1 : len(output)])
+            mapped = (f"{indent2}{s}" for s in output[1:])
             output = [output[0]]
             for m in mapped:
                 output.append(m)
@@ -739,7 +739,7 @@ class TextWrapper:
         # 'indent2' length.
         if indent2 != "":
             maximum = maximum - len(indent2)
-            mapped = map(lambda s: s - len(indent2), optimum)
+            mapped = (s - len(indent2) for s in optimum)
             optimum = list(mapped)
 
         # Do the rewrapping.
