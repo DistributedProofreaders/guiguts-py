@@ -241,9 +241,7 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
 
         for word_entry in word_list:
             # The key to the map below is in any case form.
-            tuples_list = word_to_lines_map[word_entry]
-            for tuple_entry in tuples_list:
-                tuples.append(tuple_entry)
+            tuples.extend(word_to_lines_map[word_entry])
 
         # First sort the tuples by column_start_index
         sorted_tuples = sort_tuples(tuples, 1)

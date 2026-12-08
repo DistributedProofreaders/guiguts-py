@@ -607,9 +607,7 @@ def tokenize_with_lines(text: str) -> list[Token]:
     tokens: list[Token] = []
 
     for lineno, line in enumerate(text.splitlines(), start=1):
-        for word in line.split():
-            tokens.append(Token(word, lineno))
-
+        tokens.extend(Token(word, lineno) for word in line.split())
     return tokens
 
 

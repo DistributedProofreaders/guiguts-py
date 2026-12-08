@@ -663,10 +663,9 @@ class PathnameCombobox(Combobox):
 
     def validate_history(self) -> None:
         """Validate the history list, checking paths exist."""
-        path_list: list[str] = []
-        for path in preferences.get(self.prefs_key):
-            if os.path.exists(path):
-                path_list.append(path)
+        path_list: list[str] = [
+            path for path in preferences.get(self.prefs_key) if os.path.exists(path)
+        ]
         # Ensure default files are included in list (in case new default is added
         # in a later release after the user has customized the list)
         for path in preferences.get_default(self.prefs_key):
