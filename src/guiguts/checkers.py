@@ -366,7 +366,7 @@ class CheckerDialog(ToplevelDialog):
         self.sort_frame = ttk.Frame(self.count_header_frame)
         self.sort_frame.grid(row=0, column=2, sticky="NS", pady=5)
         self.sort_frame.rowconfigure(0, weight=1)
-        for cc in range(0, 2):
+        for cc in range(2):
             self.sort_frame.columnconfigure(cc, weight=1)
         self.sort_label = ttk.Label(
             self.sort_frame,
@@ -1014,7 +1014,7 @@ class CheckerDialog(ToplevelDialog):
         if count_on != 1:
             on_index = 0 if direction < 0 else n_filters - 1
         gray_unused = preferences.get(PrefKey.CHECKER_GRAY_UNUSED_OPTIONS)
-        for n in range(0, n_filters):
+        for n in range(n_filters):
             # Loop round once in given direction from starting point
             idx = (on_index + (n + 1) * direction + n_filters) % n_filters
             # If "gray unused" is checked then we haven't found the one we want

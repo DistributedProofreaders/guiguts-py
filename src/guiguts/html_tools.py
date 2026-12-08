@@ -377,7 +377,7 @@ class HTMLImageBaseDialog(ToplevelDialog):
                 text=f"Find Next {markup_string}",
                 command=self.generic_advance,
             ).grid(row=1, column=2, sticky="NSEW", padx=2)
-            for col in range(0, 2):
+            for col in range(2):
                 btn_frame.columnconfigure(col, uniform="btn_frame")
 
         self.generic_advance()

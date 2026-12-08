@@ -314,7 +314,7 @@ class PageSeparatorDialog(ToplevelDialog):
     def __init__(self) -> None:
         """Initialize page separator dialog."""
         super().__init__("Page Separator Fixup", resize_x=False, resize_y=False)
-        for col in range(0, 3):
+        for col in range(3):
             self.top_frame.columnconfigure(col, pad=2, weight=1)
 
         btn_frame = ttk.Frame(
@@ -322,9 +322,9 @@ class PageSeparatorDialog(ToplevelDialog):
         )
         btn_frame.grid(column=0, row=0, columnspan=3, sticky="NSEW")
 
-        for row in range(0, 3):
+        for row in range(3):
             btn_frame.rowconfigure(row, pad=2)
-        for col in range(0, 3):
+        for col in range(3):
             btn_frame.columnconfigure(col, pad=2, weight=1)
         join_button = ttk.Button(
             btn_frame,
@@ -416,7 +416,7 @@ class PageSeparatorDialog(ToplevelDialog):
             self.top_frame, borderwidth=1, relief=tk.GROOVE, padding=5
         )
         end_frame.grid(column=0, row=2, columnspan=3, sticky="NSEW")
-        for col in range(0, 3):
+        for col in range(3):
             end_frame.columnconfigure(col, pad=2, weight=1)
 
         undo_button = ttk.Button(
@@ -472,7 +472,7 @@ class PageSeparatorDialog(ToplevelDialog):
         # there's a possible mid-para footnote/sidenote/illo at the page end
         start_index = sep_range.start.index()
         mid_para_check = maintext().get(f"{start_index}-2l", f"{start_index}-1c")
-        if mid_para_check.endswith("]") or mid_para_check.endswith("]*"):
+        if mid_para_check.endswith(("]", "]*")):
             return
 
         sep_range, _ = self.fix_pagebreak_markup(sep_range)
@@ -729,8 +729,7 @@ class PageSeparatorDialog(ToplevelDialog):
             elif not re.fullmatch("[*Pp]", removed) and not (
                 re.search(r"^\*?-(?!-)", line_next)
                 or re.search(r"(?<!-)-\*?$", line_prev)
-                or line_prev.endswith("]")
-                or line_prev.endswith("]*")
+                or line_prev.endswith(("]", "]*"))
             ):
                 self.do_join(False, sep_range)
             else:
