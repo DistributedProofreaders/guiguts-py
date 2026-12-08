@@ -761,7 +761,7 @@ class SearchDialog(ToplevelDialog):
                     search_string, replace_string, match_text, flags=flags
                 )
             except re.error as e:
-                self.display_message(f"Regex error: {str(e)}")
+                self.display_message(f"Regex error: {e!s}")
                 sound_bell()
                 return "break"
         maintext().undo_block_begin()
@@ -881,7 +881,7 @@ class SearchDialog(ToplevelDialog):
                             search_string, replace_string, match_text, flags=flags
                         )
                     except re.error as e:
-                        self.display_message(f"Regex error: {str(e)}")
+                        self.display_message(f"Regex error: {e!s}")
                         sound_bell()
                         Busy.unbusy()
                         return "break"
@@ -1089,9 +1089,9 @@ def replace_matched_string() -> None:
         except re.error as e:
             sound_bell()
             if dlg:
-                dlg.display_message(f"Regex error: {str(e)}")
+                dlg.display_message(f"Regex error: {e!s}")
             else:
-                logger.error(f"Regex error: {str(e)}")
+                logger.error(f"Regex error: {e!s}")
             return
     maintext().undo_block_begin()
     maintext().replace(start_index, end_index, replace_string)

@@ -42,7 +42,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from enum import StrEnum, auto
 from tkinter import font, messagebox, ttk
-from typing import Any, TypedDict, cast
+from typing import Any, ClassVar, TypedDict, cast
 
 import cssselect
 import regex as re
@@ -442,7 +442,7 @@ class PPcompCheckerDialog(CheckerDialog):
 class PPcompChecker:
     """PPcomp checker."""
 
-    files: list["PgdpFile"] = []
+    files: ClassVar[list["PgdpFile"]] = []
 
     def __init__(self) -> None:
         """Initialize PPcomp checker."""
@@ -494,7 +494,7 @@ class PPcompChecker:
                 # If No from messagebox, continue to run tool without saving file
                 # If Yes from messagebox, save file before running tool
                 # if Cancel from save-as dialog (probably can't happen since we have a filename), return & do nothing
-                if save is None or save and not the_file().save_file():
+                if save is None or (save and not the_file().save_file()):
                     self.dialog.lift()
                     lift_and_unbusy()
                     return
@@ -767,7 +767,7 @@ def render_marked_diff(
         last_a, last_b = a_line, b_line
 
         # Remember the HTML and Text line numbers for this output line
-        if cur_linenum is None and a_line or b_line:
+        if (cur_linenum is None and a_line) or b_line:
             cur_linenum = (a_line, b_line)
 
         if r["changed"]:
@@ -1363,14 +1363,14 @@ class PgdpFileText(PgdpFile):
                 assert current_block is not None
                 if next_fn_type:
                     # New block is footnote, so it ends the previous footnote
-                    footnotes += current_block + [""]
+                    footnotes += [*current_block, ""]
                     new_text += [""] * (len(current_block) + 1)
                     current_fn_type = next_fn_type
                 elif new_block[0].startswith(""):
                     # new block is indented continuation, merge in current block
-                    new_block = current_block + [""] + new_block
+                    new_block = [*current_block, "", *new_block]
                 else:  # new footnote or unindented block, end current footnote, add to footnotes
-                    footnotes += current_block + [""]
+                    footnotes += [*current_block, ""]
                     new_text += [""] * (len(current_block) + 1)
                     current_fn_type = 0  # no longer in footnote
             if not current_fn_type and next_fn_type:

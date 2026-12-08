@@ -75,8 +75,8 @@ src = ["src"]
 
 [tool.ruff.lint]
 # Rely on `ruff format` for line length
-ignore = ["E501", "S101"]
-select = ["E", "F", "W", "I", "UP", "S", "B"]
+ignore = ["E501", "S101", "RUF001", "RUF002", "RUF003"]
+select = ["E", "F", "W", "I", "UP", "S", "B", "RUF"]
 # others to try: SIM, RUF, PERF
 # **C4	flake8-comprehensions	Identifies unnecessarily complicated comprehensions
 # PIE	flake8-pie	Miscellaneous improvements and potential mistakes

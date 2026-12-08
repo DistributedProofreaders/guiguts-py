@@ -3337,7 +3337,7 @@ class MainText(tk.Text):
             return None, 0
         except re.error as e:
             logger.error(
-                f"Regex error: {str(e)}\n\n"
+                f"Regex error: {e!s}\n\n"
                 "Search & regex highlighting turned off temporarily."
             )
             self.highlight_search_deactivate()
