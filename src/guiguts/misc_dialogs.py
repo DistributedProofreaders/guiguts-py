@@ -12,7 +12,7 @@ from collections.abc import Callable
 from datetime import date
 from importlib.metadata import version
 from tkinter import colorchooser, font, messagebox, ttk
-from typing import Literal
+from typing import ClassVar, Literal
 
 import regex as re
 from packaging.version import Version
@@ -1756,7 +1756,7 @@ class CommandEditDialog(OkCancelDialog):
     manual_page = "Help_Menu#User-defined_Keyboard_Shortcuts"
 
     # Define which keys count as modifiers
-    MODIFIER_KEYS = {
+    MODIFIER_KEYS: ClassVar[dict] = {
         "Shift_L": "Shift",
         "Shift_R": "Shift",
         "Control_L": "Ctrl",
@@ -1770,7 +1770,7 @@ class CommandEditDialog(OkCancelDialog):
     }
 
     # On macOS, "Cmd+-" or "Cmd+Key--" causes problems, so use name
-    KEY_NAMES = {"-": "minus"}
+    KEY_NAMES: ClassVar[dict] = {"-": "minus"}
 
     def __init__(self, command_dlg: "CommandPaletteDialog") -> None:
         """Initialize the command edit window."""
@@ -1998,7 +1998,7 @@ class CommandEditDialog(OkCancelDialog):
             if len(keysym) == 1:
                 keysym = f"Key-{keysym.upper()}"
             # Combine modifiers & key to create shortcut
-            self.shortcut = "+".join(mods + [keysym])
+            self.shortcut = "+".join([*mods, keysym])
         return "break"
 
     def key_release(self, event: tk.Event) -> str:

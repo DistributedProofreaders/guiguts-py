@@ -6,7 +6,7 @@ import tkinter as tk
 from collections.abc import Callable
 from enum import Enum, IntEnum, StrEnum, auto
 from tkinter import messagebox, ttk
-from typing import Any
+from typing import Any, ClassVar
 
 import regex as re
 
@@ -278,7 +278,7 @@ class CheckerDialog(ToplevelDialog):
     # 2. Flag should be persistent across different instances of dialog, since
     #    some dialogs are deleted & recreated
     # Therefore store as a dict class variable keyed on class name
-    selection_on_clear: dict[str, int | None] = {}
+    selection_on_clear: ClassVar[dict[str, int | None]] = {}
 
     def __init__(
         self,
@@ -1311,10 +1311,8 @@ class CheckerDialog(ToplevelDialog):
                  or if entry is hidden by View Options settings.
         """
         return (
-            self.showing_suspects_only()
-            and entry.severity < CheckerEntrySeverity.ERROR
-            or self.hide_entry(entry)
-        )
+            self.showing_suspects_only() and entry.severity < CheckerEntrySeverity.ERROR
+        ) or self.hide_entry(entry)
 
     def hide_entry(self, entry: CheckerEntry) -> bool:
         """Return whether to hide entry based upon View Options.

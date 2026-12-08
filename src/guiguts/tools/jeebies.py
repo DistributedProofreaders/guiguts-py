@@ -335,7 +335,7 @@ class JeebiesChecker:
                 # suspect hebe phrases.
 
                 if check_level == "tolerant" and (
-                    hebe_count > 0 or hebe_count == 0 and behe_count == 0
+                    hebe_count > 0 or (hebe_count == 0 and behe_count == 0)
                 ):
                     # Even if the behe_count > hebe_count (see values calculation below) we
                     # won't query the phrase. That is, the 'tolerant' check passes if there

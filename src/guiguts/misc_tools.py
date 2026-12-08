@@ -2656,10 +2656,8 @@ class CurlyQuotesDialog(CheckerDialog):
                     f"{match.rowcol.index()}+{INIT_APOS_LEN}c",
                 )
                 # If letters both sides, it's an apostrophe, so ignore
-                if (
-                    len(context) < INIT_APOS_LEN
-                    or context[0].isalpha()
-                    and context[2].isalpha()
+                if len(context) < INIT_APOS_LEN or (
+                    context[0].isalpha() and context[2].isalpha()
                 ):
                     continue
                 # If one of the known initial apostrophe words, ignore it

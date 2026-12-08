@@ -17,7 +17,7 @@ from html.parser import HTMLParser
 from importlib.metadata import version
 from pathlib import Path
 from tkinter import ttk
-from typing import Any
+from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
 import regex as re
@@ -1833,7 +1833,13 @@ class EbookmakerChecker:
     """Ebookmaker checker."""
 
     # Rank error prefixes for sorting purposes
-    severities = {"CRITICAL": 0, "ERROR": 1, "WARNING": 2, "INFO": 3, "DEBUG": 4}
+    severities: ClassVar[dict] = {
+        "CRITICAL": 0,
+        "ERROR": 1,
+        "WARNING": 2,
+        "INFO": 3,
+        "DEBUG": 4,
+    }
 
     def __init__(self) -> None:
         """Initialize ebookmaker checker."""
@@ -2653,7 +2659,7 @@ class HTMLMarkupDialog(ToplevelDialog):
 
     manual_page = "HTML_Menu#HTML_Markup"
 
-    markup_types = [
+    markup_types: ClassVar[list] = [
         ("<i>", "</i>"),
         ("<em>", "</em>"),
         ("<cite>", "</cite>"),
@@ -2680,14 +2686,14 @@ class HTMLMarkupDialog(ToplevelDialog):
         ("<br>", ""),
         ("&nbsp;", ""),
     ]
-    custom_types = ["div", "span", "i"]
-    attribute_keys = [
+    custom_types: ClassVar[list] = ["div", "span", "i"]
+    attribute_keys: ClassVar[list] = [
         PrefKey.CUSTOM_MARKUP_ATTRIBUTE_0,
         PrefKey.CUSTOM_MARKUP_ATTRIBUTE_1,
         PrefKey.CUSTOM_MARKUP_ATTRIBUTE_2,
         PrefKey.CUSTOM_MARKUP_ATTRIBUTE_3,
     ]
-    history_keys = [
+    history_keys: ClassVar[list] = [
         PrefKey.CUSTOM_MARKUP_ATTRIBUTE_0_HISTORY,
         PrefKey.CUSTOM_MARKUP_ATTRIBUTE_1_HISTORY,
         PrefKey.CUSTOM_MARKUP_ATTRIBUTE_2_HISTORY,

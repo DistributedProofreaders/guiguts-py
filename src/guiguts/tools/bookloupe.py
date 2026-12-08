@@ -771,8 +771,10 @@ class BookloupeChecker:
             ):
                 # But it's OK if it's a period and there's another 2 steps before/after, e.g. "M.D."
                 if not (
-                    punctuation == "."
-                    and (position >= 2 and line[position - 2] == ".")
+                    (
+                        punctuation == "."
+                        and (position >= 2 and line[position - 2] == ".")
+                    )
                     or (position < len(line) - 2 and line[position + 2] == ".")
                 ):
                     self.add_match_entry(step, match, "Missing space")

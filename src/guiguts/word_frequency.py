@@ -9,7 +9,7 @@ from collections import Counter
 from collections.abc import Callable
 from enum import StrEnum, auto
 from tkinter import ttk
-from typing import Any, cast
+from typing import Any, ClassVar, cast
 
 import regex as re
 
@@ -195,12 +195,12 @@ class WordFrequencyDialog(CheckerDialog):
     """
 
     manual_page = "Tools_Menu#Word_Frequency"
-    CHAR_DISPLAY: dict[str, str] = {
+    CHAR_DISPLAY: ClassVar[dict[str, str]] = {
         " ": "*space*",
         "\u00a0": "*nbsp*",
         "\n": RETURN_ARROW,
     }
-    SCRIPTS: list[str] = [
+    SCRIPTS: ClassVar[list[str]] = [
         "Latin",
         "Greek",
         "Cyrillic",
@@ -525,7 +525,7 @@ class WordFrequencyDialog(CheckerDialog):
         """Custom frequency sorter for WF."""
         custom = cast(WordFrequencyCustom, entry.custom_data)
         no_dia = WordFrequencyDialog.remove_diacritics_and_hyphens(custom.word)
-        return (-custom.frequency,) + (no_dia.lower(), no_dia, custom.word)
+        return (-custom.frequency, no_dia.lower(), no_dia, custom.word)
 
     @classmethod
     def sort_key_len_wf(cls, entry: CheckerEntry) -> tuple[int | str, ...]:
