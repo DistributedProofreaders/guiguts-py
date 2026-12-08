@@ -1991,7 +1991,7 @@ class CommandEditDialog(OkCancelDialog):
         # All other keys potentially OK for shortcut
         else:
             # Combine the current modifiers with the key
-            mods = sorted(set(self.MODIFIER_KEYS[kk] for kk in self.pressed_modifiers))
+            mods = sorted({self.MODIFIER_KEYS[kk] for kk in self.pressed_modifiers})
             # Substitute any keys that cause problems if just the key character is used
             keysym = CommandEditDialog.KEY_NAMES.get(keysym, keysym)
             # Regular character key
