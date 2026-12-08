@@ -612,8 +612,9 @@ class PPhtmlChecker:
         for tgt, idx_ranges in self.targets.items():
             if len(idx_ranges) > 1:
                 test_passed = False
-                for idx_range in idx_ranges:
-                    errors.append((f"Duplicate id: {tgt}", idx_range))
+                errors.extend(
+                    (f"Duplicate id: {tgt}", idx_range) for idx_range in idx_ranges
+                )
         self.output_subsection_errors(
             test_passed,
             f"Duplicate ID Check (file has {len(self.targets)} unique IDs)",
@@ -629,8 +630,10 @@ class PPhtmlChecker:
             if len(idx_ranges) > 1:
                 test_passed = False
                 num_reused += 1
-                for idx_range in idx_ranges:
-                    errors.append((f"WARNING: Multiple links to id {tgt}", idx_range))
+                errors.extend(
+                    (f"WARNING: Multiple links to id {tgt}", idx_range)
+                    for idx_range in idx_ranges
+                )
         if num_reused <= 5:
             self.output_subsection_errors(
                 test_passed,
@@ -667,8 +670,10 @@ class PPhtmlChecker:
         for alink, idx_ranges in self.links.items():
             if alink not in self.targets:
                 test_passed = False
-                for idx_range in idx_ranges:
-                    errors.append((f"  Target {alink} not found", idx_range))
+                errors.extend(
+                    (f"  Target {alink} not found", idx_range)
+                    for idx_range in idx_ranges
+                )
         self.output_subsection_errors(
             test_passed, "Check links point to valid targets", errors
         )
@@ -1283,41 +1288,49 @@ class PPhtmlChecker:
                 errors.append(("Unconverted footnote", self.idx_range(line_num, match)))
             if match := re.search(r"Blank Page", line):
                 errors.append(("Blank Page", self.idx_range(line_num, match)))
-            for match in re.finditer(r"\[[o|a]e\]", line):
-                errors.append(("Unconverted ligature", self.idx_range(line_num, match)))
+            errors.extend(
+                ("Unconverted ligature", self.idx_range(line_num, match))
+                for match in re.finditer(r"\[[o|a]e\]", line)
+            )
             # Skip HTML tags to avoid false positives with underscores
-            for match in re.finditer(
-                r"<[^>]*>(*SKIP)(*FAIL)|\b_[^_]+_|\b_[^_]+|[^_]+_\b", line
-            ):
-                errors.append(("Unconverted italics", self.idx_range(line_num, match)))
+            errors.extend(
+                ("Unconverted italics", self.idx_range(line_num, match))
+                for match in re.finditer(
+                    r"<[^>]*>(*SKIP)(*FAIL)|\b_[^_]+_|\b_[^_]+|[^_]+_\b", line
+                )
+            )
             if match := re.search(r"<hr style", line):
                 errors.append(("HR using 'style'", self.idx_range(line_num, match)))
-            for match in re.finditer(r"&amp;amp", line):
-                errors.append(
-                    ("Badly converted ampersand", self.idx_range(line_num, match))
+            errors.extend(
+                ("Badly converted ampersand", self.idx_range(line_num, match))
+                for match in re.finditer(r"&amp;amp", line)
+            )
+            errors.extend(
+                ("Possible ppg/ppgen command", self.idx_range(line_num, match))
+                for match in re.finditer(r"(?<=<p>)\.[a-z]{2}(?!\S)", line)
+            )
+            errors.extend(
+                ("Tick-mark", self.idx_range(line_num, match))
+                for match in re.finditer(r"`", line)
+            )
+            errors.extend(
+                ("Double single quotes", self.idx_range(line_num, match))
+                for match in re.finditer(r"(?<!= *)(''|‘‘|’’)", line)
+            )
+            errors.extend(
+                (
+                    "Left single quote followed by whitespace",
+                    self.idx_range(line_num, match),
                 )
-            for match in re.finditer(r"(?<=<p>)\.[a-z]{2}(?!\S)", line):
-                errors.append(
-                    ("Possible ppg/ppgen command", self.idx_range(line_num, match))
+                for match in re.finditer(r"‘\s", line)
+            )
+            errors.extend(
+                (
+                    "Left double quote followed by whitespace",
+                    self.idx_range(line_num, match),
                 )
-            for match in re.finditer(r"`", line):
-                errors.append(("Tick-mark", self.idx_range(line_num, match)))
-            for match in re.finditer(r"(?<!= *)(''|‘‘|’’)", line):
-                errors.append(("Double single quotes", self.idx_range(line_num, match)))
-            for match in re.finditer(r"‘\s", line):
-                errors.append(
-                    (
-                        "Left single quote followed by whitespace",
-                        self.idx_range(line_num, match),
-                    )
-                )
-            for match in re.finditer(r"“\s", line):
-                errors.append(
-                    (
-                        "Left double quote followed by whitespace",
-                        self.idx_range(line_num, match),
-                    )
-                )
+                for match in re.finditer(r"“\s", line)
+            )
             if match := re.search(r"(?<=(^|<p>))”", line):
                 errors.append(
                     (
@@ -1332,13 +1345,14 @@ class PPhtmlChecker:
                         self.idx_range(line_num, match),
                     )
                 )
-            for match in re.finditer(r"\[\*\*([^]])*]?", line):
-                errors.append(
-                    (
-                        "Proofer comment",
-                        self.idx_range(line_num, match),
-                    )
+
+            errors.extend(
+                (
+                    "Proofer comment",
+                    self.idx_range(line_num, match),
                 )
+                for match in re.finditer(r"\[\*\*([^]])*]?", line)
+            )
         self.output_subsection_errors(
             len(errors) == 0,
             "Special checks",

@@ -1660,9 +1660,11 @@ class HTMLAltTextChecker:
                 """Handle an HTML start tag"""
                 if tag != "img":
                     return
-                for attr in attrs:
-                    if attr[0] == "alt" and attr[1] is not None:
-                        alts.append(AltPos(attr[1], self.getpos()))
+                alts.extend(
+                    AltPos(attr[1], self.getpos())
+                    for attr in attrs
+                    if attr[0] == "alt" and attr[1] is not None
+                )
 
         # Parse HTML - img tags trigger calls to handle_starttag above
         parser = HTMLParserLink()
@@ -2989,10 +2991,7 @@ class HTMLLinksDialog(ToplevelDialog):
         if sel_text := maintext().selected_text():
             sel_text = make_anchor(sel_text)
             l_test = f"#{sel_text}".lower()
-            matching_links = []
-            for link in link_list:
-                if l_test == link.lower():
-                    matching_links.append(link)
+            matching_links = [link for link in link_list if l_test == link.lower()]
             # Separate identical links from matching links
             if matching_links:
                 matching_links.append(separator)

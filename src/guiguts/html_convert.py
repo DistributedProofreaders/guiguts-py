@@ -1080,16 +1080,16 @@ def flush_css_indents() -> None:
         return
 
     css_strings: list[str] = ["\n/* Poetry indents */\n"]
-    for indent in sorted(css_indents):
-        # Default verse with no extra spaces has 3em padding, and -3em text-indent to
-        # give hanging indent in case of a continuation line.
-        # Every two spaces causes +1em indent, but continuation lines need to align at 3em,
-        # so, add the half the space indent to -3em to set the em text-indent for each line
-        # For example, if 4 space indent, use 4 * 0.5 - 3 = -1em text-indent, i.e.
-        #    .poetry .indent4 {text-indent: -1em;}
-        css_strings.append(
-            f".poetry .indent{indent} {{text-indent: {indent * 0.5 - 3}em;}}\n"
-        )
+    # Default verse with no extra spaces has 3em padding, and -3em text-indent to
+    # give hanging indent in case of a continuation line.
+    # Every two spaces causes +1em indent, but continuation lines need to align at 3em,
+    # so, add the half the space indent to -3em to set the em text-indent for each line
+    # For example, if 4 space indent, use 4 * 0.5 - 3 = -1em text-indent, i.e.
+    #    .poetry .indent4 {text-indent: -1em;}
+    css_strings.extend(
+        f".poetry .indent{indent} {{text-indent: {indent * 0.5 - 3}em;}}\n"
+        for indent in sorted(css_indents)
+    )
     css_strings.append("\n")
     maintext().insert(end_of_css(), "".join(css_strings))
 
