@@ -16,8 +16,8 @@ from guiguts.widgets import ToolTip
 
 logger = logging.getLogger(__package__)
 
-_THE_ILLO_CHECKER: "IlloSNChecker" | None = None
-_THE_SN_CHECKER: "IlloSNChecker" | None = None
+_THE_ILLO_CHECKER: "IlloSNChecker | None" = None
+_THE_SN_CHECKER: "IlloSNChecker | None" = None
 
 TEMP_SPACE = "\u2231"  # Obscure character
 

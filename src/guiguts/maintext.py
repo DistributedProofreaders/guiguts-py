@@ -1964,7 +1964,7 @@ class MainText(tk.Text):
         self,
         insert_pos: IndexRowCol,
         focus: bool = True,
-        focus_widget: "MainText" | "TextPeer" | None = None,
+        focus_widget: "MainText | TextPeer | None" = None,
         see_end_rowcol: IndexRowCol | None = None,
         top_of_page: bool = False,
         store_location: bool = True,

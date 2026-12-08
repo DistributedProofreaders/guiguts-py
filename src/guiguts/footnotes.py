@@ -28,7 +28,7 @@ from guiguts.widgets import Busy, ToolTip
 
 logger = logging.getLogger(__package__)
 
-_THE_FOOTNOTE_CHECKER: "FootnoteChecker" | None = None
+_THE_FOOTNOTE_CHECKER: "FootnoteChecker | None" = None
 
 INSERTION_MARK_PREFIX = "Shadow"
 UNPAIRED_ANCHOR_PREFIX = "UNPAIRED ANCHOR: "
