@@ -5706,9 +5706,8 @@ class Menu(tk.Menu):
         if preferences.get(pref_key):
             if handler_on is not None:
                 handler_on()
-        else:
-            if handler_off is not None:
-                handler_off()
+        elif handler_off is not None:
+            handler_off()
 
     @classmethod
     def bind_checkbox(

@@ -220,11 +220,10 @@ class IlloSNChecker:
         nested = False  # Doesn't handle double nesting
         for line_num in range(illosn_last_line_num + 1, file_last_line_num + 1):
             below_illosn_line_txt = maintext().get(f"{line_num}.0", f"{line_num}.end")
-            if (
-                below_illosn_line_txt == ""
-                or below_illosn_line_txt == "[Blank Page]"
-                or below_illosn_line_txt.startswith(("-----File:", ".bn "))
-            ):
+            if below_illosn_line_txt in {
+                "",
+                "[Blank Page]",
+            } or below_illosn_line_txt.startswith(("-----File:", ".bn ")):
                 continue
             # Check if starting illo/SN markup and not on single line
             if re.match(r"\*?\[(Illustration|Sidenote)", below_illosn_line_txt):

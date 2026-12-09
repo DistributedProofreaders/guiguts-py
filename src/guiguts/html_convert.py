@@ -1041,20 +1041,21 @@ def do_per_line_markup(
     """
     if not selection:
         return
-    for ch in ibs_flags.keys():
+    for ch, is_open in ibs_flags.items():
         # Add open at start if already in markup when we got to this line
-        if ibs_flags[ch]:
+        if is_open:
             maintext().insert(line_start, f"<{ch}>")
         # Check status at end of line
         open_idx = selection.rfind(f"<{ch}>")
         close_idx = selection.rfind(f"</{ch}>")
         if open_idx > close_idx:
-            ibs_flags[ch] = True  # Markup was left open
+            is_open = True  # Markup was left open
         if close_idx > open_idx:
-            ibs_flags[ch] = False  # Markup was left closed
+            is_open = False  # Markup was left closed
         # Add close at end of line if markup was left open
-        if ibs_flags[ch]:
+        if is_open:
             maintext().insert(line_end, f"</{ch}>")
+        ibs_flags[ch] = is_open  # Store potentially-updated openness
 
 
 def end_of_css() -> str:

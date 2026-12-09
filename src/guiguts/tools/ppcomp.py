@@ -1646,7 +1646,7 @@ class PgdpFileHtml(PgdpFile):
         warnings.filterwarnings(
             "ignore", category=SyntaxWarning, module=r"tinycss(\.|$)"
         )
-        import tinycss  # type: ignore[import-untyped] # pylint: disable=import-outside-toplevel
+        import tinycss  # type: ignore[import-untyped] # pylint: disable=import-outside-toplevel # noqa: PLC0415
 
         stylesheet = tinycss.make_parser().parse_stylesheet(self.mycss)
         property_errors: list[Any] = []

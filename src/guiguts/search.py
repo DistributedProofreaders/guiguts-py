@@ -1138,19 +1138,18 @@ def get_search_start(backwards: bool) -> IndexRowCol:
                     start_rowcol = maintext().end()
                 else:
                     start_rowcol = maintext().rowcol(start_index + "-1c")
-        else:
-            if zero_len:
-                # If at end of file, and wrapping, then next search is from start,
-                # otherwise, just go forward one character
-                if preferences.get(PrefKey.SEARCHDIALOG_WRAP) and maintext().compare(
-                    MARK_FOUND_START, "==", maintext().end().index()
-                ):
-                    start_rowcol = maintext().start()
-                else:
-                    start_rowcol = maintext().rowcol(start_index + "+1c")
-            elif sel_ranges := maintext().selected_ranges():
-                if maintext().compare(sel_ranges[0].start.index(), "==", start_index):
-                    start_rowcol = maintext().rowcol(MARK_FOUND_END)
+        elif zero_len:
+            # If at end of file, and wrapping, then next search is from start,
+            # otherwise, just go forward one character
+            if preferences.get(PrefKey.SEARCHDIALOG_WRAP) and maintext().compare(
+                MARK_FOUND_START, "==", maintext().end().index()
+            ):
+                start_rowcol = maintext().start()
+            else:
+                start_rowcol = maintext().rowcol(start_index + "+1c")
+        elif sel_ranges := maintext().selected_ranges():
+            if maintext().compare(sel_ranges[0].start.index(), "==", start_index):
+                start_rowcol = maintext().rowcol(MARK_FOUND_END)
     return start_rowcol
 
 
@@ -1337,20 +1336,15 @@ def get_search_ranges() -> tuple[list[IndexRange] | None, str]:
         range_name = "in selection"
         if sel_ranges := maintext().selected_ranges():
             replace_ranges = sel_ranges
+    elif preferences.get(PrefKey.SEARCHDIALOG_WRAP):
+        range_name = "in entire file"
+        replace_ranges = [maintext().start_to_end()]
+    elif preferences.get(PrefKey.SEARCHDIALOG_REVERSE):
+        range_name = "from start of file to current location"
+        replace_ranges = [IndexRange(maintext().start(), maintext().get_insert_index())]
     else:
-        if preferences.get(PrefKey.SEARCHDIALOG_WRAP):
-            range_name = "in entire file"
-            replace_ranges = [maintext().start_to_end()]
-        elif preferences.get(PrefKey.SEARCHDIALOG_REVERSE):
-            range_name = "from start of file to current location"
-            replace_ranges = [
-                IndexRange(maintext().start(), maintext().get_insert_index())
-            ]
-        else:
-            range_name = "from current location to end of file"
-            replace_ranges = [
-                IndexRange(maintext().get_insert_index(), maintext().end())
-            ]
+        range_name = "from current location to end of file"
+        replace_ranges = [IndexRange(maintext().get_insert_index(), maintext().end())]
     return replace_ranges, range_name
 
 
