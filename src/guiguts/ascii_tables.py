@@ -1,5 +1,6 @@
 """ASCII table special effects functionality."""
 
+import contextlib
 import logging
 import tkinter as tk
 from enum import StrEnum, auto
@@ -1196,12 +1197,10 @@ class ASCIITableDialog(ToplevelDialog):
         Also highlight current column if any and display current column width.
         """
         maintext().tag_remove(HighlightTag.TABLE_BODY, "1.0", tk.END)
-        try:
+        with contextlib.suppress(tk.TclError):  # OK if no start/end tags
             maintext().tag_add(
                 HighlightTag.TABLE_BODY, self.start_mark_name, self.end_mark_name
             )
-        except tk.TclError:
-            pass  # OK if no start/end tags
         self.remove_column_highlighting()
         self.highlight_column_divider()
         self.column_width_refresh()

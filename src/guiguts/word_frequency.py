@@ -1,5 +1,6 @@
 """Store, analyze and report on word frequency and inconsistencies."""
 
+import contextlib
 import importlib.resources
 import json
 import logging
@@ -440,10 +441,10 @@ class WordFrequencyDialog(CheckerDialog):
                     widget, "Cannot be used with 'Ignore Case'"
                 )
             else:
-                try:
+                with contextlib.suppress(
+                    tk.TclError, KeyError
+                ):  # OK for tooltip not to exist
                     self.tooltip_dict[widget].destroy()
-                except (tk.TclError, KeyError):
-                    pass  # OK for tooltip not to exist
 
     def add_wf_entry(self, word: str, frequency: int, suspect: bool = False) -> None:
         """Add an entry to be displayed in the dialog.

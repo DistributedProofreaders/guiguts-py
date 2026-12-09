@@ -1,5 +1,6 @@
 """Handle preferences"""
 
+import contextlib
 import copy
 import json
 import logging
@@ -450,25 +451,23 @@ class Preferences:
                 or (time.time() - os.path.getmtime(file)) > seconds
             )
 
-        if is_older_than(week_backup, 7 * 86400):  # 7 days
-            if os.path.exists(day_backup):
-                try:
-                    os.replace(day_backup, week_backup)
-                except FileNotFoundError:
-                    pass  # Nothing we can do
-                except PermissionError as exc:
-                    logger.error(f"Unable to back up GGPrefs file. Details:\n{exc!s}")
+        if is_older_than(week_backup, 7 * 86400) and os.path.exists(
+            day_backup
+        ):  # 7 days
+            try:
+                os.replace(day_backup, week_backup)
+            except FileNotFoundError:
+                pass  # Nothing we can do
+            except PermissionError as exc:
+                logger.error(f"Unable to back up GGPrefs file. Details:\n{exc!s}")
 
-        if is_older_than(day_backup, 86400):  # 1 day
-            if os.path.exists(self.prefsfile):
-                try:
-                    os.replace(self.prefsfile, day_backup)
-                except FileNotFoundError:
-                    pass  # Nothing we can do
-                except PermissionError as exc:
-                    logger.error(
-                        f"Unable to back up GGPrefs day file. Details:\n{exc!s}"
-                    )
+        if is_older_than(day_backup, 86400) and os.path.exists(self.prefsfile):  # 1 day
+            try:
+                os.replace(self.prefsfile, day_backup)
+            except FileNotFoundError:
+                pass  # Nothing we can do
+            except PermissionError as exc:
+                logger.error(f"Unable to back up GGPrefs day file. Details:\n{exc!s}")
 
         try:
             with open(self.prefsfile, "w", encoding="utf-8") as fp:
@@ -566,10 +565,8 @@ class PersistentInt(tk.IntVar):
             If it's not, e.g. because the entry field it is linked to is empty,
             or contains non-digits, a tk exception occurs, and we don't set the pref.
             """
-            try:
+            with contextlib.suppress(tk.TclError):
                 preferences.set(prefs_key, self.get())
-            except tk.TclError:
-                pass
 
         self.trace_add("write", set_pref)
         preferences.link_persistent_var(prefs_key, self)

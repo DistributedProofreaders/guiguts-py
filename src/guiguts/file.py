@@ -497,7 +497,7 @@ class File:
         if save is None:
             return False
         # Trap Cancel from save-as dialog
-        if save and not self.save_file():
+        if save and not self.save_file():  # noqa: SIM103
             return False
         return True
 

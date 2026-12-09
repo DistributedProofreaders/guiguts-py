@@ -780,16 +780,15 @@ class BookloupeChecker:
                     self.add_match_entry(step, match, "Missing space")
                     continue
             # Check for space before punctuation
-            if line[position - 1] == " ":
-                # For period, it's OK unless end of line or next character is a letter
-                # For all other punctuation, it's badly spaced
-                if (
-                    punctuation != "."
-                    or position >= len(line) - 1
-                    or line[position + 1].isalpha()
-                ):
-                    self.add_match_entry(step, match, "Spaced punctuation")
-                    continue
+            # For period, it's OK unless end of line or next character is a letter
+            # For all other punctuation, it's badly spaced
+            if line[position - 1] == " " and (
+                punctuation != "."
+                or position >= len(line) - 1
+                or line[position + 1].isalpha()
+            ):
+                self.add_match_entry(step, match, "Spaced punctuation")
+                continue
 
     def check_double_punctuation(self, step: int, line: str) -> None:
         """Check for double punctuation except ".,", "..", "!!" or "??".

@@ -2,6 +2,7 @@
 """Guiguts - an application to support creation of ebooks for PG"""
 
 import argparse
+import contextlib
 import logging
 import os
 import sys
@@ -227,10 +228,9 @@ class Guiguts:
 
         def check_save_and_destroy() -> None:
             if self.file.check_save():
-                try:
+                # Nothing we can do at this stage if Tcl/Tk fails to shut down nicely
+                with contextlib.suppress(tk.TclError):
                     root().destroy()
-                except tk.TclError:
-                    pass  # Nothing we can do at this stage if Tcl/Tk fails to shut down nicely
 
         root().protocol("WM_DELETE_WINDOW", check_save_and_destroy)
 
@@ -308,10 +308,10 @@ class Guiguts:
             self.file.load_file(self.args.filename)
         elif self.args.recent:
             index = self.args.recent - 1
-            try:
+            with contextlib.suppress(
+                IndexError
+            ):  # Skip if not enough recent files to load the requested one
                 self.file.load_file(preferences.get(PrefKey.RECENT_FILES)[index])
-            except IndexError:
-                pass  # Not enough recent files to load the requested one
 
     def auto_image_callback(self, value: bool) -> None:
         """Callback when auto_image preference is changed."""
@@ -1510,10 +1510,10 @@ class Guiguts:
                 entry.tk_menu = None
 
         # Now clear this menu’s items
-        try:
+        with contextlib.suppress(
+            tk.TclError
+        ):  # menu might already be empty from previous destroy
             tk_menu.delete(0, tk_menu.index("end"))
-        except tk.TclError:
-            pass  # menu might already be empty from previous destroy
 
     def add_entries(self, menu_metadata: MenuMetadata) -> None:
         """Recursively add all entries to tk Menu corresponding to given menu_metadata."""

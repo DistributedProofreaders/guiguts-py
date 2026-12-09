@@ -238,8 +238,8 @@ class FootnoteChecker:
             # A LZ header is unused if it's not followed by a blank line then a line beginning
             # with '[Footnote '.
             if (
-                not maintext().get(f"{indx} +2l linestart", f"{indx} +2l lineend")[0:10]
-                == "[Footnote "
+                maintext().get(f"{indx} +2l linestart", f"{indx} +2l lineend")[0:10]
+                != "[Footnote "
             ):
                 # A LZ header is always preceeded by one or two blank lines. Remove them and
                 # the LZ header.
