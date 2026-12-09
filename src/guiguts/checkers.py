@@ -480,58 +480,55 @@ class CheckerDialog(ToplevelDialog):
                 )
 
         self.match_on_highlight = match_on_highlight
-        if show_process_buttons:
-            if process_command is not None:
-                self.fix_btn = ttk.Button(
+        if show_process_buttons and process_command is not None:
+            self.fix_btn = ttk.Button(
+                self.message_controls_frame,
+                text="Fix",
+                command=lambda: self.process_entry_current(all_matching=False),
+            )
+            column += 1
+            self.fix_btn.grid(row=0, column=column, sticky="NSEW")
+            ToolTip(
+                self.fix_btn,
+                f"Fix selected problem ({cmd_ctrl_string()} left-click)",
+            )
+            if show_all_buttons:
+                self.fixall_btn = ttk.Button(
                     self.message_controls_frame,
-                    text="Fix",
-                    command=lambda: self.process_entry_current(all_matching=False),
+                    text="Fix All",
+                    command=lambda: self.process_entry_current(all_matching=True),
                 )
                 column += 1
-                self.fix_btn.grid(row=0, column=column, sticky="NSEW")
+                self.fixall_btn.grid(row=0, column=column, sticky="NSEW")
                 ToolTip(
-                    self.fix_btn,
-                    f"Fix selected problem ({cmd_ctrl_string()} left-click)",
+                    self.fixall_btn,
+                    f"Fix {all_string} (Shift {cmd_ctrl_string()} left-click)",
                 )
-                if show_all_buttons:
-                    self.fixall_btn = ttk.Button(
-                        self.message_controls_frame,
-                        text="Fix All",
-                        command=lambda: self.process_entry_current(all_matching=True),
-                    )
-                    column += 1
-                    self.fixall_btn.grid(row=0, column=column, sticky="NSEW")
-                    ToolTip(
-                        self.fixall_btn,
-                        f"Fix {all_string} (Shift {cmd_ctrl_string()} left-click)",
-                    )
-                self.fixrem_btn = ttk.Button(
+            self.fixrem_btn = ttk.Button(
+                self.message_controls_frame,
+                text="Fix&Hide",
+                command=lambda: self.process_remove_entry_current(all_matching=False),
+            )
+            column += 1
+            self.fixrem_btn.grid(row=0, column=column, sticky="NSEW")
+            ToolTip(
+                self.fixrem_btn,
+                f"Fix selected problem & hide message ({cmd_ctrl_string()} right-click)",
+            )
+            if show_all_buttons:
+                self.fixremall_btn = ttk.Button(
                     self.message_controls_frame,
-                    text="Fix&Hide",
+                    text="Fix&Hide All",
                     command=lambda: self.process_remove_entry_current(
-                        all_matching=False
+                        all_matching=True
                     ),
                 )
                 column += 1
-                self.fixrem_btn.grid(row=0, column=column, sticky="NSEW")
+                self.fixremall_btn.grid(row=0, column=column, sticky="NSEW")
                 ToolTip(
-                    self.fixrem_btn,
-                    f"Fix selected problem & hide message ({cmd_ctrl_string()} right-click)",
+                    self.fixremall_btn,
+                    f"Fix and hide {all_string} (Shift {cmd_ctrl_string()} right-click)",
                 )
-                if show_all_buttons:
-                    self.fixremall_btn = ttk.Button(
-                        self.message_controls_frame,
-                        text="Fix&Hide All",
-                        command=lambda: self.process_remove_entry_current(
-                            all_matching=True
-                        ),
-                    )
-                    column += 1
-                    self.fixremall_btn.grid(row=0, column=column, sticky="NSEW")
-                    ToolTip(
-                        self.fixremall_btn,
-                        f"Fix and hide {all_string} (Shift {cmd_ctrl_string()} right-click)",
-                    )
 
         updown_frame = ttk.Frame(self.message_controls_frame)
         updown_frame.grid(row=0, column=6, sticky="NSE")

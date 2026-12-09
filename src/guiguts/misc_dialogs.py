@@ -1,5 +1,6 @@
 """Miscellaneous dialogs."""
 
+import contextlib
 import importlib.resources
 import json
 import logging
@@ -1950,15 +1951,14 @@ class CommandEditDialog(OkCancelDialog):
         if not is_mac() and not shortcut_used:
             if match := re.fullmatch(r"Alt\+(.)", process_accel(new_shortcut)[0]):
                 for top_menu in menubar_metadata().entries:
-                    if f"~{match[1]}" in top_menu.label:
-                        if not messagebox.askyesno(
-                            title="Shortcut Already Assigned",
-                            message=f'"{self.shortcut_variable.get()}" currently opens the {top_menu.label.replace("~", "")} menu.',
-                            detail=f'Reassign it to "{new_assign}" instead?',
-                            default=messagebox.NO,
-                            icon=messagebox.WARNING,
-                        ):
-                            return False
+                    if f"~{match[1]}" in top_menu.label and not messagebox.askyesno(
+                        title="Shortcut Already Assigned",
+                        message=f'"{self.shortcut_variable.get()}" currently opens the {top_menu.label.replace("~", "")} menu.',
+                        detail=f'Reassign it to "{new_assign}" instead?',
+                        default=messagebox.NO,
+                        icon=messagebox.WARNING,
+                    ):
+                        return False
 
         # Update prefs
         shortcuts_dict.set_shortcut(self.cmd.label, self.cmd.parent_label, new_shortcut)
@@ -2347,10 +2347,8 @@ class CommandPaletteDialog(ToplevelDialog):
             menu: Name of menu for entry to add to history.
         """
         history: list[list[str]] = preferences.get(PrefKey.COMMAND_PALETTE_HISTORY)
-        try:
+        with contextlib.suppress(ValueError):  # OK if entry isn't in list
             history.remove([label, parent_label])
-        except ValueError:
-            pass  # OK if entry wasn't in list
         history.insert(0, [label, parent_label])
         preferences.set(PrefKey.COMMAND_PALETTE_HISTORY, history[: self.NUM_HISTORY])
         self.update_list()  # Update the list based on the new search text
@@ -2840,10 +2838,8 @@ class UnicodeSearchDialog(ToplevelDialog):
         if not found:  # Maybe string was a hex codepoint?
             hex_string = re.sub(r"^(U\+|0?X)", "", string.strip(), flags=re.IGNORECASE)
             char = ""
-            try:
+            with contextlib.suppress(OverflowError, ValueError):
                 char = chr(int(hex_string, 16))
-            except (OverflowError, ValueError):
-                pass
             if char:
                 name, flag = unicode_char_to_name(char)
                 if name:

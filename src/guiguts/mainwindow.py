@@ -1,5 +1,6 @@
 """Define key components of main window"""
 
+import contextlib
 import importlib.resources
 import logging
 import os.path
@@ -675,10 +676,10 @@ class MainImage(tk.Frame):
             _, cm = process_accel("Cmd/Ctrl+MouseWheel")
             self.canvas.bind(cm, self.wheel_zoom)
             self.canvas.bind("<MouseWheel>", self.wheel_scroll)
-            try:
+            with contextlib.suppress(
+                tk.TclError
+            ):  # OK if TouchpadScroll not supported (Tk <= 8.6)
                 self.canvas.bind("<TouchpadScroll>", self.touchpad_scroll)
-            except tk.TclError:
-                pass  # OK if TouchpadScroll not supported (Tk <= 8.6)
 
         self.image_scale = float(preferences.get(PrefKey.IMAGE_SCALE_FACTOR))
         self.scale_delta = 1.1
@@ -992,11 +993,13 @@ class MainImage(tk.Frame):
             self.canvas.yview_moveto(0)
             self.canvas.xview_moveto(0)
             self.set_short_name()
-            if self.short_name in self.rotation_details:
-                if self.rotation_details[self.short_name] != 0:
-                    self.image = self.image.rotate(
-                        self.rotation_details[self.short_name], expand=True
-                    )
+            if (
+                self.short_name in self.rotation_details
+                and self.rotation_details[self.short_name] != 0
+            ):
+                self.image = self.image.rotate(
+                    self.rotation_details[self.short_name], expand=True
+                )
             self.show_image(internal_only=False)
             if preferences.get(PrefKey.IMAGE_AUTOFIT_WIDTH):
                 mainimage().image_zoom_to_width()
@@ -1060,26 +1063,22 @@ class MainImage(tk.Frame):
         Don't want to allow it right at start in case window manager places
         dialog, causing a config event and overwriting the stored geometry.
         """
-        try:
+        with contextlib.suppress(tk.TclError):
             tk.Wm.geometry(self, preferences.get(PrefKey.IMAGE_FLOAT_GEOMETRY))  # type: ignore[call-overload]
-        except tk.TclError:
-            pass
         self.allow_geometry_storage = True
 
     def handle_configure(self, evt: tk.Event | None) -> None:
         """Handle configure event."""
         if preferences.get(PrefKey.IMAGE_WINDOW_DOCKED):
-            try:  # In case unlucky timing means it tries to configure during undocking & finds sash doesn't exist
+            # OK if unlucky timing means it tries to configure during undocking & finds sash doesn't exist
+            with contextlib.suppress(tk.TclError):
                 preferences.set(
                     PrefKey.IMAGE_DOCK_SASH_COORD, self.parent.sash_coord(0)[0]
                 )
-            except tk.TclError:
-                pass
         elif self.allow_geometry_storage:
-            try:  # In case unlucky timing means it tries to configure during docking & widget isn't a toplevel
+            # In case unlucky timing means it tries to configure during docking & widget isn't a toplevel
+            with contextlib.suppress(tk.TclError):
                 preferences.set(PrefKey.IMAGE_FLOAT_GEOMETRY, tk.Wm.geometry(self))  # type: ignore[call-overload]
-            except tk.TclError:
-                pass
         if evt and evt.type == EventType.Configure:
             if preferences.get(PrefKey.IMAGE_AUTOFIT_WIDTH):
                 mainimage().image_zoom_to_width()
@@ -1205,9 +1204,8 @@ class MainImage(tk.Frame):
 
     def get_current_rotation(self) -> int:
         """Return the current rotation for one image"""
-        if self.image:
-            if self.short_name in self.rotation_details:
-                return self.rotation_details[self.short_name]
+        if self.image and self.short_name in self.rotation_details:
+            return self.rotation_details[self.short_name]
 
         # Default rotation is 0; return even if there's not an image loaded
         return 0

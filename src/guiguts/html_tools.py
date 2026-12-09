@@ -1,5 +1,6 @@
 """Tools relating to HTML."""
 
+import contextlib
 import gzip
 import io
 import logging
@@ -1137,20 +1138,14 @@ class HTMLValidator:
                 end = None
             # Missing start line means it's all on one line, so same as end line
             try:
-                start_row = int(message["firstLine"])
+                start_row: int | None = int(message["firstLine"])
             except KeyError:
-                if end is None:
-                    start_row = None
-                else:
-                    start_row = end.row
+                start_row = None if end is None else end.row
             # Missing start column means it's just one character
             try:
-                start_col = int(message["firstColumn"]) - 1
+                start_col: int | None = int(message["firstColumn"]) - 1
             except KeyError:
-                if end is None:
-                    start_col = None
-                else:
-                    start_col = end.col - 1
+                start_col = None if end is None else end.col - 1
             if start_row is None or start_col is None:
                 start = None
             else:
@@ -3120,10 +3115,8 @@ def latex_svg_convert() -> None:
                 break
     except OSError:
         logger.error("Unable to read m2svg results")
-    try:
+    with contextlib.suppress(OSError):
         os.remove(tmp_file)
-    except OSError:
-        pass
     Busy.unbusy()
 
 

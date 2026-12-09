@@ -1,5 +1,6 @@
 """Handle main text widget"""
 
+import contextlib
 import copy
 import logging
 import subprocess
@@ -288,10 +289,10 @@ class TextLineNumbers(tk.Canvas):
                     after_id = self.after(16, flush_scroll)
                 return "break"
 
-            try:
+            with contextlib.suppress(
+                tk.TclError
+            ):  # OK if Tk < 9, TouchpadScroll not available
                 self.bind("<TouchpadScroll>", touchpad_scroll)
-            except tk.TclError:
-                pass  # Tk < 9, TouchpadScroll not available
 
     def redraw(self) -> None:
         """Redraw line numbers."""
@@ -666,7 +667,7 @@ class LocationHistory:
 
     def _get_current_mark_index(self) -> str:
         """Return index of current mark or empty string."""
-        if 0 > self.history_index or self.history_index >= len(self.history_marks):
+        if self.history_index < 0 or self.history_index >= len(self.history_marks):
             return ""
         try:
             return self.text_widget.index(self.history_marks[self.history_index])
@@ -1270,7 +1271,7 @@ class MainText(tk.Text):
         def theme_change(_: tk.Event) -> None:
             """Set widget colors and tag colors"""
             self.theme_set_tk_widget_colors(self)
-            for color_key in self.colors.keys():
+            for color_key in self.colors:
                 self.colors[color_key].update_func(color_key)
 
         self.bind_event("<<ThemeChanged>>", theme_change)
@@ -1424,7 +1425,7 @@ class MainText(tk.Text):
         # Whether we were on dark theme the last time we looked (bool)
         self.dark_theme = themed_style().is_dark_theme()
 
-        for color_key in self.colors.keys():
+        for color_key in self.colors:
             self.colors[color_key].update_func(color_key)
 
         self.theme_set_tk_widget_colors(self.peer)
@@ -2858,10 +2859,7 @@ class MainText(tk.Text):
             mark: Mark to begin search from
             direction: +1 to go to next page; -1 for previous page
         """
-        if direction < 0:
-            mark_next_previous = self.mark_previous
-        else:
-            mark_next_previous = self.mark_next
+        mark_next_previous = self.mark_previous if direction < 0 else self.mark_next
         while mark := mark_next_previous(mark):  # type: ignore[assignment]
             if self.is_page_mark(mark):
                 return mark
@@ -4372,10 +4370,7 @@ class MainText(tk.Text):
             forwards = False
 
         if not charpair:
-            if startchar == endchar:
-                charpair = startchar
-            else:
-                charpair = f"[{startchar}{endchar}]"
+            charpair = startchar if startchar == endchar else f"[{startchar}{endchar}]"
 
         if forwards:
             plus_one_char = endchar
@@ -4894,7 +4889,8 @@ class MainText(tk.Text):
             c_color = maintext().colors[key]
             assert c_color.tag
             for dlg in ToplevelDialog.toplevel_dialogs.values():
-                try:
+                # Ignore dialogs that don't have a "text" widget or that have been closed
+                with contextlib.suppress(AttributeError):
                     dlg.text.tag_configure(  # type: ignore[attr-defined]
                         c_color.tag,
                         (
@@ -4903,9 +4899,6 @@ class MainText(tk.Text):
                             else c_color.light
                         ),
                     )
-                except AttributeError:
-                    # Ignore dialogs that don't have a "text" widget or that have been closed
-                    pass
 
         # Temporarily create a Text to get the default select bg & fg colors
         # which may be a name like "SystemHighlightText" so convert it to rgb

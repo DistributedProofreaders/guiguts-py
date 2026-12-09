@@ -1,5 +1,6 @@
 """Miscellaneous tools."""
 
+import contextlib
 import importlib.resources
 import logging
 import operator
@@ -275,10 +276,7 @@ class BasicFixup:
         )
         match_text = maintext().get(start_mark, end_mark)
         # Several fixup errors are "Spaced ..." and need spaces removing.
-        if entry_type.startswith("Spaced "):
-            replacement_text = match_text.replace(" ", "")
-            maintext().replace(start_mark, end_mark, replacement_text)
-        elif entry_type == "Trailing spaces":
+        if entry_type.startswith("Spaced ") or entry_type == "Trailing spaces":
             replacement_text = match_text.replace(" ", "")
             maintext().replace(start_mark, end_mark, replacement_text)
         elif entry_type == "Multiple spaces":
@@ -2826,10 +2824,8 @@ class CurlyQuotesDialog(CheckerDialog):
         if match_text not in ('"', "'", "“", "‘", "”", "’"):
             return
         maintext().undo_block_begin()
-        try:
+        with contextlib.suppress(KeyError):  # OK if user has edited since tool was run
             maintext().delete(start, end)
-        except KeyError:
-            pass  # User has edited since tool was run
         # Reselect to refresh highlighting
         if cur_idx := _THE_CURLY_QUOTES_DIALOG.current_entry_index():
             _THE_CURLY_QUOTES_DIALOG.select_entry_by_index(cur_idx)
@@ -2886,10 +2882,8 @@ def do_process_with_dict(
     end = _THE_CURLY_QUOTES_DIALOG.mark_from_rowcol(checker_entry.text_range.end)
     match_text = maintext().get(start, end)
     maintext().undo_block_begin()
-    try:
+    with contextlib.suppress(KeyError):  # OK if user has edited since tool was run
         maintext().replace(start, end, swap_dict[match_text])
-    except KeyError:
-        pass  # User has edited since tool was run
     # Reselect to refresh highlighting
     if cur_idx := _THE_CURLY_QUOTES_DIALOG.current_entry_index():
         _THE_CURLY_QUOTES_DIALOG.select_entry_by_index(cur_idx)

@@ -297,10 +297,9 @@ def spacing_check() -> None:
             elif bl_cnt == 4:
                 four_line_spacing_found = True
                 no_other_spacing_issues = True
-            elif bl_cnt == 2:
-                if prev_bl_cnt == 2:
-                    # i.e. 4..1221..., etc, spacing.
-                    bl_spacing_issues.append((bl_cnt, line_number))
+            elif bl_cnt == 2 and prev_bl_cnt == 2:
+                # i.e. 4..1221..., etc, spacing.
+                bl_spacing_issues.append((bl_cnt, line_number))
             prev_bl_cnt = bl_cnt
             bl_cnt = 0
             prev_line_was_bl = False
@@ -1230,16 +1229,16 @@ def specials_check(project_dict: ProjectDict) -> None:
             # Looks for mixed case within word but not if the word is in
             # the good words list or occurs more than once in the book.
             # Also allow "MacDonald", "McARTHUR", etc.
-            if word_list_map_count[word] == 1 and word not in project_dict.good_words:
-                if re.search(r".\p{Ll}+(?<!-)\p{Lu}", word) and not re.fullmatch(
-                    r"Ma?c\p{Uppercase_Letter}\p{Letter}+", word
-                ):
-                    # NB word occurs only once in the book and isn't in good_words.
-                    # Generate dialog tuples.
-                    heading = (
-                        "Mixed case in word (excluding words in project dictionary)."
-                    )
-                    process_word(word, [], line)
+            if (
+                word_list_map_count[word] == 1
+                and word not in project_dict.good_words
+                and re.search(r".\p{Ll}+(?<!-)\p{Lu}", word)
+                and not re.fullmatch(r"Ma?c\p{Uppercase_Letter}\p{Letter}+", word)
+            ):
+                # NB word occurs only once in the book and isn't in good_words.
+                # Generate dialog tuples.
+                heading = "Mixed case in word (excluding words in project dictionary)."
+                process_word(word, [], line)
 
             # Word start and word endings checks.
 
