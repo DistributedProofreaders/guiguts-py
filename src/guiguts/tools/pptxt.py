@@ -1856,19 +1856,18 @@ def dash_review_check() -> None:
             # Replace only one occurrence; i.e. the prefixing one.
             dbuf[line_index] = dbuf[line_index].replace("—", "", 1)
 
-        else:
-            # General case. I.e. paragraphs preceded by an empty line OR
-            # the first line of the file contains text which does not
-            # start with an em-dash.
-            #
-            # The purpose of the loop is to obfuscate an em-dash if it
-            # appears at the start of a paragraph. NB em-dash can be
-            # separated from the left-margin by one or more Unicode
-            # space characters.
+        # General case. I.e. paragraphs preceded by an empty line OR
+        # the first line of the file contains text which does not
+        # start with an em-dash.
+        #
+        # The purpose of the loop is to obfuscate an em-dash if it
+        # appears at the start of a paragraph. NB em-dash can be
+        # separated from the left-margin by one or more Unicode
+        # space characters.
 
-            if dbuf[line_index] == "" and re.match(r"\p{Zs}*—", dbuf[line_index + 1]):
-                # Replace only one occurrence; i.e. the prefixing one.
-                dbuf[line_index + 1] = dbuf[line_index + 1].replace("—", "", 1)
+        elif dbuf[line_index] == "" and re.match(r"\p{Zs}*—", dbuf[line_index + 1]):
+            # Replace only one occurrence; i.e. the prefixing one.
+            dbuf[line_index + 1] = dbuf[line_index + 1].replace("—", "", 1)
 
         line_index += 1
 

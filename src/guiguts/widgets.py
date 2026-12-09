@@ -1166,11 +1166,10 @@ def handle_mouse_wheel(widget: tk.Widget, event: tk.Event, vertical: bool) -> No
         scroll_func(int(-1 * (event.delta / 120)), "units")
     elif is_mac():
         scroll_func(int(-1 * event.delta), "units")
-    else:
-        if event.num == 4:
-            scroll_func(-1, "units")
-        elif event.num == 5:
-            scroll_func(1, "units")
+    elif event.num == 4:
+        scroll_func(-1, "units")
+    elif event.num == 5:
+        scroll_func(1, "units")
 
 
 def bind_mouse_wheel(
