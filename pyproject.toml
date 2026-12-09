@@ -86,23 +86,25 @@ select = [
   "PL", # Pylint
   "RUF", # Ruff-specific
   "S", # flake8-bandit
+  "SIM", # flake8-simplify
   "UP", # pyupgrade
   "W" # pycodestyle
 ]
 ignore = [
   "E501", # line-too-long - handled by `ruff format`
+  "PLR0911", # too-many-return-statements
+  "PLR0912", # too-many-branches
+  "PLR0913", # too-many-arguments
+  "PLR0915", # too-many-statements
+  "PLR0917", # too-many-positional-arguments
+  "PLR2004", # magic-value-comparison
+  "PLW0603", # global-statement
+  "PLW2901", # redefined-loop-name
   "RUF001", # ambiguous-unicode-character-string
   "RUF002", # ambiguous-unicode-character-docstring
   "RUF003", # ambiguous-unicode-character-comment
-  "PLR2004", # magic-value-comparison
-  "PLW0603", # global-statement
-  "PLR0915", # too-many-statements
-  "PLW2901", # redefined-loop-name
-  "PLR0912", # too-many-branches
-  "PLR0917", # too-many-positional-arguments
-  "PLR0913", # too-many-arguments
-  "PLR0911", # too-many-return-statements
-  "S101" # assert
+  "S101", # assert
+  "SIM102" # collapsible-if
 ]
 
 [build-system]

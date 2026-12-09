@@ -321,10 +321,7 @@ def process_accel(accel: str) -> tuple[str, str]:
         Tuple containing accelerator string and key event string suitable
         for current platform.
     """
-    if is_mac():
-        accel = accel.replace("/Ctrl", "")
-    else:
-        accel = accel.replace("Cmd/", "")
+    accel = accel.replace("/Ctrl", "") if is_mac() else accel.replace("Cmd/", "")
     keyevent = accel.replace("Ctrl+", "Control-")
     keyevent = keyevent.replace("Shift+", "Shift-")
     if is_mac():
@@ -489,14 +486,8 @@ class TextWrapper:
         maximum = self.width
         # Not normally passed by the caller so set default as per Perl
         # version, namely 'width - rmargindiff'. The latter is normally
-        # '1'. Deal with situation when 'optimum_width' is set by the
-        # caller to change the default value.
-        if self.optimum_width == -1:
-            # Caller hasn't changed it so set default value for optimum.
-            optimum = [self.width - 1]
-        else:
-            # Use value set by caller for optimum.
-            optimum = [self.optimum_width]
+        # '1'. If 'optimum_width' is set by the caller, use that.
+        optimum = [self.width - 1] if self.optimum_width == -1 else [self.optimum_width]
         # Indentation for first line.
         indent1 = self.initial_indent
         # Indentation for each line after the first.

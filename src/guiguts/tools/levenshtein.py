@@ -392,7 +392,7 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
             return True
         # Reject word if a valid Roman numeral
         worduc = word.upper()
-        if re.fullmatch(
+        if re.fullmatch(  # noqa: SIM103
             r"(?=[MDCLXVI])M*(C[MD]|D?C{0,3})(X[CL]|L?X{0,3})(I[XV]|V?I{0,3})",
             worduc,
         ):

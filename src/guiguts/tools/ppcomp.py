@@ -1477,7 +1477,7 @@ class PgdpFileHtml(PgdpFile):
 
     def strip_pg_boilerplate(self) -> None:
         """Remove the PG header and footer from the text if present."""
-        if -1 == self.text.find(PG_EBOOK_START):
+        if self.text.find(PG_EBOOK_START) == -1:
             return
         # start: from <body to <div>*** START OF THE ...</div>
         # end: from <div>*** END OF THE ...</div> to </body

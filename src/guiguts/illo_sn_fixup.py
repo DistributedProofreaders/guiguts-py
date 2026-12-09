@@ -372,23 +372,27 @@ class IlloSNChecker:
         next_line_num = maintext().index(f"{last_line_num}+1l linestart")
         next_line_txt = maintext().get(next_line_num, f"{next_line_num} lineend")
         # Assume it's a mid-page Illo or SN record unless found otherwise. This is case 3.
-        if prev_line_txt != "":
-            # Check this line. It's immediately above the (first line of the) Illo or SN record.
-            if prev_line_txt[0:10] == "-----File:" and next_line_txt == "":
-                # Case 2
-                first_delete_line_num = maintext().index(f"{first_line_num} linestart")
-                last_delete_line_num = maintext().index(f"{last_line_num}+2l linestart")
-                maintext().delete(first_delete_line_num, last_delete_line_num)
-                return
-        if next_line_txt != "":
-            if next_line_txt[:10] == "-----File:" and prev_line_txt == "":
-                # Case 1
-                first_delete_line_num = maintext().index(
-                    f"{first_line_num}-1l linestart"
-                )
-                last_delete_line_num = maintext().index(f"{last_line_num}+1l linestart")
-                maintext().delete(first_delete_line_num, last_delete_line_num)
-                return
+        # Check this line. It's immediately above the (first line of the) Illo or SN record.
+        if (
+            prev_line_txt != ""
+            and prev_line_txt[:10] == "-----File:"
+            and next_line_txt == ""
+        ):
+            # Case 2
+            first_delete_line_num = maintext().index(f"{first_line_num} linestart")
+            last_delete_line_num = maintext().index(f"{last_line_num}+2l linestart")
+            maintext().delete(first_delete_line_num, last_delete_line_num)
+            return
+        if (
+            next_line_txt != ""
+            and next_line_txt[:10] == "-----File:"
+            and prev_line_txt == ""
+        ):
+            # Case 1
+            first_delete_line_num = maintext().index(f"{first_line_num}-1l linestart")
+            last_delete_line_num = maintext().index(f"{last_line_num}+1l linestart")
+            maintext().delete(first_delete_line_num, last_delete_line_num)
+            return
         if prev_line_txt == "" and next_line_txt == "":
             # Case 3
             first_delete_line_num = maintext().index(f"{first_line_num} linestart")

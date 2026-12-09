@@ -1,5 +1,6 @@
 """Common code/classes relating to Tk widgets."""
 
+import contextlib
 import os.path
 import tkinter as tk
 import webbrowser
@@ -583,10 +584,8 @@ class Combobox(ttk.Combobox):
         self.validate_history()
         if string:
             history = preferences.get(self.prefs_key)
-            try:
+            with contextlib.suppress(ValueError):  # OK if string wasn't in list
                 history.remove(string)
-            except ValueError:
-                pass  # OK if string wasn't in list
             history.insert(0, string)
             del history[NUM_HISTORY:]
             preferences.set(self.prefs_key, history)
@@ -655,10 +654,8 @@ class PathnameCombobox(Combobox):
         """Update dropdown width and tooltip when value is updated."""
         if self.winfo_exists():
             self.dropdown_width_configure()
-            try:
+            with contextlib.suppress(tk.TclError):  # OK if tooltip doesn't exist
                 self.tooltip.destroy()
-            except tk.TclError:
-                pass  # OK if tooltip doesn't exist
             self.tooltip = ToolTip(self, value)
 
     def validate_history(self) -> None:
@@ -1273,9 +1270,7 @@ class ThemedStyle(ttk.Style):
             return True
         # Mac "aqua" theme reflects OS Dark/Light setting, so if OS
         # is "Dark" then "aqua" theme is a dark theme.
-        if is_mac() and tk_theme == "aqua" and os_mode == "Dark":
-            return True
-        return False
+        return bool(is_mac() and tk_theme == "aqua" and os_mode == "Dark")
 
 
 def themed_style(style: ThemedStyle | None = None) -> ThemedStyle:
@@ -1373,10 +1368,8 @@ def bind_shift_tab(widget: tk.Widget, func: Callable) -> None:
     widget.bind("<Shift-Tab>", func)
     # Rather than check is_x11, just try it. Then if in future a system
     # is X11 but uses Shift-Tab instead of ISO_Left_Tab, it'll work
-    try:
+    with contextlib.suppress(tk.TclError):
         widget.bind("<ISO_Left_Tab>", func)
-    except tk.TclError:
-        pass
 
 
 class Busy:
@@ -1460,10 +1453,10 @@ class Busy:
                 widget["cursor"] = cursor or Busy._busy_widget_cursors[widget]
             else:
                 # Remove old widgets from register
-                try:
+                with contextlib.suppress(
+                    KeyError
+                ):  # OK if widget has already been removed
                     del Busy._busy_widget_cursors[widget]
-                except KeyError:
-                    pass  # OK if widget has already been removed
 
 
 class ScrollableFrame(ttk.Frame):

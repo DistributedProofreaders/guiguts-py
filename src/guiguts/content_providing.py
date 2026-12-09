@@ -1987,7 +1987,7 @@ def cp_list_good_words() -> None:
     checker_dialog.reset()
     checker_dialog.update_count_label(working=True)
 
-    for word in the_file().project_dict.good_words.keys():
+    for word in the_file().project_dict.good_words:
         checker_dialog.add_entry(word)
     checker_dialog.display_entries()
     # Remove "Check complete" message
