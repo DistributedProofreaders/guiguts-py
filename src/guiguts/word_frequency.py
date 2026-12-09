@@ -583,13 +583,12 @@ class WordFrequencyDialog(CheckerDialog):
             key = WordFrequencyDialog.sort_key_freq_wf
         elif sort_type == CheckerSortType.CUSTOM:
             key = WordFrequencyDialog.sort_key_len_wf
+        elif WordFrequencyDialog.display_type == WFDisplayType.MARKEDUP:
+            key = WordFrequencyDialog.sort_key_alpha_no_markup_wf
+        elif WordFrequencyDialog.display_type == WFDisplayType.APOSTROPHES:
+            key = WordFrequencyDialog.sort_key_alpha_apostrophes_wf
         else:
-            if WordFrequencyDialog.display_type == WFDisplayType.MARKEDUP:
-                key = WordFrequencyDialog.sort_key_alpha_no_markup_wf
-            elif WordFrequencyDialog.display_type == WFDisplayType.APOSTROPHES:
-                key = WordFrequencyDialog.sort_key_alpha_apostrophes_wf
-            else:
-                key = WordFrequencyDialog.sort_key_alpha_wf
+            key = WordFrequencyDialog.sort_key_alpha_wf
 
         hilite_orphan_chars = (
             WordFrequencyDialog.display_type == WFDisplayType.CHAR_COUNTS

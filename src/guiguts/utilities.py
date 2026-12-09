@@ -245,6 +245,9 @@ class IndexRange:
             return NotImplemented
         return (self.start, self.end) == (other.start, other.end)
 
+    def __hash__(self) -> int:
+        return hash((self.start, self.end))
+
 
 def sing_plur(count: int, singular: str, plural: str = "") -> str:
     """Return singular/plural phrase depending on count.

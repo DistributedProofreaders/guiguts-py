@@ -299,7 +299,6 @@ class FootnoteChecker:
         _single = label % 26
         _double = int((label - 26) / 26) % 26
         _triple = int((label - 26 - 676) / 676) % 26
-        #
         single_ch = chr(65 + _single)
         double_ch = (chr(65 + _double)) if label >= 26 else ""
         triple_ch = (chr(65 + _triple)) if label >= (676 + 26) else ""
@@ -798,7 +797,6 @@ def reindex() -> None:
                 label = str(new_index)
 
             maintext().replace(an_start, an_end, f"[{label}]")
-        #
         fn_record = fn_records[index]
         label_start = fn_record.hilite_start + 9
         label_end = fn_record.hilite_end

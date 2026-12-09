@@ -787,9 +787,8 @@ class MainImage(tk.Frame):
         if zoom_in:
             if self.image_scale < 3:
                 self.image_scale *= self.scale_delta
-        else:
-            if self.image_scale > 0.1:
-                self.image_scale /= self.scale_delta
+        elif self.image_scale > 0.1:
+            self.image_scale /= self.scale_delta
         preferences.set(PrefKey.IMAGE_SCALE_FACTOR, self.image_scale)
         self.show_image()
 
@@ -860,12 +859,11 @@ class MainImage(tk.Frame):
                 cmd = ["open", "-g"]  # `-g` to avoid bringing app to foreground
                 if viewer_path:
                     cmd += ["-a", *viewer_path.split()]
+            elif viewer_path:
+                cmd = viewer_path.split()
+                run_func = subprocess.Popen
             else:
-                if viewer_path:
-                    cmd = viewer_path.split()
-                    run_func = subprocess.Popen
-                else:
-                    cmd = ["xdg-open"]
+                cmd = ["xdg-open"]
             # IrfanView is sensitive to forward slashes in file path
             if is_windows():
                 cmd.append(self.filename.replace("/", "\\"))
@@ -1170,11 +1168,10 @@ class MainImage(tk.Frame):
             current_rotation = self.get_current_rotation()
             if current_rotation == 270:
                 self.rotation_details[self.short_name] = 0
+            elif self.short_name in self.rotation_details:
+                self.rotation_details[self.short_name] += 90
             else:
-                if self.short_name in self.rotation_details:
-                    self.rotation_details[self.short_name] += 90
-                else:
-                    self.rotation_details[self.short_name] = 90
+                self.rotation_details[self.short_name] = 90
 
             self.image = self.image.rotate(90, expand=True)
             maintext().set_modified(True)
