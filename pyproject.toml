@@ -80,6 +80,7 @@ select = [
   "C4", # flake8-comprehensions
   "E", # pycodestyle
   "F", # Pyflakes
+  "FURB", # refurb
   "I", # isort
   "PERF", # Perflint
   "PIE", # flake8-pie
