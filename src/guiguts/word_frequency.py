@@ -232,6 +232,7 @@ class WordFrequencyDialog(CheckerDialog):
             ),
             sort_custom_label="Len",
             show_suspects_only=True,
+            show_hide_buttons=False,
             **kwargs,
         )
 
@@ -257,6 +258,7 @@ class WordFrequencyDialog(CheckerDialog):
         self.custom_radio.grid(column=4)
         assert self.suspects_only_btn is not None
         self.suspects_only_btn.grid(padx=(5, 0), row=1, column=0)
+        self.message_controls_frame.grid_remove()
 
         # Display type radio buttons
         for col in range(0, 2):

@@ -221,6 +221,15 @@ class SpellCheckerDialog(CheckerDialog):
             f"{cmd_ctrl_string()}+I or Shift+right-click message",
         )
 
+        # Add bindings for right-click, because CheckerDialog doesn't add them when
+        # the Hide buttons are not displayed
+        mouse_bind(self.text, "3", self.remove_entry_by_click)
+        mouse_bind(
+            self.text,
+            "Shift+3",
+            lambda event: self.remove_entry_by_click(event, all_matching=True),
+        )
+
         # When we add to global/project dict using (Shift+)Cmd/Ctrl click, we also want to
         # remove all entries from the list, so need to override default checker bindings.
         def select_invoke_and_break(evt: tk.Event, button: ttk.Button) -> str:
