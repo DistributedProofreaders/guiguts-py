@@ -186,7 +186,7 @@ class File:
     def languages(self, value: str) -> None:
         value = value.strip()
         if not value:
-            value = self._languages if self._languages else "en"
+            value = self._languages or "en"
         if re.fullmatch(r"[a-z_]+(\+[a-z_]+)*", value) is None:
             logger.error("Invalid language code(s): valid examples are 'en' or 'de fr'")
             return

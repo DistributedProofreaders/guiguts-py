@@ -267,7 +267,7 @@ class PageDetailsDialog(OkApplyCancelDialog):
             new_value: int | Any = NUMBERS[number_index]
             if new_value == NUMBER_PAGENUM:
                 pagenum = askinteger(self, "Set Number", "Enter page number")
-                new_value = pagenum if pagenum else value
+                new_value = pagenum or value
             self.details[row[COL_HEAD_IMG]]["number"] = str(new_value)
 
         # Refresh the list

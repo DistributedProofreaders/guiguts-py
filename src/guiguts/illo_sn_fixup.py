@@ -156,8 +156,7 @@ class IlloSNChecker:
         selected_record = records[selected_illosn_index]
         selected_record_start = selected_record.start.index()
         selected_record_end = selected_record.end.index()
-        rec = SelectedIlloSNRecord(selected_record_start, selected_record_end)
-        return rec
+        return SelectedIlloSNRecord(selected_record_start, selected_record_end)
 
     def get_selected_illosn_index(self) -> int:
         """Get the index of the selected Illo or SN record.

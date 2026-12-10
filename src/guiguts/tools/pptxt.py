@@ -246,11 +246,8 @@ def get_words_on_line(line: str) -> list[str]:
     line = re29.sub(r"^", line)
     line = re30.sub(r"&", line)
 
-    # Create a list of whole words from the line.
-
-    line_list = line.split()
-
-    return line_list
+    # Return a list of whole words from the line.
+    return line.split()
 
 
 ######################################################################
