@@ -13,7 +13,12 @@ from typing import Any, cast
 
 import regex as re
 
-from guiguts.checkers import CheckerDialog, CheckerEntry, CheckerSortType
+from guiguts.checkers import (
+    CheckerDialog,
+    CheckerEntry,
+    CheckerEntrySeverity,
+    CheckerSortType,
+)
 from guiguts.content_providing import CPCharSuitesDialog
 from guiguts.data import confusables
 from guiguts.maintext import HighlightTag, maintext
@@ -227,6 +232,7 @@ class WordFrequencyDialog(CheckerDialog):
             ),
             sort_custom_label="Len",
             show_suspects_only=True,
+            show_hide_buttons=False,
             **kwargs,
         )
 
@@ -252,6 +258,7 @@ class WordFrequencyDialog(CheckerDialog):
         self.custom_radio.grid(column=4)
         assert self.suspects_only_btn is not None
         self.suspects_only_btn.grid(padx=(5, 0), row=1, column=0)
+        self.message_controls_frame.grid_remove()
 
         # Display type radio buttons
         for col in range(0, 2):
@@ -446,7 +453,12 @@ class WordFrequencyDialog(CheckerDialog):
             frequency: Number of occurrences of word.
             suspect: Optional bool to flag this word as "suspect".
         """
-        self.add_entry(word)
+        self.add_entry(
+            word,
+            severity=CheckerEntrySeverity.ERROR
+            if suspect
+            else CheckerEntrySeverity.INFO,
+        )
         self.entries[-1].custom_data = WordFrequencyCustom(word, frequency, suspect)
 
     @classmethod
