@@ -626,26 +626,28 @@ class CheckerDialog(ToplevelDialog):
         # Only 7 of the 8 possibilities needed, since "select not_process match" makes no sense
         if not simple_text_widget:
             mouse_bind(self.text, "1", self.select_entry_by_click)
-            mouse_bind(self.text, "3", self.remove_entry_by_click)
-            mouse_bind(
-                self.text,
-                "Shift+3",
-                lambda event: self.remove_entry_by_click(event, all_matching=True),
-            )
+            if show_hide_buttons:
+                mouse_bind(self.text, "3", self.remove_entry_by_click)
+                mouse_bind(
+                    self.text,
+                    "Shift+3",
+                    lambda event: self.remove_entry_by_click(event, all_matching=True),
+                )
             mouse_bind(self.text, "Cmd/Ctrl+1", self.process_entry_by_click)
             mouse_bind(
                 self.text,
                 "Shift+Cmd/Ctrl+1",
                 lambda event: self.process_entry_by_click(event, all_matching=True),
             )
-            mouse_bind(self.text, "Cmd/Ctrl+3", self.process_remove_entry_by_click)
-            mouse_bind(
-                self.text,
-                "Shift+Cmd/Ctrl+3",
-                lambda event: self.process_remove_entry_by_click(
-                    event, all_matching=True
-                ),
-            )
+            if show_hide_buttons:
+                mouse_bind(self.text, "Cmd/Ctrl+3", self.process_remove_entry_by_click)
+                mouse_bind(
+                    self.text,
+                    "Shift+Cmd/Ctrl+3",
+                    lambda event: self.process_remove_entry_by_click(
+                        event, all_matching=True
+                    ),
+                )
         self.bind("<Up>", lambda _e: self.select_entry_by_arrow(-1))
         self.bind("<Down>", lambda _e: self.select_entry_by_arrow(1))
 
@@ -1290,8 +1292,12 @@ class CheckerDialog(ToplevelDialog):
 
         Returns: True if there's a Suspects Only button that is switched on.
         """
-        return self.suspects_only_btn is not None and self.get_dialog_pref(
-            PrefKey.CHECKERDIALOG_SUSPECTS_ONLY_DICT
+        return bool(
+            self.suspects_only_btn is not None  # button exists
+            and self.suspects_only_btn.winfo_manager()  # button is gridded
+            and self.get_dialog_pref(
+                PrefKey.CHECKERDIALOG_SUSPECTS_ONLY_DICT
+            )  # Suspects Only is turned on
         )
 
     def skip_entry(self, entry: CheckerEntry) -> bool:
