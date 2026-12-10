@@ -21,6 +21,7 @@
 
 - HTML Link Checker did not detect background images correctly if they were
   specified using a class in the style block
+- Word Frequency could generate an exception related to the Suspects Only flag
 - Zip files sent to ebookmaker could have followed symlinks - now ignored
 - Invalid URLs returned by ebookmaker API were not trapped
 
