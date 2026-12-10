@@ -1290,8 +1290,12 @@ class CheckerDialog(ToplevelDialog):
 
         Returns: True if there's a Suspects Only button that is switched on.
         """
-        return self.suspects_only_btn is not None and self.get_dialog_pref(
-            PrefKey.CHECKERDIALOG_SUSPECTS_ONLY_DICT
+        return bool(
+            self.suspects_only_btn is not None  # button exists
+            and self.suspects_only_btn.winfo_manager()  # button is gridded
+            and self.get_dialog_pref(
+                PrefKey.CHECKERDIALOG_SUSPECTS_ONLY_DICT
+            )  # Suspects Only is turned on
         )
 
     def skip_entry(self, entry: CheckerEntry) -> bool:

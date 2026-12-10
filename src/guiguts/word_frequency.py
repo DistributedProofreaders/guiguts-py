@@ -13,7 +13,12 @@ from typing import Any, cast
 
 import regex as re
 
-from guiguts.checkers import CheckerDialog, CheckerEntry, CheckerSortType
+from guiguts.checkers import (
+    CheckerDialog,
+    CheckerEntry,
+    CheckerEntrySeverity,
+    CheckerSortType,
+)
 from guiguts.content_providing import CPCharSuitesDialog
 from guiguts.data import confusables
 from guiguts.maintext import HighlightTag, maintext
@@ -446,7 +451,12 @@ class WordFrequencyDialog(CheckerDialog):
             frequency: Number of occurrences of word.
             suspect: Optional bool to flag this word as "suspect".
         """
-        self.add_entry(word)
+        self.add_entry(
+            word,
+            severity=CheckerEntrySeverity.ERROR
+            if suspect
+            else CheckerEntrySeverity.INFO,
+        )
         self.entries[-1].custom_data = WordFrequencyCustom(word, frequency, suspect)
 
     @classmethod
