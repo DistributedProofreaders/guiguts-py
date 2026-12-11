@@ -927,6 +927,9 @@ DEFAULT_TRANSFORM_CSS = """
   i::before, cite::before, em::before,
   i::after, cite::after, em::after { content: "_"; }
 
+  /* Bold */
+  strong::before, strong::after { content: "="; }
+
   /* Add spaces around td tags */
   td::before, td::after { content: " "; }
 
