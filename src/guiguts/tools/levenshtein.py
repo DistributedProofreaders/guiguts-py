@@ -434,8 +434,7 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
         # file line into 'words' and calls SpellChecker.spell_check_word() on each.
         # Depending on the result, the word is appended either to 'good_words' list
         # (they are in the spelling dictionary) or 'suspect_words' list (not in the
-        # spelling dictionary). Some variable names changed to avoid pylint flagging
-        # 'duplicate code' with the same block of code in spell.py.
+        # spelling dictionary).
         for line_text, line_number in maintext().get_lines():
             words = re.split(r"[^\p{Alnum}\p{Mark}'’]", line_text)
             next_column = 0

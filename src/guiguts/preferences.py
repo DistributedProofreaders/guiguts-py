@@ -14,7 +14,7 @@ from typing import Any
 from guiguts.utilities import is_test, is_windows, is_x11, load_dict_from_json
 
 if is_windows():
-    from win32com.shell import shell, shellcon  # type: ignore # pylint: disable=import-error, no-name-in-module
+    from win32com.shell import shell, shellcon  # type: ignore
 
 
 logger = logging.getLogger(__package__)

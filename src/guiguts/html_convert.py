@@ -375,7 +375,7 @@ def html_convert_body() -> None:
         """Raise exception if already inside block markup, or if no blank line
         immediately preceding."""
         if (
-            pre_flag  # pylint: disable=too-many-boolean-expressions
+            pre_flag
             or front_flag
             or poetry_flag
             or list_flag
