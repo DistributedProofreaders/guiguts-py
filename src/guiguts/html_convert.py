@@ -860,6 +860,9 @@ def html_convert_body() -> None:
                         f"{line_start}-1l lineend",
                         "  </h2>\n",
                     )
+                    # Want to re-process the blank line - could be before section heading
+                    # Decrement next_step, to cancel out increment below
+                    next_step -= 1
                 else:
                     maintext().insert(line_start, "  </h2>\n")
                 # If stopping due to blockquote/poetry/footnote/etc, don't advance through file
