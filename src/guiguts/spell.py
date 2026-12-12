@@ -492,7 +492,7 @@ class SpellChecker:
         # Now check numbers
         if (
             # word is all digits
-            re.fullmatch(r"\d+", word)  # pylint: disable=too-many-boolean-expressions
+            re.fullmatch(r"\d+", word)
             # ...1st, ...21st, ...31st, etc
             or re.fullmatch(r"(\d*[02-9])?1st", word, flags=re.IGNORECASE)
             # ...2nd, ...22nd, ...32nd, etc (also 2d, 22d, etc)

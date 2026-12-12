@@ -336,13 +336,11 @@ poetry env use /usr/local/bin/python3
 
 ### Lint & code style
 
-Guiguts 2 uses [pylint](https://www.pylint.org) and
+Guiguts 2 uses
 [ruff check](https://pypi.org/project/ruff/) for static code analysis, and
 [ruff format](https://pypi.org/project/ruff) for consistent styling.
 
-All of the above tools will be installed via `poetry` as described above.
-
-`poetry run pylint --recursive y .` will check all `src` & `tests` python files.
+The above tools will be installed via `poetry` as described above.
 
 `poetry run ruff check .` will check all `src` & `tests` python files.
 

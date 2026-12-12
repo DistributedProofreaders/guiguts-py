@@ -344,7 +344,7 @@ def _set_ns_window_fullscreen_none(window: tk.Misc) -> None:
             behavior = (behavior & ~full_screen_primary) | full_screen_none
             _objc_send(None, ns_window, "setCollectionBehavior:", behavior)
             break
-    except Exception as exc:  # pylint: disable=broad-exception-caught
+    except Exception as exc:
         logger.debug(f"Unable to disable macOS native fullscreen: {exc}")
     finally:
         window.tk.call("wm", "title", window, title)

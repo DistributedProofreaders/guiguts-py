@@ -1970,7 +1970,7 @@ class CommandEditDialog(OkCancelDialog):
             self.cmd_dlg.update_list()
         # Refresh menus
         assert CommandPaletteDialog.recreate_menus_callback is not None
-        CommandPaletteDialog.recreate_menus_callback()  # pylint: disable=not-callable
+        CommandPaletteDialog.recreate_menus_callback()
         return True
 
     def key_press(self, event: tk.Event) -> str:

@@ -20,7 +20,7 @@ from .test_support import run_test
     ],
 )
 def test_spellcheck_output(
-    guiguts_app: Guiguts,  # pylint: disable=unused-argument
+    guiguts_app: Guiguts,
     base_in: str,
     base_exp: str,
 ) -> None:
@@ -45,7 +45,7 @@ def test_spellcheck_output(
     ],
 )
 def test_jeebies_output(
-    guiguts_app: Guiguts,  # pylint: disable=unused-argument
+    guiguts_app: Guiguts,
     base_in: str,
     base_exp: str,
 ) -> None:
@@ -66,7 +66,7 @@ def test_jeebies_output(
     ],
 )
 def test_pptxt_output(
-    guiguts_app: Guiguts,  # pylint: disable=unused-argument
+    guiguts_app: Guiguts,
     base_in: str,
     base_exp: str,
 ) -> None:
@@ -87,7 +87,7 @@ def test_pptxt_output(
     ],
 )
 def test_pphtml_output(
-    guiguts_app: Guiguts,  # pylint: disable=unused-argument
+    guiguts_app: Guiguts,
     base_in: str,
     base_exp: str,
 ) -> None:
