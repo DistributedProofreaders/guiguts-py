@@ -16,7 +16,7 @@ from .test_support import run_test
     ],
 )
 def test_htmlconvert_output(
-    guiguts_app: Guiguts,  # pylint: disable=unused-argument
+    guiguts_app: Guiguts,
     base_in: str,
     base_exp: str,
 ) -> None:

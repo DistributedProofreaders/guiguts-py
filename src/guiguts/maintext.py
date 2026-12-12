@@ -731,9 +731,7 @@ class TextPeer(tk.Text):
     https://stackoverflow.com/questions/58286794 - see top answer
     """
 
-    def __init__(  # pylint: disable=super-init-not-called
-        self, main_text: "MainText"
-    ) -> None:
+    def __init__(self, main_text: "MainText") -> None:
         """Create a peer & a tkinter widget based on the peer."""
         main_text.tk.call(main_text, "peer", "create", f"{main_text.peer_frame}.peer")
         tk.BaseWidget._setup(self, main_text.peer_frame, {"name": "peer"})  # type: ignore[attr-defined]

@@ -304,9 +304,7 @@ e.g. $(s+7) would give 12 for the 5th png.
             proj_dir = os.path.dirname(cls.filename)
             cwd = proj_dir if os.path.isdir(proj_dir) else None
             try:
-                run_func(  # pylint: disable=subprocess-run-check
-                    cmd, shell=shell, creationflags=creationflags, cwd=cwd
-                )
+                run_func(cmd, shell=shell, creationflags=creationflags, cwd=cwd)
             except OSError:
                 logger.error(f"Unable to execute {cmd_string}")
 
@@ -390,7 +388,7 @@ e.g. $(s+7) would give 12 for the 5th png.
         # Rewrite the menu
         self.rewrite_custom_menu(self.menu)
         assert CustomMenuDialog.recreate_menus_callback is not None
-        CustomMenuDialog.recreate_menus_callback()  # pylint: disable=not-callable
+        CustomMenuDialog.recreate_menus_callback()
 
     def change_selection(self, direction: int) -> str:
         """Change which is the selected entry in the list.
@@ -873,7 +871,7 @@ class MainImage(tk.Frame):
 
             focus_widget = root().focus_get()
             try:
-                run_func(cmd, shell=shell)  # pylint: disable=subprocess-run-check
+                run_func(cmd, shell=shell)
             except OSError:
                 logger.error(
                     f"Unable to execute {cmd}\nTry configuring viewer in Preferences dialog."

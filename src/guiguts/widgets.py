@@ -554,7 +554,7 @@ class Combobox(ttk.Combobox):
         except tk.TclError:  # Tk9 structure
             self.tk.call(f"{popdown}.menu", "configure", "-font", self["font"])
 
-    def configure(  # type: ignore[override] # pylint: disable=signature-differs
+    def configure(  # type: ignore[override]
         self, cnf: dict[str, Any], **kw: dict[str, Any]
     ) -> None:
         """Configure resources of a widget. Overridden!
