@@ -1,6 +1,31 @@
 # Changelog
 
 
+## Version 2.1.12
+
+- Language Finder tool added, allowing identification and HTML `lang` markup
+  of words that exist in one language dictionary, but not in others
+- Apostrophe display added to Word Frequency, listing words that contain
+  apostrophes, and marking suspect words that also appear without apostrophes
+- Some duplicates removed from `misspelled.json` scannos file
+- Use of `w100` class removed from image code, since it is no longer necessary
+  and triggers a Calibre bug
+- "Repeated words" stealth scanno has been improved to detect words repeated
+  across line break
+- Unicode `Minus Sign` (U+2212) is converted to hyphen in ppcomp when
+  appropriate to reduce unnecessary differences
+- GG2 calls to ebookmaker API now identified via `user-agent` header
+- Developer tools `black` and `flake8` replaced with `ruff` 
+
+### Bug fixes
+
+- HTML Link Checker did not detect background images correctly if they were
+  specified using a class in the style block
+- Word Frequency could generate an exception related to the Suspects Only flag
+- Zip files sent to ebookmaker could have followed symlinks - now ignored
+- Invalid URLs returned by ebookmaker API were not trapped
+
+
 ## Version 2.1.11
 
 - Documentation on how to create a GG2 release added to README
