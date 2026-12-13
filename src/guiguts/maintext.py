@@ -1596,10 +1596,10 @@ class MainText(tk.Text):
             end = f"{start}+{match.count}c"
             self.replace(start, end, replace_str)
 
-    def mark_set(self, markName: str, index: Any) -> None:
+    def mark_set(self, mark_name: str, index: Any) -> None:
         """Override method to ensure line numbers are updated when insert cursor is moved."""
-        super().mark_set(markName, index)
-        if markName == tk.INSERT:
+        super().mark_set(mark_name, index)
+        if mark_name == tk.INSERT:
             self._on_change()
 
     def _do_linenumbers_redraw(self) -> None:
