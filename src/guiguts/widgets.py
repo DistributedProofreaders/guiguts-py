@@ -7,9 +7,9 @@ import webbrowser
 from collections.abc import Callable
 from tkinter import filedialog, ttk
 from tkinter import font as tk_font
-from typing import Any, ClassVar, TypeVar
+from typing import Any, ClassVar, TypeVar, cast
 
-import darkdetect  # type: ignore[import-untyped]
+import darkdetect
 import regex as re
 from packaging.version import Version
 
@@ -154,7 +154,7 @@ class ToplevelDialog(tk.Toplevel):
             dlg.deiconify()
             dlg.reset()
         # Or do we need to create it?
-        if not cls.get_dialog():
+        else:
             dlg = cls(**kwargs)
         ToplevelDialog.toplevel_dialogs[dlg_name] = dlg
         dlg.grab_focus()
@@ -168,11 +168,9 @@ class ToplevelDialog(tk.Toplevel):
             The one instance of this dialog type, or None if it's not currently shown.
         """
         dlg_name = cls.get_dlg_name()
-        if (
-            dlg_name in ToplevelDialog.toplevel_dialogs
-            and ToplevelDialog.toplevel_dialogs[dlg_name].winfo_exists()
-        ):
-            return ToplevelDialog.toplevel_dialogs[dlg_name]  # type: ignore[return-value]
+        dialog = ToplevelDialog.toplevel_dialogs.get(dlg_name)
+        if dialog is not None and dialog.winfo_exists():
+            return cast(TlDlg, dialog)
         return None
 
     @classmethod
@@ -433,7 +431,7 @@ class ToplevelDialog(tk.Toplevel):
     def toggle_pin_last_dialog(cls) -> None:
         """Toggle pinning for the most recently focused dialog."""
         if ToplevelDialog.recent_dialog and ToplevelDialog.recent_dialog.winfo_exists():
-            ToplevelDialog.recent_dialog.toggle_pin()  # type: ignore[attr-defined]
+            ToplevelDialog.recent_dialog.toggle_pin()  # ty: ignore[missing-attribute]
 
 
 class OkApplyCancelDialog(ToplevelDialog):
@@ -554,7 +552,7 @@ class Combobox(ttk.Combobox):
         except tk.TclError:  # Tk9 structure
             self.tk.call(f"{popdown}.menu", "configure", "-font", self["font"])
 
-    def configure(  # type: ignore[override]
+    def configure(  # ty: ignore[incompatible-method-override]
         self, cnf: dict[str, Any], **kw: dict[str, Any]
     ) -> None:
         """Configure resources of a widget. Overridden!
@@ -565,13 +563,13 @@ class Combobox(ttk.Combobox):
         """
 
         #   default configure behavior
-        self._configure("configure", cnf, kw)  # type: ignore[attr-defined]
+        self._configure("configure", cnf, kw)  # ty: ignore[missing-attribute]
         #   if font was configured - configure font for popdown as well
         if "font" in kw or "font" in cnf:
             self._handle_popdown_font()
 
     #   keep overridden shortcut
-    config = configure  # type: ignore[assignment]
+    config = configure  # ty: ignore[incompatible-method-override]
 
     def add_to_history(self, string: str) -> None:
         """Store given string in history list.
@@ -639,13 +637,11 @@ class PathnameCombobox(Combobox):
         """Configure width of combo dropdown to be sufficient to
         display the widest entry, so all entries are visible.
         And show tail end of file path."""
-        long = "1"
         values = self.cget("values")
-        if values:
-            long = max(self.cget("values"), key=len)
+        longest = max((str(value) for value in values), key=len, default="1")
 
         font = tk_font.nametofont(str(self.cget("font")))
-        width = max(0, font.measure(long.strip() + "pad") - self.winfo_width())
+        width = max(0, font.measure(longest.strip() + "pad") - self.winfo_width())
 
         themed_style().configure("TCombobox", postoffset=(0, 0, width, 0))
         self.xview_moveto(1.0)
@@ -703,7 +699,7 @@ class Notebook(ttk.Notebook):
         if 1 <= tab <= 9:
             self.toplevel.bind(
                 f"<{cmd_ctrl_string()}-Key-{tab}>",
-                lambda _, tab=tab: self.select_tab(tab - 1),  # type: ignore[misc]
+                lambda _, tab=tab: self.select_tab(tab - 1),
             )
 
     def select_tab(self, tab: int) -> str:
@@ -895,6 +891,10 @@ class FileDialog:
             parent=parent,
             title=title,
         )
+        if not isinstance(
+            file_name, str
+        ):  # Possible empty tuple returned on cancellation
+            file_name = ""
         if file_name:
             preferences.set(PrefKey.INITIAL_DIR, os.path.dirname(file_name))
         return file_name
@@ -918,6 +918,10 @@ class FileDialog:
             parent=parent,
             title=title,
         )
+        if not isinstance(
+            file_name, str
+        ):  # Possible empty tuple returned on cancellation
+            file_name = ""
         if file_name:
             preferences.set(PrefKey.INITIAL_DIR, os.path.dirname(file_name))
         return file_name
@@ -937,6 +941,10 @@ class FileDialog:
             parent=parent,
             title=title,
         )
+        if not isinstance(
+            file_name, str
+        ):  # Possible empty tuple returned on cancellation
+            file_name = ""
         if file_name:
             preferences.set(PrefKey.INITIAL_DIR, os.path.dirname(file_name))
         return file_name
@@ -964,7 +972,7 @@ class ToolTip:
 
         # If widget part of a dialog, register so tooltip can be deleted when dialog destroyed
         if issubclass(type(self.widget_tl), ToplevelDialog):
-            self.widget_tl.register_tooltip(self)  # type: ignore[union-attr]
+            self.widget_tl.register_tooltip(self)  # ty: ignore[missing-attribute]
         self.use_pointer_pos = use_pointer_pos
 
         self.open_delay = 0.5
@@ -1226,7 +1234,7 @@ _SINGLE_STYLE = None
 class ThemedStyle(ttk.Style):
     """Tk9-safe version of ttk.Style."""
 
-    def theme_use(self, themename: str | None = None) -> str | None:  # type: ignore[override]
+    def theme_use(self, themename: str | None = None) -> str | None:  # ty: ignore[incompatible-method-override]
         """Overridden, to avoid crash with Tk9.
 
         If themename is None, returns the theme in use, otherwise, set
@@ -1241,7 +1249,7 @@ class ThemedStyle(ttk.Style):
             # NEW CODE
             # Above line fails with Tk9, since $ttk::currentTheme doesn't exist,
             # so replaced with line below as suggested in above comment.
-            return self.tk.call(self._name, "theme", "use")  # type: ignore[attr-defined]
+            return self.tk.call(self._name, "theme", "use")  # ty: ignore[missing-attribute]
         try:
             super().theme_use(themename)
         except tk.TclError:
@@ -1539,7 +1547,7 @@ class AskStringDialog(tk.Toplevel):
         super().__init__(parent)
         self.withdraw()
         self.title(title)
-        self.transient(parent)  # type: ignore[arg-type]
+        self.transient(parent)  # ty: ignore[no-matching-overload]
         self.resizable(False, False)
 
         self.result: str | None = None

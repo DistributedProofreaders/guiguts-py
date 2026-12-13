@@ -8,7 +8,7 @@ import tkinter as tk
 from collections.abc import Callable, Generator
 from enum import StrEnum, auto
 from html.parser import HTMLParser
-from idlelib.redirector import WidgetRedirector  # type: ignore[import-not-found, import-untyped]
+from idlelib.redirector import WidgetRedirector  # ty: ignore[import-not-found]
 from tkinter import Text, messagebox, ttk
 from tkinter import font as tk_font
 from typing import Any, Literal
@@ -734,7 +734,7 @@ class TextPeer(tk.Text):
     def __init__(self, main_text: "MainText") -> None:
         """Create a peer & a tkinter widget based on the peer."""
         main_text.tk.call(main_text, "peer", "create", f"{main_text.peer_frame}.peer")
-        tk.BaseWidget._setup(self, main_text.peer_frame, {"name": "peer"})  # type: ignore[attr-defined]
+        tk.BaseWidget._setup(self, main_text.peer_frame, {"name": "peer"})  # ty: ignore[missing-attribute]
 
         self.location_history = LocationHistory(self, "peerhist")
 
@@ -1938,7 +1938,7 @@ class MainText(tk.Text):
 
         menu.add_command(
             label=label,
-            command=lambda i=idx: wgt.location_history.goto_history_index(i),  # type: ignore[misc]
+            command=lambda i=idx: wgt.location_history.goto_history_index(i),
         )
 
     def go_forward(self) -> None:
@@ -2858,7 +2858,8 @@ class MainText(tk.Text):
             direction: +1 to go to next page; -1 for previous page
         """
         mark_next_previous = self.mark_previous if direction < 0 else self.mark_next
-        while mark := mark_next_previous(mark):  # type: ignore[assignment]
+        while (next_mark := mark_next_previous(mark)) is not None:
+            mark = next_mark
             if self.is_page_mark(mark):
                 return mark
         return ""
@@ -4763,7 +4764,7 @@ class MainText(tk.Text):
             """Class to parse and tk-tag HTML tags in a section of the file."""
 
             def handle_starttag(
-                self, tag: str, _attrs: list[tuple[str, str | None]]
+                self, tag: str, attrs: list[tuple[str, str | None]]
             ) -> None:
                 """Handle an HTML start tag"""
                 tag_text = self.get_starttag_text()
@@ -4889,7 +4890,7 @@ class MainText(tk.Text):
             for dlg in ToplevelDialog.toplevel_dialogs.values():
                 # Ignore dialogs that don't have a "text" widget or that have been closed
                 with contextlib.suppress(AttributeError):
-                    dlg.text.tag_configure(  # type: ignore[attr-defined]
+                    dlg.text.tag_configure(  # ty: ignore[missing-attribute]
                         c_color.tag,
                         (
                             c_color.dark
@@ -5460,8 +5461,8 @@ class ScrolledReadOnlyText(tk.Text):
         super().__init__(self.frame, spacing1=maintext()["spacing1"], **kwargs)
         super().grid(column=0, row=0, sticky="NSEW")
         self.redirector = WidgetRedirector(self)
-        self.insert = self.redirector.register("insert", lambda *args, **kw: "break")  # type: ignore[method-assign]
-        self.delete = self.redirector.register("delete", lambda *args, **kw: "break")  # type: ignore[method-assign]
+        self.insert = self.redirector.register("insert", lambda *args, **kw: "break")
+        self.delete = self.redirector.register("delete", lambda *args, **kw: "break")
 
         hscroll = ttk.Scrollbar(self.frame, orient=tk.HORIZONTAL, command=self.xview)
         hscroll.grid(column=0, row=1, sticky="NSEW")
@@ -6178,9 +6179,7 @@ class TearOffMenuDialog(ToplevelDialog):
                     text=process_label(entry.label.removesuffix(" (toggle)"))[1],
                     variable=PersistentBoolean(entry.pref_key),
                     command=lambda k=entry.pref_key, c_on=entry.command_on, c_off=entry.command_off: (
-                        Menu.checkbox_clicked(  # type: ignore[misc]
-                            k, c_on, c_off
-                        )
+                        Menu.checkbox_clicked(k, c_on, c_off)
                     ),
                 ).grid(row=row, column=0, sticky="NSEW")
                 row += 1

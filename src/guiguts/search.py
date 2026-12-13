@@ -9,7 +9,7 @@ from tkinter import ttk
 from typing import Any
 
 import regex as re
-import roman  # type: ignore[import-untyped]
+import roman
 
 from guiguts.checkers import CheckerDialog, CheckerMatchType
 from guiguts.maintext import FindMatch, TclRegexCompileError, maintext, menubar_metadata
@@ -274,7 +274,7 @@ class SearchDialog(ToplevelDialog):
             r_btn = ttk.Button(
                 self.top_frame,
                 text="Replace",
-                command=lambda idx=rep_num: self.replace_clicked(idx),  # type: ignore[misc]
+                command=lambda idx=rep_num: self.replace_clicked(idx),
             )
             r_btn.grid(row=rep_num + 3, column=1, padx=PADX, pady=PADY, sticky="NSEW")
             self.replace_btn.append(r_btn)
@@ -282,7 +282,7 @@ class SearchDialog(ToplevelDialog):
             rands_button = ttk.Button(
                 self.top_frame,
                 text="R & S",
-                command=lambda idx=rep_num: self.replace_clicked(  # type: ignore[misc]
+                command=lambda idx=rep_num: self.replace_clicked(
                     idx, search_again=True
                 ),
             )
@@ -295,7 +295,7 @@ class SearchDialog(ToplevelDialog):
             mouse_bind(
                 rands_button,
                 "Shift+1",
-                lambda _e, idx=rep_num: self.replace_clicked(  # type: ignore[misc]
+                lambda _e, idx=rep_num: self.replace_clicked(
                     idx, opposite_dir=True, search_again=True
                 ),
             )
@@ -324,7 +324,7 @@ class SearchDialog(ToplevelDialog):
             repl_all_btn = ttk.Button(
                 self.top_frame,
                 text="Replace All",
-                command=lambda idx=rep_num: self.replaceall_clicked(idx),  # type: ignore[misc]
+                command=lambda idx=rep_num: self.replaceall_clicked(idx),
             )
             repl_all_btn.grid(
                 row=rep_num + 3, column=4, padx=PADX, pady=PADY, sticky="NSEW"
@@ -333,7 +333,7 @@ class SearchDialog(ToplevelDialog):
             mouse_bind(
                 repl_all_btn,
                 "Shift+1",
-                lambda _e, idx=rep_num: self.replaceall_clicked(  # type: ignore[misc]
+                lambda _e, idx=rep_num: self.replaceall_clicked(
                     idx,
                     identicals_only=True,
                 ),
@@ -1356,4 +1356,4 @@ def message_from_regex_exception(exc: re.error) -> str:
     """
     message = str(exc)
     message = message[0].upper() + message[1:]
-    return message + " in regex " + exc.pattern  # type: ignore[attr-defined]
+    return message + " in regex " + exc.pattern  # ty: ignore[missing-attribute]

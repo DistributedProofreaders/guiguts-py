@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import ttk
 from typing import Any
 
-import roman  # type: ignore[import-untyped]
+import roman
 
 from guiguts.maintext import maintext, page_mark_from_img
 from guiguts.utilities import cmd_ctrl_string, process_accel

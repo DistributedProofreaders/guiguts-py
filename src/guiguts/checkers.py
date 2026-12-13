@@ -6,7 +6,7 @@ import tkinter as tk
 from collections.abc import Callable
 from enum import Enum, IntEnum, StrEnum, auto
 from tkinter import messagebox, ttk
-from typing import Any, ClassVar
+from typing import Any, ClassVar, TypeVar
 
 import regex as re
 
@@ -21,7 +21,9 @@ from guiguts.utilities import (
     is_mac,
     sing_plur,
 )
-from guiguts.widgets import Busy, TlDlg, ToolTip, ToplevelDialog, mouse_bind
+from guiguts.widgets import Busy, ToolTip, ToplevelDialog, mouse_bind
+
+CheckerDlg = TypeVar("CheckerDlg", bound="CheckerDialog")
 
 logger = logging.getLogger(__package__)
 
@@ -722,9 +724,9 @@ class CheckerDialog(ToplevelDialog):
 
     @classmethod
     def show_dialog(
-        cls: type[TlDlg],
+        cls: type[CheckerDlg],
         **kwargs: Any,
-    ) -> TlDlg:
+    ) -> CheckerDlg:
         """Show the instance of this dialog class, or create it if it doesn't exist.
 
         Args:

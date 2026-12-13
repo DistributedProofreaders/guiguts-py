@@ -69,9 +69,9 @@ class Root(ThemedTk):
             self.bind_class("TCombobox", "<Control-a>", select_all)
             self.bind_class("TCombobox", "<Control-A>", select_all)
 
-    def report_callback_exception(
+    def report_callback_exception(  # ty: ignore[incompatible-mutable-override]
         self, exc: type[BaseException], val: BaseException, tb: TracebackType | None
-    ) -> None:
+    ) -> object:
         """Override tkinter exception reporting rather just
         writing it to stderr.
         """

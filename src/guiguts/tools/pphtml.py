@@ -1371,7 +1371,7 @@ class PPhtmlChecker:
                 self.styles: dict[str, int] = {}  # Count of style use
 
             def handle_starttag(
-                self, _tag: str, attrs: list[tuple[str, str | None]]
+                self, tag: str, attrs: list[tuple[str, str | None]]
             ) -> None:
                 """Handle start tags to find styles used."""
                 for attr in attrs:
