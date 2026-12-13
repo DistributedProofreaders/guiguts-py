@@ -952,7 +952,7 @@ class ToolTip:
         widget: tk.Widget,
         msg: str,
         use_pointer_pos: bool = False,
-    ):
+    ) -> None:
         """Create a ToolTip.
 
         Args:
@@ -1535,7 +1535,7 @@ class AskStringDialog(tk.Toplevel):
         title: str,
         prompt: str,
         integer: bool = False,
-    ):
+    ) -> None:
         super().__init__(parent)
         self.withdraw()
         self.title(title)

@@ -105,7 +105,7 @@ class File:
         self,
         filename_callback: Callable[[], None],
         languages_callback: Callable[[], None],
-    ):
+    ) -> None:
         """
         Args:
             filename_callback: Function to be called whenever filename is set.

@@ -105,7 +105,7 @@ else:
 all_headings: list[tuple[str, str, str]] = []
 
 
-def add_heading(head_text, pg) -> None:
+def add_heading(head_text: str, pg: str) -> None:
     """Pre-process then add index entry to list."""
     head_text = re.sub(r"^(a |the |and |\.)+", "", head_text, flags=re.IGNORECASE)
     heading_id = span["id"].replace("[", "%5B").replace("]", "%5D")

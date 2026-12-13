@@ -87,7 +87,7 @@ class PPcompDisplayType(StrEnum):
 class HTMLSyntaxError(SyntaxError):
     """Exception for when HTML file fails to parse."""
 
-    def __init__(self, errors: list[Any]):
+    def __init__(self, errors: list[Any]) -> None:
         super().__init__("Failed to parse HTML file")
         self.parse_errors = errors
 

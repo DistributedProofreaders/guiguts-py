@@ -1267,7 +1267,7 @@ class CSSValidator:
         class XMLHandler(xml.sax.ContentHandler):
             """Class to handle SOAP 1.2 / XML response from validator"""
 
-            def __init__(self, dialog: CSSValidatorDialog):
+            def __init__(self, dialog: CSSValidatorDialog) -> None:
                 super().__init__()
                 self.dialog = dialog
                 self.current_tag = ""
