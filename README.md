@@ -355,9 +355,9 @@ most other variables, functions and methods are all_lowercase.
 
 ### Type checking
 
-[Mypy](https://mypy.readthedocs.io/en/stable/index.html) will be installed by
+[ty](https://pypi.org/project/ty/) will be installed by
 poetry (above) and is used for static type checking. Where developers have added 
-[type hints](https://peps.python.org/pep-0484/), mypy will issue warnings when those
+[type hints](https://peps.python.org/pep-0484/), ty will issue warnings when those
 types are used incorrectly.
 
 It is not intended that every variable should have its type annotated, but developers
@@ -365,15 +365,10 @@ are encouraged to add type hints to function definitions, e.g.
 ```python
 def myfunc(num: int) -> str: ...
 ```
-Note that functions without type annotation will not be type checked. The
-[type hints cheat sheet](https://mypy.readthedocs.io/en/stable/cheat_sheet_py3.html)
-has a summary of how to use type annotations for various common situations.
 
-To type check the Guiguts package and the test routines:
-```bash
-poetry run mypy -p guiguts
-poetry run mypy tests
-```
+`poetry run ty check .` will type check all `src` & `tests` python files.
+
+This project uses Github Actions to ensure ty does not report any errors.
 
 ### Documentation
 

@@ -14,7 +14,7 @@ from enum import Enum, auto
 from pathlib import Path
 from string import ascii_uppercase
 from tkinter import EventType, messagebox, ttk
-from typing import Any
+from typing import Any, cast
 
 import regex as re
 from PIL import Image, ImageChops, ImageOps, ImageTk
@@ -298,7 +298,7 @@ e.g. $(s+7) would give 12 for the 5th png.
                 run_func = subprocess.Popen
                 # Windows needs a new console window to run command in
                 if is_windows():
-                    creationflags = subprocess.CREATE_NEW_CONSOLE  # type: ignore[attr-defined]
+                    creationflags = subprocess.CREATE_NEW_CONSOLE
 
             # Run from project directory if there is one
             proj_dir = os.path.dirname(cls.filename)
@@ -440,7 +440,7 @@ e.g. $(s+7) would give 12 for the 5th png.
         """Display the values for the current entry."""
         selected_item = self.list.selection()
         if selected_item:
-            values = self.list.item(selected_item[0], "values")
+            values = cast(tuple[str, ...], self.list.item(selected_item[0], "values"))
             self.label_entry.delete(0, tk.END)
             self.label_entry.insert(0, values[0])
             self.command_entry.delete(0, tk.END)
@@ -1062,7 +1062,7 @@ class MainImage(tk.Frame):
         dialog, causing a config event and overwriting the stored geometry.
         """
         with contextlib.suppress(tk.TclError):
-            tk.Wm.geometry(self, preferences.get(PrefKey.IMAGE_FLOAT_GEOMETRY))  # type: ignore[call-overload]
+            tk.Wm.geometry(self, preferences.get(PrefKey.IMAGE_FLOAT_GEOMETRY))  # ty: ignore[no-matching-overload]
         self.allow_geometry_storage = True
 
     def handle_configure(self, evt: tk.Event | None) -> None:
@@ -1076,7 +1076,7 @@ class MainImage(tk.Frame):
         elif self.allow_geometry_storage:
             # In case unlucky timing means it tries to configure during docking & widget isn't a toplevel
             with contextlib.suppress(tk.TclError):
-                preferences.set(PrefKey.IMAGE_FLOAT_GEOMETRY, tk.Wm.geometry(self))  # type: ignore[call-overload]
+                preferences.set(PrefKey.IMAGE_FLOAT_GEOMETRY, tk.Wm.geometry(self))  # ty: ignore[invalid-argument-type]
         if evt and evt.type == EventType.Configure:
             if preferences.get(PrefKey.IMAGE_AUTOFIT_WIDTH):
                 mainimage().image_zoom_to_width()
@@ -1788,7 +1788,7 @@ class MainWindow:
         if not preferences.get(PrefKey.IMAGE_VIEWER_EXTERNAL):
             preferences.set(PrefKey.AUTO_IMAGE, False)
         self.clear_image()
-        root().wm_forget(mainimage())  # type: ignore[arg-type]
+        root().wm_forget(mainimage())  # ty: ignore[invalid-argument-type]
         self.paned_window.forget(mainimage())
         preferences.set(PrefKey.IMAGE_VIEWER_INTERNAL, False)
 
@@ -1801,8 +1801,8 @@ class MainWindow:
         # to a toplevel by Tk, it doesn't appear as though tkinter knows about it,
         # so can't call mainimage().wm_geometry() or set the size via normal config
         # methods.
-        tk.Wm.geometry(mainimage(), preferences.get(PrefKey.IMAGE_FLOAT_GEOMETRY))  # type: ignore[call-overload]
-        tk.Wm.protocol(mainimage(), "WM_DELETE_WINDOW", self.hide_image)  # type: ignore[call-overload]
+        tk.Wm.geometry(mainimage(), preferences.get(PrefKey.IMAGE_FLOAT_GEOMETRY))  # ty: ignore[no-matching-overload]
+        tk.Wm.protocol(mainimage(), "WM_DELETE_WINDOW", self.hide_image)  # ty: ignore[no-matching-overload]
         preferences.set(PrefKey.IMAGE_VIEWER_INTERNAL, True)
 
         # It is OK to save image viewer geometry from now on
@@ -1810,7 +1810,7 @@ class MainWindow:
 
     def dock_image(self) -> None:
         """Dock the image back into the main window"""
-        root().wm_forget(mainimage())  # type: ignore[arg-type]
+        root().wm_forget(mainimage())  # ty: ignore[invalid-argument-type]
         self.paned_window.forget(mainimage())
         self.paned_window.forget(self.paned_text_window)
         if preferences.get(PrefKey.IMAGE_VIEWER_DOCK_SIDE) == "right":

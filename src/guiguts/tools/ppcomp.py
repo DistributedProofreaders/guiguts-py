@@ -680,9 +680,9 @@ def aligned_words_with_lines(a_text: str, b_text: str) -> Iterator[AlignedWord]:
             "a_line": a_tok.line if a_tok else None,
             "b_word": b_tok.text if b_tok else "",
             "b_line": b_tok.line if b_tok else None,
-            "changed": (a_tok and b_tok and norm(a_tok.text) != norm(b_tok.text))
-            or (a_tok is None)
-            or (b_tok is None),
+            "changed": (
+                a_tok is None or b_tok is None or norm(a_tok.text) != norm(b_tok.text)
+            ),
         }
 
 
@@ -1644,7 +1644,7 @@ class PgdpFileHtml(PgdpFile):
         warnings.filterwarnings(
             "ignore", category=SyntaxWarning, module=r"tinycss(\.|$)"
         )
-        import tinycss  # type: ignore[import-untyped] # noqa: PLC0415
+        import tinycss  # noqa: PLC0415
 
         stylesheet = tinycss.make_parser().parse_stylesheet(self.mycss)
         property_errors: list[Any] = []

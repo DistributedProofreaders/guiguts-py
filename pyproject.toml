@@ -26,7 +26,7 @@ html5lib = "^1.1"
 [tool.poetry.group.dev.dependencies]
 ruff = "^0.17"
 pytest = "^9.1"
-mypy = "^2.4"
+ty = "^1.4"
 beautifulsoup4 = "^4.15"
 types-regex = "^2026.9"
 types-requests = "^2.33"
@@ -77,6 +77,10 @@ ignore = [
   "S101", # assert
   "SIM102" # collapsible-if
 ]
+
+[tool.ty.environment]
+python-version = "3.11"
+python-platform = "all"
 
 [build-system]
 requires = ["poetry-core"]

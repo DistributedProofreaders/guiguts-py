@@ -7,7 +7,7 @@ import logging
 from typing import Any
 
 import regex as re
-import roman  # type: ignore[import-untyped]
+import roman
 
 from guiguts.checkers import CheckerDialog, CheckerFilterText, CheckerViewOptionsDialog
 from guiguts.maintext import maintext
