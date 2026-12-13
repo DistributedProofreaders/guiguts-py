@@ -44,6 +44,7 @@ src = ["src"]
 [tool.ruff.lint]
 select = [
   "A", # flake8-builtins
+  "ANN", # flake8-annotations
   "B", # flake8-bugbear
   "C4", # flake8-comprehensions
   "E", # pycodestyle
@@ -60,6 +61,7 @@ select = [
   "W" # pycodestyle
 ]
 ignore = [
+  "ANN401", # any-type
   "E501", # line-too-long - handled by `ruff format`
   "PLR0911", # too-many-return-statements
   "PLR0912", # too-many-branches

@@ -78,7 +78,7 @@ class FindMatch:
         count: Length of match.
     """
 
-    def __init__(self, index: IndexRowCol, count: int):
+    def __init__(self, index: IndexRowCol, count: int) -> None:
         self.rowcol = index
         self.count = count
 
@@ -86,7 +86,7 @@ class FindMatch:
 class WrapParams:
     """Stores parameters used when wrapping."""
 
-    def __init__(self, left: int, first: int, right: int):
+    def __init__(self, left: int, first: int, right: int) -> None:
         """Initialize WrapParams object.
 
         Args:
@@ -629,7 +629,7 @@ ConfigurableColors = dict[ColorKey, ConfigurableColor]
 class LocationHistory:
     """Class to store location history."""
 
-    def __init__(self, text_widget: tk.Text, prefix: str):
+    def __init__(self, text_widget: tk.Text, prefix: str) -> None:
         """Initialize"""
         self.text_widget = text_widget
         self.prefix = prefix  # e.g. "mainhist" or "peerhist"
@@ -5447,7 +5447,9 @@ class ScrolledReadOnlyText(tk.Text):
     http://stackoverflow.com/questions/3842155/is-there-a-way-to-make-the-tkinter-text-widget-read-only
     """
 
-    def __init__(self, parent: tk.Widget, context_menu: bool = True, **kwargs: Any):
+    def __init__(
+        self, parent: tk.Widget, context_menu: bool = True, **kwargs: Any
+    ) -> None:
         """Init the class and set the insert and delete event bindings."""
 
         self.frame = ttk.Frame(parent)
