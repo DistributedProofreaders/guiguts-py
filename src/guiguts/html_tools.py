@@ -1276,7 +1276,7 @@ class CSSValidator:
                 self.message = ""
                 self.ok_fail = "FAILED"
 
-            def startElement(self, name: str, attrs: Any) -> None:
+            def startElement(self, name: str, attrs: Any) -> None: # noqa: N802
                 """Handle an XML start tag.
 
                 Args:
@@ -1303,7 +1303,7 @@ class CSSValidator:
                         if content.strip() == "true":
                             self.ok_fail = "PASSED"
 
-            def endElement(self, name: str) -> None:
+            def endElement(self, name: str) -> None: # noqa: N802
                 """Handle an XML end tag - add error to dialog
 
                 Args:
