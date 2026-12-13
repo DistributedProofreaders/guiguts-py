@@ -59,7 +59,7 @@ class SpellingError(FindMatch):
         bad_word: True if word is in project's bad word list
     """
 
-    def __init__(self, index: IndexRowCol, word: str, bad_word: bool):
+    def __init__(self, index: IndexRowCol, word: str, bad_word: bool) -> None:
         """Initialize SpellingError class."""
         super().__init__(index, len(word))
         self.word = word
