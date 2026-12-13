@@ -287,7 +287,7 @@ def spacing_check() -> None:
             # Blank line.
             bl_cnt += 1
             prev_line_was_bl = True
-        elif not blank_line and prev_line_was_bl:
+        elif prev_line_was_bl:
             if bl_cnt == 3 or bl_cnt > 4:
                 # i.e. 5..131.., 4..151.., etc, spacing.
                 bl_spacing_issues.append((bl_cnt, line_number))

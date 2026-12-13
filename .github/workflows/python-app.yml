@@ -32,10 +32,9 @@ jobs:
     - name: Check format with ruff
       run: |
         poetry run ruff format --check .
-    - name: Static type check with mypy
+    - name: Static type check with ty
       run: |
-        poetry run mypy --disallow-untyped-defs -p guiguts
-        poetry run mypy --disallow-untyped-defs tests
+        poetry run ty check .
     - name: Install Xvfb
       run: sudo apt-get update && sudo apt-get install -y xvfb
     - name: Test with pytest (headless)

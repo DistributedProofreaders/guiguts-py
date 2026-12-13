@@ -10,7 +10,7 @@ import subprocess
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from tkinter import _tkinter  # type: ignore[attr-defined]
+from tkinter import _tkinter  # ty: ignore[missing-module-member]
 from typing import Any
 from unicodedata import combining, normalize
 
@@ -357,7 +357,7 @@ def get_keyboard_layout() -> int:
     layout = "00000409"  # Default to US
     if is_windows():
         buf = ctypes.create_unicode_buffer(9)
-        ctypes.windll.user32.GetKeyboardLayoutNameW(buf)  # type: ignore[attr-defined]
+        ctypes.windll.user32.GetKeyboardLayoutNameW(buf)
         layout = buf.value  # e.g. "00000409" for US or "00000809" for UK
     elif is_mac():
         try:

@@ -7,7 +7,7 @@ from tkinter import ttk
 from typing import Any
 
 import regex as re
-import roman  # type: ignore[import-untyped]
+import roman
 
 from guiguts.checkers import CheckerDialog, CheckerEntry, CheckerMatchType
 from guiguts.file import the_file
@@ -171,7 +171,7 @@ class FootnoteChecker:
         blank_line_inserted = False
         # Initialise start position of mark search.
         mark_name = old_end_of_file
-        while mark_name := maintext().mark_next(mark_name):  # type: ignore[assignment]
+        while mark_name := maintext().mark_next(mark_name):
             if mark_name.startswith(mark_prefix):
                 maintext().mark_unset(mark_name)
                 maintext().insert(old_end_of_file, "\n")
@@ -194,7 +194,7 @@ class FootnoteChecker:
         for fn_record in fn_records:
             fn_cur_end = fn_record.end.index()
             mark_name = fn_cur_end
-            while mark_name := maintext().mark_next(mark_name):  # type: ignore[assignment]
+            while mark_name := maintext().mark_next(mark_name):
                 if mark_name.startswith(mark_prefix):
                     save_name = mark_name
                     if maintext().compare(fn_cur_end, "==", save_name):
@@ -213,7 +213,7 @@ class FootnoteChecker:
         for fn_record in fn_records:
             fn_cur_end = fn_record.end.index()
             mark_name = fn_cur_end
-            while mark_name := maintext().mark_next(mark_name):  # type: ignore[assignment]
+            while mark_name := maintext().mark_next(mark_name):
                 if mark_name.startswith(mark_prefix):
                     save_name = mark_name
                     if maintext().compare(fn_cur_end, "==", save_name):
@@ -1064,7 +1064,7 @@ def move_footnotes_to_paragraphs() -> None:
         # the latter is deleted then any footnotes moved to those insertion marks
         # will be located on the wrong page; i.e. they will end up at the start of
         # the following page.
-        while mark_name := maintext().mark_next(mark_name):  # type: ignore[assignment]
+        while mark_name := maintext().mark_next(mark_name):
             if mark_name.startswith(mark_prefix):
                 # On same line?
                 if maintext().compare(fn_cur_end, "==", mark_name):
