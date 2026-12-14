@@ -925,6 +925,10 @@ DEFAULT_TRANSFORM_CSS = """
   i::before, cite::before, em::before,
   i::after, cite::after, em::after { content: "_"; }
 
+  /* Bold */
+  b::before, strong::before,
+  b::after, strong::after { content: "="; }
+
   /* Add spaces around td tags */
   td::before, td::after { content: " "; }
 
@@ -1513,11 +1517,6 @@ class PgdpFileHtml(PgdpFile):
         if smcap_type in transforms:
             self.mycss += f".smcap {{ text-transform:{transforms[smcap_type]}; }}"
 
-    def css_bold(self) -> None:
-        """Surround bold strings with this string"""
-        bold_str = "="  # PPWB has no checkbox to change this
-        self.mycss += 'b::before, b::after { content: "' + bold_str + '"; }'
-
     def css_illustration(self) -> None:
         """Add [Illustration: ...] markup"""
         if preferences.get(PrefKey.PPCOMP_CSS_ADD_ILLOS):
@@ -1564,7 +1563,6 @@ class PgdpFileHtml(PgdpFile):
         if not preferences.get(PrefKey.PPCOMP_CSS_NO_DEFAULT):
             self.mycss = DEFAULT_TRANSFORM_CSS
         self.css_smallcaps()
-        self.css_bold()
         self.css_illustration()
         self.css_sidenote()
         self.css_custom_css()
