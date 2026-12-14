@@ -1,4 +1,4 @@
-"""Test functions"""
+"""Test functions."""
 
 from guiguts.application import Guiguts
 from guiguts.file import File
@@ -14,20 +14,20 @@ from guiguts.utilities import (
 
 
 def test_which_os(guiguts_app: Guiguts) -> None:
-    """Test the OS checking functions"""
+    """Test the OS checking functions."""
     assert is_mac() or is_windows() or is_x11()
     assert not _is_system("Android")
 
 
 def test_file(guiguts_app: Guiguts) -> None:
-    """Test the File class"""
+    """Test the File class."""
     ff = File(lambda: None, lambda: None)
     ff.filename = "dummy.txt"
     assert ff.filename == "dummy.txt"
 
 
 def test_preferences(guiguts_app: Guiguts) -> None:
-    """Test the Preferences class"""
+    """Test the Preferences class."""
     preferences.set_default(PrefKey.ROOT_GEOMETRY, "500x500")
     assert preferences.get_default(PrefKey.ROOT_GEOMETRY) == "500x500"
     preferences.set(PrefKey.ROOT_GEOMETRY, "600x600")
@@ -44,7 +44,7 @@ def test_preferences(guiguts_app: Guiguts) -> None:
 
 
 def test_mainwindow(guiguts_app: Guiguts) -> None:
-    """Test mainwindow functions"""
+    """Test mainwindow functions."""
     tilde, text = process_label("~Save...")
     assert tilde == 0
     assert text == "Save..."

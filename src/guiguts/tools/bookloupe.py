@@ -1,4 +1,4 @@
-"""Bookloupe check functionality"""
+"""Bookloupe check functionality."""
 
 # Based on http://www.juiblex.co.uk/pgdp/bookloupe which
 # was based on https://sourceforge.net/projects/gutcheck
@@ -158,7 +158,6 @@ class BookloupeCheckerDialog(CheckerDialog):
 
     def __init__(self, **kwargs: Any) -> None:
         """Initialize Bookloupe dialog."""
-
         super().__init__(
             "Bookloupe Results",
             tooltip="\n".join(
@@ -188,7 +187,6 @@ class BookloupeChecker:
 
     def check_file(self) -> None:
         """Check for bookloupe errors in the currently loaded file."""
-
         # Create the checker dialog to show results
         self.dialog = BookloupeCheckerDialog.show_dialog(
             rerun_command=bookloupe_check,
@@ -203,6 +201,7 @@ class BookloupeChecker:
 
         Args:
             checkerdialog: Dialog to contain results.
+
         """
         next_step = 1
         para_first_step = 1
@@ -271,6 +270,7 @@ class BookloupeChecker:
             para_start: First line number of paragraph.
             para_end: Last line number of paragraph.
             para_text: Text of paragraph.
+
         """
         assert self.dialog is not None
         start_index = f"{para_start}.0"
@@ -414,6 +414,7 @@ class BookloupeChecker:
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         assert self.dialog is not None
         # Regexes & names of odd characters
@@ -437,6 +438,7 @@ class BookloupeChecker:
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         assert self.dialog is not None
         # Single (not double) hyphen at end of line
@@ -470,6 +472,7 @@ class BookloupeChecker:
             step: Line number being checked.
             line: Text of line being checked.
             para_text: Text of paragraph up to this point,
+
         """
         assert self.dialog is not None
         longest_pg_line = 75
@@ -513,11 +516,12 @@ class BookloupeChecker:
         )
 
     def check_starting_punctuation(self, step: int, line: str) -> None:
-        """Check for bad punctuation at start of line
+        """Check for bad punctuation at start of line.
 
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         assert self.dialog is not None
         if re.match(r"[?!,;:]|\.(?!( \. \.|\.\.))", line):
@@ -532,6 +536,7 @@ class BookloupeChecker:
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         for match in re.finditer(r'(?<!(^ ?|  ))"  ?"(?!( ?$|  ))', line):
             self.add_match_entry(
@@ -546,6 +551,7 @@ class BookloupeChecker:
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         assert self.dialog is not None
         for match in re.finditer(self.hebe_regex, line):
@@ -556,11 +562,12 @@ class BookloupeChecker:
             self.add_match_entry(step, match, "Query hut/but")
 
     def check_orphan_character(self, step: int, line: str) -> None:
-        """Check for single character line, except (chapter/section/Roman?) numbers
+        """Check for single character line, except (chapter/section/Roman?) numbers.
 
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         assert self.dialog is not None
         if len(line) == 1 and line[0] not in "IVXL0123456789":
@@ -570,11 +577,12 @@ class BookloupeChecker:
             )
 
     def check_pling_scanno(self, step: int, line: str) -> None:
-        """Check for ` I"`- often should be ` !`
+        """Check for ` I"`- often should be ` !`.
 
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         for match in re.finditer(' I"', line):
             self.add_match_entry(step, match, "Query I/exclamation mark")
@@ -585,6 +593,7 @@ class BookloupeChecker:
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         # Allow inline markup before start of next sentence as well as other non-word characters,
         # such as quotes or brackets. use `[^\w<]` rather than `\W`to stop it matching inline markup at that point
@@ -614,6 +623,7 @@ class BookloupeChecker:
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         # Loop for no-comma words and no-period words
         for sep_regex, word_list in ((r"[,;:]", _nocomma), (r"\.", _noperiod)):
@@ -633,6 +643,7 @@ class BookloupeChecker:
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         # Consider hyphenated (or emdashed) words as two separate words
         # but exclude DP-style fractions, e.g. 1-3/4)
@@ -757,6 +768,7 @@ class BookloupeChecker:
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         # Find all punctuation
         for match in re.finditer(r"\.?!,;:_", line):
@@ -796,6 +808,7 @@ class BookloupeChecker:
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         for match in re.finditer(r"([.?!,;:]{2,})", line):
             if not re.fullmatch(r"([.?!])\1+|\.,", match[0]):
@@ -807,6 +820,7 @@ class BookloupeChecker:
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         for match in re.finditer(r"(?i)(etc|&c|i\.e|e\.g)?\.,(?![.?!,;:])", line):
             if match[0].lower() not in (
@@ -823,6 +837,7 @@ class BookloupeChecker:
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         for match in re.finditer(r"(?<=\p{Lowercase_Letter}['’])S", line):
             self.add_match_entry(
@@ -837,6 +852,7 @@ class BookloupeChecker:
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         for match in re.finditer(
             r"\p{Letter}[]}{)(]\p{Letter}|\p{Letter}\[\p{Letter}(?!\])", line
@@ -849,11 +865,12 @@ class BookloupeChecker:
 
     def check_unpunctuated_endquote(self, step: int, line: str) -> None:
         """Check for letter followed by double quote, where double quote
-        is not followed by period/comma, e.g. `"dog".` is OK
+        is not followed by period/comma, e.g. `"dog".` is OK.
 
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         for match in re.finditer(r'(?<=\p{Letter})["”](?![,.])', line):
             self.add_match_entry(
@@ -868,6 +885,7 @@ class BookloupeChecker:
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         for match in re.finditer(r"</?[a-z].*?>", line):
             if re.fullmatch(r"</?(i|b|f|g|sc)>", match[0]):
@@ -884,6 +902,7 @@ class BookloupeChecker:
         Args:
             step: Line number being checked.
             line: Text of line being checked.
+
         """
         for match in re.finditer(r"&#?\p{IsAlnum}+;", line):
             self.add_match_entry(
@@ -902,6 +921,7 @@ class BookloupeChecker:
             match: Match for error on line.
             message: Text for error message.
             group: Optional captured group number
+
         """
         assert self.dialog is not None
         self.dialog.add_entry(
@@ -920,6 +940,7 @@ class BookloupeChecker:
 
         Returns:
             True if line should be skipped.
+
         """
         return bool(
             re.fullmatch(
@@ -933,17 +954,17 @@ class BookloupeChecker:
         """Remove all types of DP inline markup from given string.
 
         Args:
-            line: Text to be checked.
+            string: Text to be processed.
 
         Returns:
             String with DP inline markup  removed.
+
         """
         return re.sub(r"</?([ibfg]|sc)>", "", string)
 
 
 def bookloupe_check() -> None:
     """Check for bookloupe errors in the currently loaded file."""
-
     if not tool_save():
         return
 

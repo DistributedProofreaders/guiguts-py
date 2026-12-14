@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Guiguts - an application to support creation of ebooks for PG"""
+"""Guiguts - an application to support creation of ebooks for PG."""
 
 import argparse
 import contextlib
@@ -178,8 +178,8 @@ class Guiguts:
     def __init__(self, args: list[str] | None = None) -> None:
         """Initialize Guiguts class.
 
-        Creates windows and sets default preferences."""
-
+        Creates windows and sets default preferences.
+        """
         self.parse_args(args)
 
         if self.args.version:
@@ -259,7 +259,7 @@ class Guiguts:
                 dlg.after_idle(dlg.focus_set)
 
     def parse_args(self, args: list[str] | None = None) -> None:
-        """Parse command line args"""
+        """Parse command line args."""
         if args is None:
             args = sys.argv[1:]
         else:
@@ -307,8 +307,8 @@ class Guiguts:
 
     def load_file_if_given(self) -> None:
         """If filename, or recent number, given on command line
-        load the relevant file."""
-
+        load the relevant file.
+        """
         if self.args.filename:
             self.file.load_file(self.args.filename)
         elif self.args.recent:
@@ -395,13 +395,15 @@ class Guiguts:
 
         Args:
             filename: Optional filename - prompt user if none given.
+
         """
         if self.file.open_file(filename):
             self.mainwindow.clear_image()
 
     def close_command(self) -> None:
         """Close top-level dialog with focus, or close the file if it's
-        the main window."""
+        the main window.
+        """
         try:
             focus_widget = maintext().focus_get()
         except KeyError:  # Weird stuff allowed to happen if dialog being closed
@@ -907,7 +909,7 @@ class Guiguts:
         self.populate_recent_menu()
 
     def populate_recent_menu(self) -> None:
-        """Populate recent menu with recent filenames"""
+        """Populate recent menu with recent filenames."""
         assert self.recent_menu is not None
         self.recent_menu.entries = []
         for count, file in enumerate(preferences.get(PrefKey.RECENT_FILES), start=1):
@@ -1748,6 +1750,7 @@ class Guiguts:
 
             Returns:
                 "Start-End" for a regular selection, and "R:rows C:cols" for column selection.
+
             """
             maintext().selection_cursor()
             ranges = maintext().selected_ranges()
@@ -1786,7 +1789,8 @@ class Guiguts:
             """Set, unset, or toggle, name display in ordinal button.
 
             Args:
-                Force: True to set, False to unset, omit to toggle.
+                force: True to set, False to unset, omit to toggle.
+
             """
             if force is None:
                 force = not preferences.get(PrefKey.ORDINAL_NAMES)
@@ -1794,7 +1798,8 @@ class Guiguts:
 
         def ordinal_str() -> str:
             """Format ordinal of single selected char, or char at current insert
-            index for statusbar."""
+            index for statusbar.
+            """
             char = maintext().current_character()
             if not char:
                 return "    "
@@ -1876,7 +1881,6 @@ class Guiguts:
 
         Assumes mainwindow has created the message_log handler.
         """
-
         # Message log is approximate GUI equivalent to console output
         if self.args.debug:
             message_log_level = logging.DEBUG
@@ -1898,7 +1902,8 @@ class Guiguts:
         """Callback for when THEME_NAME preference is changed.
 
         Responsible for starting auto-dark-detection loop for Default theme,
-        if theme was not Default at startup."""
+        if theme was not Default at startup.
+        """
         # This copes with old theme names (Dark ,Light, Default) as well as being
         # the setting for which theme to use (selected dark theme, selected light
         # theme, selected theme to match OS dark/light mode)
@@ -1932,7 +1937,8 @@ class Guiguts:
 
     def update_theme(self) -> None:
         """Self-calling method to check OS dark mode on a repeating cycle,
-        updating application theme if necessary."""
+        updating application theme if necessary.
+        """
         if preferences.get(PrefKey.THEME_NAME) == "Default":
             os_mode = darkdetect.theme()
             tk_theme = themed_style().theme_use()
@@ -1946,7 +1952,7 @@ class Guiguts:
             root().after(2500, self.update_theme)
 
     def high_contrast_callback(self, _value: bool) -> None:
-        """Callback for when HIGH_CONTRAST preference is changed"""
+        """Callback for when HIGH_CONTRAST preference is changed."""
         # re-display image
         mainimage().show_image()
         # change theme colors for text areas

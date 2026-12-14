@@ -1,4 +1,4 @@
-"""Support running of checking tools"""
+"""Support running of checking tools."""
 
 import logging
 import math
@@ -94,6 +94,8 @@ class CheckerEntry:
             entry_type: Type of entry: header, footer, content, etc.
             error_prefix: Prefix string indicating an error.
             ep_index: Error prefix index (to control color) - must be 0, 1 or 2
+            severity: Whether entry is info, error, etc.
+
         """
         self.text = text
         self.text_range = text_range
@@ -133,7 +135,10 @@ class CheckerFilter:
         """Initialize checker filter class.
 
         Args:
+            label: Label to be displayed in View Options checkbox.
+            regex: Regex to use to decide whether to show a message.
             on: Whether filter is turned on.
+
         """
         self.label = label
         self.regex = re.compile(regex)
@@ -171,6 +176,7 @@ class CheckerViewOptionsDialog(ToplevelDialog):
 
         Args:
             checker_dialog: The checker dialog that this dialog belongs to.
+
         """
         super().__init__(
             f"{checker_dialog.title()} - View Options", resize_x=False, resize_y=False
@@ -238,7 +244,8 @@ class CheckerViewOptionsDialog(ToplevelDialog):
 
     def refresh_checkboxes(self) -> None:
         """Set status of checkboxes based on if any messages of that type, and
-        update the (count) at the end of the label."""
+        update the (count) at the end of the label.
+        """
         for row, option_filter in enumerate(self.checker_dialog.view_options_filters):
             matches = self.filter_matches(option_filter)
             self.checkbuttons[row]["text"] = re.sub(
@@ -255,9 +262,10 @@ class CheckerViewOptionsDialog(ToplevelDialog):
         """Return how many messages match the given filter.
 
         Args:
-            filter: Filter to be checked.
+            option_filter: Filter to be checked.
 
         Returns: Number of matching messages.
+
         """
         matches = 0
         for entry in self.checker_dialog.entries:
@@ -266,6 +274,7 @@ class CheckerViewOptionsDialog(ToplevelDialog):
         return matches
 
     def on_destroy(self) -> None:
+        """Lift checker dialog when View Options dialog is destroyed."""
         if self.checker_dialog.winfo_exists():
             self.checker_dialog.lift()
             self.checker_dialog.view_options_dialog = None
@@ -322,13 +331,14 @@ class CheckerDialog(ToplevelDialog):
             view_options_filters: List of filters to control which messages are shown.
             switch_focus_when_clicked: Whether to switch focus to main window when message is clicked.
                 `None` gives default behavior, i.e. False on macOS, True elsewhere.
-            show_remove_buttons: Set to False to hide generic Hide/Hide All buttons.
+            show_hide_buttons: Set to False to hide generic Hide/Hide All buttons.
             show_process_buttons: Set to False to hide all generic Fix buttons.
             show_all_buttons: Set to False to hide generic buttons that hide/fix "All".
                 Subordinate to `show_remove_buttons` and `show_process_buttons`.
             match_on_highlight: Type of matching for "Fix All", etc.
-            reverse_mark_gravities: Set to True to reverse which side of matching string the mark sticks to
-            simple_text_widget: Set to True to make output text widget have simple interface, like mouse selection
+            reverse_mark_gravities: Set to True to reverse which side of matching string the mark sticks to.
+            simple_text_widget: Set to True to make output text widget have simple interface, like mouse selection.
+            kwargs: Optional arguments to ToplevelDialog.
 
         """
         super().__init__(title, **kwargs)
@@ -733,6 +743,7 @@ class CheckerDialog(ToplevelDialog):
             title: Dialog title.
             args: Optional args to pass to dialog constructor.
             kwargs: Optional kwargs to pass to dialog constructor.
+
         """
         Busy.busy()
         return super().show_dialog(**kwargs)
@@ -822,7 +833,8 @@ class CheckerDialog(ToplevelDialog):
         entry: CheckerEntry,
     ) -> tuple[int, Any, str, str, int, int]:
         """Default sort key function to sort entries by custom data, then same as
-        sort_key_alpha."""
+        sort_key_alpha.
+        """
         sec, low, txt, row, col = CheckerDialog.sort_key_alpha(entry)
         return (sec, entry.custom_data, low, txt, row, col)
 
@@ -836,6 +848,7 @@ class CheckerDialog(ToplevelDialog):
             method_name: Name of method to be called when command is executed.
             args: Positional args for `method_name` method.
             kwargs: Named args for `method_name` method.
+
         """
 
         def wrapper() -> None:
@@ -856,14 +869,17 @@ class CheckerDialog(ToplevelDialog):
         """Return a wrapper to simplify calls to add_button_orphan.
 
         Args:
+            button_name: Name of button command is bound to.
             method_name: Name of method to be called when command is executed.
             args: Positional args for `method_name` method.
             kwargs: Named args for `method_name` method.
+
         """
 
         def wrapper() -> None:
             """Get focused CheckerDialog and if given button name exists,
-            run given method on the dialog."""
+            run given method on the dialog.
+            """
             focus = root().focus_get()
             if focus is None:
                 return
@@ -1001,7 +1017,9 @@ class CheckerDialog(ToplevelDialog):
         """Select the previous/next view option.
 
         Args:
-            direction: -1 for prev; +1 for next."""
+            direction: -1 for prev; +1 for next.
+
+        """
         n_filters = len(self.view_options_filters)
         count_on, on_index = self.get_view_options_count_index()
 
@@ -1061,6 +1079,7 @@ class CheckerDialog(ToplevelDialog):
             hf_type: Either header or footer type
             headfoot_lines: Section header or footer lines
             section: Optional overwrite of section count.
+
         """
         assert hf_type in (CheckerEntryType.HEADER, CheckerEntryType.FOOTER)
         if section is None:
@@ -1075,6 +1094,8 @@ class CheckerDialog(ToplevelDialog):
 
         Args:
             header_lines: Strings to add as header lines
+            section: Optional overwrite of section count.
+
         """
         self._add_headfoot(CheckerEntryType.HEADER, *header_lines, section=section)
 
@@ -1082,7 +1103,9 @@ class CheckerDialog(ToplevelDialog):
         """Add footer to dialog.
 
         Args:
-            footer_lines: Strings to add as footer lines
+            footer_lines: Strings to add as footer lines.
+            section: Optional overwrite of section count.
+
         """
         self._add_headfoot(CheckerEntryType.FOOTER, *footer_lines, section=section)
 
@@ -1113,6 +1136,7 @@ class CheckerDialog(ToplevelDialog):
             ep_index: Error prefix index (to control color) - must be 0 or 1
             severity: Optional severity of error to override default determination.
             section: Optional overwrite of section count.
+
         """
         assert ep_index in (0, 1)
         # Default determination of severity
@@ -1161,8 +1185,8 @@ class CheckerDialog(ToplevelDialog):
             auto_select_line: Default True. Set to False if calling routine takes
             responsibility for selecting a line in the dialog.
             complete_msg: Set to False if "Check complete" message not wanted.
-        """
 
+        """
         Busy.busy()
         try:
             self.do_display_entries(auto_select_line, complete_msg)
@@ -1180,8 +1204,8 @@ class CheckerDialog(ToplevelDialog):
             auto_select_line: Default True. Set to False if calling routine takes
             responsibility for selecting a line in the dialog.
             complete_msg: Set to False if "Check complete" message not wanted.
-        """
 
+        """
         sort_key: Callable[[CheckerEntry], tuple]
         sort_type = self.get_dialog_pref(PrefKey.CHECKERDIALOG_SORT_TYPE_DICT)
         if sort_type == CheckerSortType.ALPHABETIC:
@@ -1308,6 +1332,7 @@ class CheckerDialog(ToplevelDialog):
 
         Returns: True if showing Suspects Only but the entry isn't a suspect,
                  or if entry is hidden by View Options settings.
+
         """
         return (
             self.showing_suspects_only() and entry.severity < CheckerEntrySeverity.ERROR
@@ -1320,6 +1345,7 @@ class CheckerDialog(ToplevelDialog):
             entry: Entry to be checked.
 
         Returns: True if entry is hidden by View Options settings.
+
         """
         for view_option_filter in self.view_options_filters:
             if not view_option_filter.on and view_option_filter.matches(entry):
@@ -1331,6 +1357,7 @@ class CheckerDialog(ToplevelDialog):
 
         Args:
             working: If set to True, display a "Working..." label instead.
+
         """
         if self.count_label.winfo_exists():
             if working:
@@ -1354,6 +1381,7 @@ class CheckerDialog(ToplevelDialog):
 
         Args:
             increment: +1 to move to next line, -1 to move to previous line.
+
         """
         line_num = self.text.get_select_line_num()
         if line_num is None:
@@ -1373,6 +1401,7 @@ class CheckerDialog(ToplevelDialog):
 
         Returns:
             "break" to avoid calling other callbacks.
+
         """
         try:
             entry_index = self.entry_index_from_click(event)
@@ -1389,6 +1418,7 @@ class CheckerDialog(ToplevelDialog):
 
         Returns:
             "break" to stop further processing of events if valid character
+
         """
         if not event.char or not event.char.isprintable():
             return ""
@@ -1398,7 +1428,7 @@ class CheckerDialog(ToplevelDialog):
         low_char = event.char.lower()
 
         def reset_buffer() -> None:
-            """Reset the search buffer and the reset timer"""
+            """Reset the search buffer and the reset timer."""
             self.reset_timer_id = ""
             self.search_buffer = ""
 
@@ -1443,9 +1473,12 @@ class CheckerDialog(ToplevelDialog):
 
         Args:
             event: Event object containing mouse click position.
+            all_matching: If True process all other entries that have the same
+                message as the chosen entry.
 
         Returns:
             "break" to avoid calling other callbacks.
+
         """
         try:
             entry_index = self.entry_index_from_click(event)
@@ -1465,6 +1498,7 @@ class CheckerDialog(ToplevelDialog):
 
         Returns:
             "break" to avoid calling other callbacks.
+
         """
         try:
             entry_index = self.entry_index_from_click(event)
@@ -1488,6 +1522,7 @@ class CheckerDialog(ToplevelDialog):
 
         Returns:
             "break" to avoid calling other callbacks.
+
         """
         try:
             entry_index = self.entry_index_from_click(event)
@@ -1507,6 +1542,7 @@ class CheckerDialog(ToplevelDialog):
         Returns:
             Index into self.entries list
             Raises IndexError exception if out of range
+
         """
         linenum = self.linenum_from_click(event)
 
@@ -1527,6 +1563,7 @@ class CheckerDialog(ToplevelDialog):
 
         Returns:
             Line number that was clicked in the list of entries
+
         """
         return IndexRowCol(self.text.index(f"@{event.x},{event.y}")).row
 
@@ -1540,6 +1577,7 @@ class CheckerDialog(ToplevelDialog):
         Returns:
             Index into entries array.
             Raises IndexError exception if out of range.
+
         """
         count = 0
         for index, entry in enumerate(self.entries):
@@ -1559,6 +1597,7 @@ class CheckerDialog(ToplevelDialog):
 
         Returns:
             Line number in the list of entries, or 0 if not in range.
+
         """
         linenum = 0
         for index, entry in enumerate(self.entries):
@@ -1579,6 +1618,7 @@ class CheckerDialog(ToplevelDialog):
             remove: If True, remove the current entry.
             all_matching: If True, repeat for all entries that have the same
                 message as the current entry (e.g. same spelling error).
+
         """
         Busy.busy()
         maintext().undo_block_begin()
@@ -1680,6 +1720,7 @@ class CheckerDialog(ToplevelDialog):
         Args:
             all_matching: If True process all other entries that have the same
                 message as the chosen entry
+
         """
         self.process_remove_entries(
             process=True, remove=False, all_matching=all_matching
@@ -1691,6 +1732,7 @@ class CheckerDialog(ToplevelDialog):
         Args:
             all_matching: If True remove all other entries that have the same
                 message as the chosen entry
+
         """
         self.process_remove_entries(
             process=False, remove=True, all_matching=all_matching
@@ -1703,6 +1745,7 @@ class CheckerDialog(ToplevelDialog):
         Args:
             all_matching: If True process & remove all other entries that have the same
                 message as the chosen entry
+
         """
         self.process_remove_entries(
             process=True, remove=True, all_matching=all_matching
@@ -1713,6 +1756,7 @@ class CheckerDialog(ToplevelDialog):
 
         Returns:
             Index into self.entries array, or None if no message selected.
+
         """
         line_num = self.text.get_select_line_num()
         return None if line_num is None else self.entry_index_from_linenum(line_num)
@@ -1724,6 +1768,7 @@ class CheckerDialog(ToplevelDialog):
         Args:
             entry_index: Index of chosen entry.
             focus: Whether to switch focus to text window.
+
         """
         if not self.text.winfo_exists():
             return
@@ -1778,6 +1823,7 @@ class CheckerDialog(ToplevelDialog):
 
         Returns:
             Name for mark, e.g. "Checker123.45"
+
         """
         return f"{cls.get_dlg_name()}{rowcol.index()}"
 
@@ -1787,10 +1833,12 @@ class CheckerDialog(ToplevelDialog):
         """Return portion of message text for matching.
 
         Args:
+            entry: Entry whose text is required.
             match_on_highlight: Match type.
 
         Returns:
             Portion of message to match with
+
         """
         if match_on_highlight == CheckerMatchType.ALL_MESSAGES:
             return "Match all"

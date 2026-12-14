@@ -1,4 +1,4 @@
-"""Handle Tk root window"""
+"""Handle Tk root window."""
 
 import ctypes
 import ctypes.util
@@ -30,9 +30,10 @@ class RootWindowState(StrEnum):
 
 
 class Root(ThemedTk):
-    """Inherits from Tk root window"""
+    """Inherits from Tk root window."""
 
     def __init__(self, **kwargs: Any) -> None:
+        """Initialize our Tk root window class."""
         global _THE_ROOT
         assert _THE_ROOT is None
         _THE_ROOT = self
@@ -97,7 +98,8 @@ class Root(ThemedTk):
 
         By setting flag now, and queuing calls to _save_config,
         we ensure the flag will be true for the first call to
-        _save_config when process becomes idle."""
+        _save_config when process becomes idle.
+        """
         self.save_config = True
         self.after_idle(self._save_config)
 
@@ -108,7 +110,8 @@ class Root(ThemedTk):
         root dialog creation and resizing. Only the first will actually
         do a save, because the flag will only be true on the first call.
 
-        Will do nothing until enabled via a call to set_zoom_fullscreen."""
+        Will do nothing until enabled via a call to set_zoom_fullscreen.
+        """
         if self.allow_config_saves and self.save_config:
             zoomed = (
                 root().wm_attributes("-zoomed")
@@ -166,7 +169,8 @@ def _objc_runtime() -> ctypes.CDLL:
 
 def _objc_send(restype: Any, obj: Any, selector: str, *args: Any) -> Any:
     """Send Objective-C message. Needs exact prototype (not variadic) on arm64.
-    Only NSUInteger arguments, or equivalents passed as integers, are needed here."""
+    Only NSUInteger arguments, or equivalents passed as integers, are needed here.
+    """
     objc = _objc_runtime()
     msg_send_addr = ctypes.cast(objc.objc_msgSend, ctypes.c_void_p).value
     assert msg_send_addr is not None
@@ -249,6 +253,7 @@ def install_macos_hide_workaround(window: tk.Misc) -> None:
 
     Args:
         window: Any widget, used to access Tk.
+
     """
     if not is_mac() or tk.TkVersion < 9.0:
         return
@@ -295,6 +300,7 @@ def disable_macos_native_fullscreen(window: tk.Misc) -> None:
 
     Args:
         window: Root, Toplevel, or frame that will become a toplevel via wm_manage.
+
     """
     if not is_mac():
         return
@@ -351,6 +357,6 @@ def _set_ns_window_fullscreen_none(window: tk.Misc) -> None:
 
 
 def root() -> Root:
-    """Return the single instance of Root"""
+    """Return the single instance of Root."""
     assert _THE_ROOT is not None
     return _THE_ROOT

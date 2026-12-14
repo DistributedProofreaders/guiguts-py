@@ -38,6 +38,7 @@ class ToplevelDialog(tk.Toplevel):
 
     Attributes:
         top_frame: Frame widget in grid(0,0) position to contain widgets.
+
     """
 
     # Dictionary of ToplevelDialog objects, keyed by class name.
@@ -69,6 +70,8 @@ class ToplevelDialog(tk.Toplevel):
                 geometry will not be saved. For complex geometry handling, e.g. Search dialog,
                 which can change size and has restrictions on resizability, set this to True,
                 then create widgets in dialog, and only then call allow_geometry_save()
+            kwargs: Optional arguments to pass to tk.Toplevel
+
         """
         self.disable_geometry_save = disable_geometry_save
 
@@ -146,6 +149,7 @@ class ToplevelDialog(tk.Toplevel):
         Args:
             title: Dialog title.
             kwargs: Optional kwargs to pass to dialog constructor.
+
         """
         # If dialog already exists, deiconify it
         dlg_name = cls.get_dlg_name()
@@ -166,6 +170,7 @@ class ToplevelDialog(tk.Toplevel):
 
         Returns:
             The one instance of this dialog type, or None if it's not currently shown.
+
         """
         dlg_name = cls.get_dlg_name()
         dialog = ToplevelDialog.toplevel_dialogs.get(dlg_name)
@@ -227,7 +232,9 @@ class ToplevelDialog(tk.Toplevel):
         ToplevelDialog so it can be destroyed when the dialog is destroyed.
 
         Args:
-            tooltip - the ToolTip widget to register"""
+            tooltip: the ToolTip widget to register
+
+        """
         self.tooltip_list.append(tooltip)
 
     def key_bind(self, accel: str, handler: Callable[[], None]) -> None:
@@ -237,6 +244,7 @@ class ToplevelDialog(tk.Toplevel):
         Args:
             accel: Accelerator string, e.g. "Cmd/Ctrl+Z", to trigger call to ``handler``.
             handler: Callback function to be bound to ``accel``.
+
         """
         _, key_event = process_accel(accel)
         lk = re.sub("[A-Z]>?$", lambda m: m.group(0).lower(), key_event)
@@ -317,6 +325,7 @@ class ToplevelDialog(tk.Toplevel):
 
         Returns:
             String containing geometry, or empty string if none stored.
+
         """
         return self.get_dialog_pref(PrefKey.DIALOG_GEOMETRY)
 
@@ -333,7 +342,8 @@ class ToplevelDialog(tk.Toplevel):
 
         By setting flag now, and queuing calls to _save_config,
         we ensure the flag will be true for the first call to
-        _save_config when process becomes idle."""
+        _save_config when process becomes idle.
+        """
         if self.disable_geometry_save:
             return
         self.save_config = True
@@ -344,7 +354,8 @@ class ToplevelDialog(tk.Toplevel):
 
         Several calls to this may be queued by config changes during
         dialog creation and resizing. Only the first will actually
-        do a save, because the flag will only be true on the first call."""
+        do a save, because the flag will only be true on the first call.
+        """
         if self.save_config:
             self.save_dialog_pref(PrefKey.DIALOG_GEOMETRY, self.geometry())
             self.save_config = False
@@ -358,6 +369,7 @@ class ToplevelDialog(tk.Toplevel):
         Args:
             key: Preference to be saved.
             value: New value for preference.
+
         """
         config_dict = preferences.get(key)
         config_dict[self.get_dlg_name()] = value
@@ -374,6 +386,7 @@ class ToplevelDialog(tk.Toplevel):
 
         Returns:
             Preference value.
+
         """
         config_dict = preferences.get(key)
         try:
@@ -397,6 +410,7 @@ class ToplevelDialog(tk.Toplevel):
             method_name: Name of method to be called when command is executed.
             args: Positional args for `method_name` method.
             kwargs: Named args for `method_name` method.
+
         """
 
         def is_class_or_static_method(
@@ -410,6 +424,7 @@ class ToplevelDialog(tk.Toplevel):
 
             Returns:
                 True if method is a class or static method.
+
             """
             for cls_ in cls.__mro__:
                 if method_name in cls_.__dict__:
@@ -443,6 +458,8 @@ class OkApplyCancelDialog(ToplevelDialog):
         Args:
             title: Title for dialog.
             display_apply: Set to False if Apply button not required.
+            kwargs: Optional arguments to pass to ToplevelDialog
+
         """
         super().__init__(title, **kwargs)
         self.display_apply = display_apply
@@ -491,8 +508,9 @@ class OkApplyCancelDialog(ToplevelDialog):
 
         Will usually be overridden.
 
-            Returns:
+        Returns:
                 True if OK to close dialog, False if not
+
         """
         return True
 
@@ -514,6 +532,8 @@ class OkCancelDialog(OkApplyCancelDialog):
 
         Args:
             title: Title for dialog.
+            kwargs: Optional arguments to pass to OKApplyCancelDialog
+
         """
         kwargs["display_apply"] = False
         super().__init__(title, **kwargs)
@@ -527,11 +547,13 @@ class Combobox(ttk.Combobox):
 
     Attributes:
         prefs_key: Key to saved history in prefs.
+
     """
 
     def __init__(
         self, parent: tk.Widget, prefs_key: PrefKey, *args: Any, **kwargs: Any
     ) -> None:
+        """Initialize Combobox with convenience functions."""
         super().__init__(parent, *args, **kwargs)
         self._handle_popdown_font()
         self.prefs_key = prefs_key
@@ -542,7 +564,7 @@ class Combobox(ttk.Combobox):
 
     def _handle_popdown_font(self) -> None:
         """Handle popdown font
-        Note: https://github.com/nomad-software/tcltk/blob/master/dist/library/ttk/combobox.tcl#L270
+        Note: https://github.com/nomad-software/tcltk/blob/master/dist/library/ttk/combobox.tcl#L270.
         """
         #   grab (create a new one or get existing) popdown
         popdown = self.tk.eval(f"ttk::combobox::PopdownWindow {self}")
@@ -555,13 +577,12 @@ class Combobox(ttk.Combobox):
     def configure(  # ty: ignore[incompatible-method-override]
         self, cnf: dict[str, Any], **kw: dict[str, Any]
     ) -> None:
-        """Configure resources of a widget. Overridden!
+        """Configure resources of a widget.
 
         The values for resources are specified as keyword
         arguments. To get an overview about
         the allowed keyword arguments call the method keys.
         """
-
         #   default configure behavior
         self._configure("configure", cnf, kw)  # ty: ignore[missing-attribute]
         #   if font was configured - configure font for popdown as well
@@ -578,6 +599,7 @@ class Combobox(ttk.Combobox):
 
         Args:
             string: String to add to list.
+
         """
         self.validate_history()
         if string:
@@ -614,7 +636,6 @@ class PathnameCombobox(Combobox):
         parent: tk.Widget,
         history_key: PrefKey,
         value_key: PrefKey,
-        *args: Any,
         **kwargs: Any,
     ) -> None:
         """Initialize PathnameCombox widget.
@@ -623,9 +644,11 @@ class PathnameCombobox(Combobox):
             parent: Parent widget.
             history_key: Key of preference to store history.
             value_key: Key of preference to store value.
+            kwargs: Optional arguments to pass to Combobox.
+
         """
         kwargs["textvariable"] = PersistentString(value_key)
-        super().__init__(parent, history_key, *args, **kwargs)
+        super().__init__(parent, history_key, **kwargs)
         self.bind("<ButtonPress>", lambda _e: self.dropdown_width_configure())
         self.bind("<Configure>", lambda _e: self.dropdown_width_configure())
         self.tooltip = ToolTip(self, "")
@@ -636,7 +659,8 @@ class PathnameCombobox(Combobox):
     def dropdown_width_configure(self) -> None:
         """Configure width of combo dropdown to be sufficient to
         display the widest entry, so all entries are visible.
-        And show tail end of file path."""
+        And show tail end of file path.
+        """
         values = self.cget("values")
         longest = max((str(value) for value in values), key=len, default="1")
 
@@ -711,6 +735,7 @@ class Notebook(ttk.Notebook):
 
         Returns:
             "break" to avoid default behavior (bookmark shortcuts)
+
         """
         tab %= self.index(tk.END)
         self.select(tab)
@@ -730,6 +755,8 @@ class TreeviewList(ttk.Treeview):
         Args:
             parent: Parent widget.
             sort_pref: PrefKey to hold which column sorted by (-ve for reverse sort).
+            kwargs: Optional arguments to pass to tk.Treeview
+
         """
         if "show" not in kwargs:
             kwargs["show"] = "headings"
@@ -784,6 +811,7 @@ class TreeviewList(ttk.Treeview):
 
         Args:
             item: The item to be selected/focused.
+
         """
         children = self.get_children()
         if not children:
@@ -800,6 +828,7 @@ class TreeviewList(ttk.Treeview):
 
         Args:
             idx: The index of the item to be selected/focused.
+
         """
         children = self.get_children()
         if abs(idx) >= len(children):
@@ -817,7 +846,9 @@ class TreeviewList(ttk.Treeview):
         empty if mouse not over a valid row.
 
         Returns:
-            Tuple of row and column IDs."""
+            Tuple of row and column IDs.
+
+        """
         if self.identify_region(event.x, event.y) == "cell":
             row_id = self.identify_row(event.y)
         else:
@@ -826,13 +857,14 @@ class TreeviewList(ttk.Treeview):
         return row_id, col_id
 
     def process_click(self, event: tk.Event | None) -> str | None:
-        """Insert character corresponding to row clicked or change sort order
+        """Insert character corresponding to row clicked or change sort order.
 
         Args:
             event: Event containing location of mouse click. If None, use focused row.
 
         Returns:
             ID of row clicked, or empty string if header clicked, None to abandon processing
+
         """
         if event is None:
             row_id = self.focus()
@@ -852,7 +884,8 @@ class TreeviewList(ttk.Treeview):
 
 class FileDialog:
     """Interface to file load/save convenience functions, to support persistence of
-    last directory used."""
+    last directory used.
+    """
 
     @staticmethod
     def goodinitialdir(initialdir: str | None) -> str:
@@ -860,6 +893,7 @@ class FileDialog:
 
         Args:
             initialdir: Candidate for initialdir, or None if unset.
+
         """
         if initialdir is not None and os.path.isdir(initialdir):  # Already good?
             return initialdir
@@ -953,7 +987,8 @@ class FileDialog:
 class ToolTip:
     """Create a tooltip for a widget.
 
-    Actual tooltip Toplevel window isn't created until it's needed."""
+    Actual tooltip Toplevel window isn't created until it's needed.
+    """
 
     def __init__(
         self,
@@ -966,6 +1001,8 @@ class ToolTip:
         Args:
             widget : The widget this tooltip is assigned to
             msg : String to display in tooltip
+            use_pointer_pos: Set True to position tooltip at mouse pointer
+
         """
         self.widget = widget
         self.widget_tl = widget.winfo_toplevel()
@@ -988,7 +1025,7 @@ class ToolTip:
         self.press_bind = self.widget.bind("<ButtonRelease>", self.on_leave, add="+")
 
     def _create_tooltip(self) -> None:
-        """Actually create the toolip if it doesn't exist"""
+        """Actually create the toolip if it doesn't exist."""
         if self.tooltip_window is not None:
             return
         self.tooltip_window = tk.Toplevel()
@@ -1008,7 +1045,7 @@ class ToolTip:
         self.tooltip_window.wm_attributes("-alpha", 1.0)
 
     def on_enter(self, _event: tk.Event) -> None:
-        """When mouse enters widget, prepare to show tooltip"""
+        """When mouse enters widget, prepare to show tooltip."""
         self._create_tooltip()
         assert self.tooltip_window is not None
         self.inside = True
@@ -1098,6 +1135,7 @@ def unbind_from(widget: tk.Widget, sequence: str, func_id: str) -> None:
         widget: Widget to unbind from.
         sequence: Sequence function was bound to.
         func_id: Function ID returned by original `bind` call.
+
     """
     # Make dictionary of all bindings to seq
     bindings = {
@@ -1122,6 +1160,7 @@ def grab_focus(
         toplevel: Toplevel widget to receive focus
         focus_widget: Optional widget within the toplevel tree to take keyboard focus
         icon_deicon: True if iconify/deiconify Windows hack required
+
     """
     toplevel.lift()
     if icon_deicon and is_windows():
@@ -1144,6 +1183,7 @@ def mouse_bind(
         widget: Widget to bind to
         event: Event string to trigger callback
         callback: Function to be called when event occurs
+
     """
     assert not event.startswith("<") and not event.endswith(">")
     # Convert to event format and handle Cmd/Ctrl
@@ -1164,6 +1204,7 @@ def handle_mouse_wheel(widget: tk.Widget, event: tk.Event, vertical: bool) -> No
         widget: Widget to be scrolled.
         event: Event containing scroll delta.
         vertical: True for vertical scroll, False for horizontal.
+
     """
     assert isinstance(widget, (tk.Canvas, tk.Text))
     scroll_func = widget.yview_scroll if vertical else widget.xview_scroll
@@ -1182,7 +1223,8 @@ def bind_mouse_wheel(
 ) -> None:
     """Bind wheel events when the cursor enters the control.
     Necessary to use bind_all to catch events on bind_widget's children,
-    hence the need to bind/unbind on Enter/Leave"""
+    hence the need to bind/unbind on Enter/Leave.
+    """
     if scroll_widget is None:
         scroll_widget = bind_widget
     if is_x11():
@@ -1213,7 +1255,8 @@ def bind_mouse_wheel(
 def unbind_mouse_wheel(bind_widget: tk.Widget) -> None:
     """Unbind wheel events when the cursor enters the control.
     Necessary to use bind_all to catch events on bind_widget's children,
-    hence the need to bind/unbind on Enter/Leave"""
+    hence the need to bind/unbind on Enter/Leave.
+    """
     if is_x11():
         bind_widget.unbind_all("<Button-4>")
         bind_widget.unbind_all("<Button-5>")
@@ -1239,7 +1282,8 @@ class ThemedStyle(ttk.Style):
 
         If themename is None, returns the theme in use, otherwise, set
         the current theme to themename, refreshes all widgets and emits
-        a <<ThemeChanged>> event."""
+        a <<ThemeChanged>> event.
+        """
         if themename is None:
             # OLD CODE
             # # Starting on Tk 8.6, checking this global is no longer needed
@@ -1282,7 +1326,7 @@ class ThemedStyle(ttk.Style):
 
 
 def themed_style(style: ThemedStyle | None = None) -> ThemedStyle:
-    """Store and return the single Style object"""
+    """Store and return the single Style object."""
     global _SINGLE_STYLE
     if style is not None:
         assert _SINGLE_STYLE is None
@@ -1305,6 +1349,7 @@ def register_focus_widget(widget: ttk.Entry | tk.Text) -> None:
 
     Args:
         widget: The widget whose focus is to be tracked.
+
     """
     global _TEXT_FOCUS_WIDGET
     assert isinstance(widget, (ttk.Entry, tk.Text))
@@ -1337,6 +1382,7 @@ def insert_in_focus_widget(string: str) -> None:
 
     Args:
         string: String to be inserted.
+
     """
     if _TEXT_FOCUS_WIDGET is None or not _TEXT_FOCUS_WIDGET.winfo_exists():
         return
@@ -1372,7 +1418,8 @@ def focus_prev_widget(event: tk.Event) -> str:
 
 def bind_shift_tab(widget: tk.Widget, func: Callable) -> None:
     """Bind `Shift-Tab` to func, including on Linux where sequence
-    is `ISO_Left_Tab` if using X11."""
+    is `ISO_Left_Tab` if using X11.
+    """
     widget.bind("<Shift-Tab>", func)
     # Rather than check is_x11, just try it. Then if in future a system
     # is X11 but uses Shift-Tab instead of ISO_Left_Tab, it'll work
@@ -1396,7 +1443,9 @@ class Busy:
         """Register the label widget that will show if process is busy.
 
         Args:
-            widget: The label widget to use to show busyness."""
+            widget: The label widget to use to show busyness.
+
+        """
         assert Busy._busy_widget is None
         Busy._busy_widget = widget
 
@@ -1424,6 +1473,7 @@ class Busy:
 
             Args:
                 widget: Widget to register.
+
             """
             # No need to register tooltips & menus  (nor their children).
             if isinstance(widget, (ToolTip, tk.Menu)):
@@ -1455,6 +1505,7 @@ class Busy:
 
         Args:
             cursor: Which cursor to use; empty string to restore defaults.
+
         """
         for widget in list(Busy._busy_widget_cursors.keys()):
             if widget.winfo_exists():
@@ -1471,6 +1522,7 @@ class ScrollableFrame(ttk.Frame):
     """A scrollable ttk.Frame."""
 
     def __init__(self, parent: tk.Widget, *args: Any, **kwargs: Any) -> None:
+        """Initialize scrollable frame."""
         # Create a containing frame (not visible to the user of this widget)
         self._container = ttk.Frame(parent)
         self._container.grid(row=0, column=0, sticky="NSEW")
@@ -1535,7 +1587,8 @@ class AskStringDialog(tk.Toplevel):
     """Replacement for simpledialog.askstring.
 
     The simpledialog doesn't respect dark mode on Windows, and the integer
-    version of it interprets "010" as octal for "8"."""
+    version of it interprets "010" as octal for "8".
+    """
 
     def __init__(
         self,
@@ -1544,6 +1597,7 @@ class AskStringDialog(tk.Toplevel):
         prompt: str,
         integer: bool = False,
     ) -> None:
+        """Initialize AskString Dialog."""
         super().__init__(parent)
         self.withdraw()
         self.title(title)
@@ -1628,7 +1682,8 @@ def askinteger(parent: tk.Widget | tk.Toplevel, title: str, prompt: str) -> int 
 
 def init_global_font() -> None:
     """Initialize the global font to match the default system font for labels or
-    the values from preferences."""
+    the values from preferences.
+    """
     global GLOBAL_FONT, DEFAULT_FONT
     temp_label = tk.Label()
     DEFAULT_FONT = tk_font.nametofont(temp_label["font"])
@@ -1644,7 +1699,8 @@ def init_global_font() -> None:
 
 def set_global_font() -> None:
     """Set the global font to match the default system font for labels or
-    the values from preferences."""
+    the values from preferences.
+    """
     assert GLOBAL_FONT is not None and DEFAULT_FONT is not None
     if preferences.get(PrefKey.GLOBAL_FONT_SYSTEM):
         GLOBAL_FONT.config(

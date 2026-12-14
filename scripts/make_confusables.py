@@ -36,7 +36,7 @@ EXCLUDED_SCRIPTS = (
 
 
 def useful_character(char: str) -> bool:
-    """Return whether character is a letter (and not in an excluded script)"""
+    """Return whether character is a letter (and not in an excluded script)."""
     if len(char) != 1:
         return False
 

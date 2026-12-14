@@ -1,4 +1,4 @@
-"""Define key components of main window"""
+"""Define key components of main window."""
 
 import contextlib
 import importlib.resources
@@ -77,6 +77,7 @@ class CustomMenuDialog(ToplevelDialog):
 
         Args:
             menu: The Custom menu.
+
         """
         super().__init__("Customize Menu")
         self.menu = menu
@@ -210,15 +211,15 @@ e.g. $(s+7) would give 12 for the 5th png.
             $p: png name of current image
             $s: sequence number of current page from start of file
             $t: selected text (only first part if column selection)
-            $u: unicode codepoint of current char
+            $u: unicode codepoint of current char.
 
             Args:
                 token: The token to make substitutions in.
 
             Returns:
                 Substituted token.
-            """
 
+            """
             # Png file name
             token = token.replace("$p", maintext().get_current_image_name())
             # Text/HTML file name
@@ -266,6 +267,7 @@ e.g. $(s+7) would give 12 for the 5th png.
 
             Args:
                 cmd_string: Command as single string.
+
             """
             cmd = shlex.split(cmd_string)
             if not cmd:
@@ -349,6 +351,7 @@ e.g. $(s+7) would give 12 for the 5th png.
 
         Args:
             direction: +1 for down, -1 for up.
+
         """
         selected_item = self.list.selection()
         if not selected_item:
@@ -367,7 +370,8 @@ e.g. $(s+7) would give 12 for the 5th png.
 
     def save_and_refresh(self) -> None:
         """Save entries in Prefs, reconfigure the Custom menu, and
-        refresh the dialog view of the custom entries."""
+        refresh the dialog view of the custom entries.
+        """
         try:
             sel_index = self.list.index(self.list.selection()[0])
         except IndexError:
@@ -395,6 +399,7 @@ e.g. $(s+7) would give 12 for the 5th png.
 
         Args:
             direction: +1 to move down, -1 to move up.
+
         """
         current_selection = self.list.selection()
         if current_selection:
@@ -449,7 +454,8 @@ e.g. $(s+7) would give 12 for the 5th png.
 
 class AutoImageState(Enum):
     """Enum class to store AutoImage states to facilitate pausing
-    and restarting AutoImage when needed."""
+    and restarting AutoImage when needed.
+    """
 
     NORMAL = auto()
     PAUSED = auto()
@@ -472,6 +478,7 @@ class MainImage(tk.Frame):
         image: Whole loaded image (or None)
         image_scale: Zoom scale at which image should be drawn.
         scale_delta: Ratio to multiply/divide scale when Control-scrolling mouse wheel.
+
     """
 
     def __init__(
@@ -484,9 +491,11 @@ class MainImage(tk.Frame):
         """Initialize the MainImage to contain an empty Canvas with scrollbars.
 
         Args:
+            parent: Parent widget for Frame creation.
             hide_func: Function to hide the image viewer.
             float_func: Function to float the image viewer.
             dock_func: Function to dock the image viewer.
+
         """
         tk.Frame.__init__(self, parent, name=" Image Viewer")
         self.parent = parent
@@ -743,7 +752,7 @@ class MainImage(tk.Frame):
         )
 
     def scroll_y(self, *args: Any, **kwargs: Any) -> None:
-        """Scroll canvas vertically and redraw the image"""
+        """Scroll canvas vertically and redraw the image."""
         self.canvas.yview(*args, **kwargs)
         self.show_image()
 
@@ -766,6 +775,7 @@ class MainImage(tk.Frame):
 
         Args:
             event: Event containing mouse wheel info.
+
         """
         # Respond to Linux (event.num) or Windows/MacOS (event.delta) wheel event
         if event.num == 5 or event.delta < 0:
@@ -778,6 +788,7 @@ class MainImage(tk.Frame):
 
         Args:
             zoom_in: True to zoom in, False to zoom out.
+
         """
         # If user zooms manually, turn off the autofit modes to avoid
         # unexpected weird behaviors and confusion.
@@ -819,6 +830,7 @@ class MainImage(tk.Frame):
 
         Args:
             scale_factor: Factor to zoom by.
+
         """
         self.image_scale *= scale_factor
         preferences.set(PrefKey.IMAGE_SCALE_FACTOR, self.image_scale)
@@ -828,7 +840,9 @@ class MainImage(tk.Frame):
         """Show image on the Canvas.
 
         Args:
-            internal_only: Whether to only reload internal viewer."""
+            internal_only: Whether to only reload internal viewer.
+
+        """
         # If using external viewer, spawn a process to run it
         # If internal viewer is shown, image will be loaded in that too
         if preferences.get(PrefKey.IMAGE_VIEWER_EXTERNAL) and not internal_only:
@@ -916,6 +930,7 @@ class MainImage(tk.Frame):
         Args:
             focus_widget: Widget to return focus to
             remaining_period: Number of milliseconds remaining in regrab period
+
         """
         # If focus widget no longer exists, then focus in main text instead
         if focus_widget is None or not focus_widget.winfo_exists():
@@ -978,6 +993,7 @@ class MainImage(tk.Frame):
 
         Returns:
             True if new file was loaded, False otherwise
+
         """
         if filename == self.filename:
             return False
@@ -1103,7 +1119,7 @@ class MainImage(tk.Frame):
             return
 
         def set_canvas_highlight(thickness: int) -> None:
-            """Set highlightthickness for canvas"""
+            """Set highlightthickness for canvas."""
             self.canvas["highlightthickness"] = thickness
 
         set_canvas_highlight(4)
@@ -1120,6 +1136,7 @@ class MainImage(tk.Frame):
 
         Args:
             reverse: True to load previous image instead.
+
         """
         if not self.filename:
             sound_bell()
@@ -1151,7 +1168,8 @@ class MainImage(tk.Frame):
     def set_short_name(self) -> None:
         """Extract a short name from the full image path to use as a label
         in the image viewer. When no image is loaded, returns a placeholder
-        '<no image>'."""
+        '<no image>'.
+        """
         if self.filename:
             self.short_name = Path(self.filename).stem
             self.short_name_label.set(self.short_name)
@@ -1201,7 +1219,7 @@ class MainImage(tk.Frame):
         preferences.set(PrefKey.AUTO_IMAGE, False)
 
     def get_current_rotation(self) -> int:
-        """Return the current rotation for one image"""
+        """Return the current rotation for one image."""
         if self.image and self.short_name in self.rotation_details:
             return self.rotation_details[self.short_name]
 
@@ -1209,7 +1227,7 @@ class MainImage(tk.Frame):
         return 0
 
     def reset_rotation_details(self) -> None:
-        """Reset rotation state for the mainimage widget"""
+        """Reset rotation state for the mainimage widget."""
         self.rotation_details = {}
 
 
@@ -1229,6 +1247,7 @@ class StatusBar(ttk.Frame):
 
         Args:
             parent: Frame to contain status bar.
+
         """
         super().__init__(parent)
         self.fields: dict[str, ttk.Button] = {}
@@ -1242,14 +1261,17 @@ class StatusBar(ttk.Frame):
         update: Callable[[], str] | None = None,
         **kwargs: Any,
     ) -> None:
-        """Add field to status bar
+        """Add field to status bar.
 
         Args:
             key: Key to use to refer to field.
+            tooltip: Tooltip string for status bar entry.
             update: Optional callback function that returns a string.
               If supplied, field will be regularly updated automatically with
               the string returned by ``update()``. If argument not given,
               application is responsible for updating, using ``set(key)``.
+            **kwargs: Optional arguments to pass to ttk.Button.
+
         """
         self.fields[key] = ttk.Button(self, **kwargs)
         self.callbacks[key] = update
@@ -1263,6 +1285,7 @@ class StatusBar(ttk.Frame):
         Args:
             key: Key to refer to field.
             value: String to use to update field.
+
         """
         self.fields[key].config(text=value)
 
@@ -1279,7 +1302,7 @@ class StatusBar(ttk.Frame):
     def add_binding(
         self, key: str, event: str, callback: Callable[[], Any], refocus: bool = True
     ) -> None:
-        """Add an action to be executed when the given event occurs
+        """Add an action to be executed when the given event occurs.
 
         Args:
             key: Key to refer to field.
@@ -1290,6 +1313,7 @@ class StatusBar(ttk.Frame):
               all with optional Shift key modifier
             callback: Function to be called when event occurs.
             refocus: Set False if it should not refocus on main text after: defaults to True.
+
         """
 
         def callback_and_focus(_: tk.Event) -> Any:
@@ -1317,6 +1341,7 @@ class StatusBar(ttk.Frame):
 
         Args:
             key: Key of button to bind to.
+
         """
 
         def focus_prev(_: tk.Event) -> str:
@@ -1362,6 +1387,7 @@ class ErrorHandler(logging.Handler):
 
         Args:
             record: Record containing error message.
+
         """
         messagebox.showerror(title=record.levelname, message=record.getMessage())
         # Since this will have interrupted processing, restore the cursor to be non-busy
@@ -1384,6 +1410,7 @@ class MessageLog(logging.Handler):
 
         Args:
             record: Record containing message.
+
         """
         self.display_in_label(record.getMessage())
         message = self.format(record) + "\n"
@@ -1404,7 +1431,6 @@ class MessageLog(logging.Handler):
 
     def display_in_label(self, text: str) -> None:
         """Display (last line of) given message in label."""
-
         # Cancel any pending fade steps
         for fid in self.label_fade_ids:
             self.label_widget.after_cancel(fid)
@@ -1459,7 +1485,7 @@ class MessageLog(logging.Handler):
 
 
 class MainWindow:
-    """Handles the construction of the main window with its basic widgets
+    """Handles the construction of the main window with its basic widgets.
 
     These class variables are set in ``__init__`` to store the single instance
     of these main window items. They are exposed externally via convenience
@@ -1472,6 +1498,7 @@ class MainWindow:
     messagelog: MessageLog
 
     def __init__(self) -> None:
+        """Initialize MainWindow."""
         Root()
         # Themes
         themed_style(ThemedStyle())
@@ -1514,6 +1541,7 @@ class MainWindow:
                 name: Name of image to create & file to use (stripping "_small" suffix).
                 tooltip: Tooltip for button.
                 size: Size of image to create.
+
             """
             if size is None:
                 default_size = max(preferences.get(PrefKey.TOOLBAR_ICON_SIZE), 1)
@@ -1548,7 +1576,7 @@ class MainWindow:
             self.dark_photos[name] = photo_dark
 
         def create_separator(col: int) -> None:
-            """Create a toolbar separator"""
+            """Create a toolbar separator."""
             sep = ttk.Frame(toolbar_frame)  # Just some empty space
             sep.grid(row=0, column=col, sticky="NSEW", padx=3)
 
@@ -1701,6 +1729,7 @@ class MainWindow:
             name: Name of button to set command for.
             command: Function to be executed.
             refocus: Set False if it should not refocus on main text after: defaults to True.
+
         """
 
         def callback_and_focus() -> None:
@@ -1716,7 +1745,7 @@ class MainWindow:
         """Set command to be executed by right-click on toolbar button."""
 
         def event_handler(event: tk.Event) -> None:
-            """Handle right-click event"""
+            """Handle right-click event."""
             menu = tk.Menu(self.tool_btns[name], tearoff=False)
             menu_builder(menu)
             menu.tk_popup(event.x_root, event.y_root)
@@ -1793,7 +1822,7 @@ class MainWindow:
         preferences.set(PrefKey.IMAGE_VIEWER_INTERNAL, False)
 
     def float_image(self) -> None:
-        """Float the image into a separate window"""
+        """Float the image into a separate window."""
         mainimage().grid_remove()
         root().wm_manage(mainimage())
         mainimage().lift()
@@ -1809,7 +1838,7 @@ class MainWindow:
         mainimage().enable_geometry_storage()
 
     def dock_image(self) -> None:
-        """Dock the image back into the main window"""
+        """Dock the image back into the main window."""
         root().wm_forget(mainimage())  # ty: ignore[invalid-argument-type]
         self.paned_window.forget(mainimage())
         self.paned_window.forget(self.paned_text_window)
@@ -1831,6 +1860,7 @@ class MainWindow:
         Args:
             filename: Path to image file.
             force_show: True to force dock or float image
+
         """
         image_already_loaded = mainimage().is_image_loaded()
         if force_show or (
@@ -1884,19 +1914,19 @@ bell_set_callback(do_sound_bell)
 
 
 def mainimage() -> MainImage:
-    """Return the single MainImage widget"""
+    """Return the single MainImage widget."""
     assert MainWindow.mainimage is not None
     return MainWindow.mainimage
 
 
 def menubar() -> tk.Menu:
-    """Return the single Menu widget used as the menubar"""
+    """Return the single Menu widget used as the menubar."""
     assert MainWindow.menubar is not None
     return MainWindow.menubar
 
 
 def statusbar() -> StatusBar:
-    """Return the single StatusBar widget"""
+    """Return the single StatusBar widget."""
     assert MainWindow.statusbar is not None
     return MainWindow.statusbar
 
@@ -1905,7 +1935,8 @@ def image_autofit_width_callback(value: bool) -> None:
     """Callback when fit-to-width checkbox is clicked.
 
     Deactivates the other mode (due to mutual exclusivity), then
-    activates the appropriate zoom mode."""
+    activates the appropriate zoom mode.
+    """
     if value:
         preferences.set(PrefKey.IMAGE_AUTOFIT_HEIGHT, False)
         mainimage().image_zoom_to_width()
@@ -1915,7 +1946,8 @@ def image_autofit_height_callback(value: bool) -> None:
     """Callback when fit-to-height checkbox is clicked.
 
     Deactivates the other mode (due to mutual exclusivity), then
-    activates the appropriate zoom mode."""
+    activates the appropriate zoom mode.
+    """
     if value:
         preferences.set(PrefKey.IMAGE_AUTOFIT_WIDTH, False)
         mainimage().image_zoom_to_height()
