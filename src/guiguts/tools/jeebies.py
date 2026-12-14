@@ -1,4 +1,4 @@
-"""Jeebies check functionality"""
+"""Jeebies check functionality."""
 
 import importlib.resources
 import logging
@@ -42,6 +42,7 @@ class DictionaryNotFoundError(Exception):
     """Raised when no hebe-forms dictionary found."""
 
     def __init__(self, file: str) -> None:
+        """Initialize Dictionary Not Found Error exception."""
         self.file = file
 
 
@@ -52,7 +53,6 @@ class JeebiesCheckerDialog(CheckerDialog):
 
     def __init__(self, **kwargs: Any) -> None:
         """Initialize Jeebies dialog."""
-
         super().__init__(
             "Jeebies Results",
             tooltip="\n".join(
@@ -102,7 +102,6 @@ class JeebiesChecker:
 
     def check_for_jeebies_in_file(self) -> None:
         """Check for jeebies in the currently loaded file."""
-
         # Create the checker dialog to show results
         checker_dialog = JeebiesCheckerDialog.show_dialog(
             rerun_command=jeebies_check,
@@ -207,7 +206,6 @@ class JeebiesChecker:
         position in the file.
 
         """
-
         # Get the whole of the file from the main text widget
         input_lines = maintext().get_text().splitlines()
         # Ensure last paragraph converts to a line of text
@@ -291,7 +289,6 @@ class JeebiesChecker:
 
         def do_finditer_and_report(regx: str, para_lc: str) -> int:
             """Helper function for abstraction of repeated code."""
-
             count_of_suspects = 0
             for match_obj in re.finditer(regx, para_lc):
                 if order == "first":
@@ -460,7 +457,6 @@ class JeebiesChecker:
 
         def make_dialog_line(checker_dialog: JeebiesCheckerDialog) -> None:
             """Helper function for abstraction of repeated code."""
-
             # We have the start position in the paragraph string of a suspect hebe.
             # Locate the corresponding file line and its column position on that
             # line.
@@ -581,7 +577,6 @@ class JeebiesChecker:
 
     def find_in_dictionary(self, phrase: str) -> int:
         """Returns frequency in hebe phrase corpus or zero."""
-
         phrase_lc = phrase.lower()
         freq = self.dictionary.get(phrase_lc, 0)
         if freq != 0:
@@ -607,9 +602,10 @@ class JeebiesChecker:
 
         Args:
             line: Text of file line.
-            line_num: Its line number in the file.
+            line_number: Its line number in the file.
             hebe_start: The position on line of string 'he' or 'be'.
             checker_dialog: Where report text is written.
+
         """
         # Don't report "he's" or similar, since "be" wouldn't appear in a word with apostrophe after it
         if re.match(r"he['’]\p{Letter}", line[hebe_start:]):
@@ -671,7 +667,6 @@ class JeebiesChecker:
 
 def jeebies_check() -> None:
     """Check for jeebies in the currently loaded file."""
-
     if not tool_save():
         return
     try:

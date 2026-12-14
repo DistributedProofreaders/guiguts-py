@@ -57,7 +57,7 @@ class PPhtmlFileData:
 
 
 class PPhtmlChecker:
-    """PPhtml checker"""
+    """PPhtml checker."""
 
     fail_flag = "*FAIL*"
     warn_flag = "*WARN*"
@@ -123,7 +123,6 @@ class PPhtmlChecker:
 
     def image_tests(self) -> None:
         """Various checks relating to image files."""
-
         # find filenames of all the images
         self.add_section("Image Checks")
         if not os.path.isdir(self.images_dir):
@@ -264,7 +263,8 @@ class PPhtmlChecker:
 
     def image_dimensions(self) -> None:
         """Cover image width should be >=1600 px and height should be >= 2560 px.
-        Other images must be <= 5000x5000."""
+        Other images must be <= 5000x5000.
+        """
         errors: list[str] = []
         test_passed = True
         for fname, filedata in self.imagefiledata.items():
@@ -412,7 +412,7 @@ class PPhtmlChecker:
         """Check `<audio>` elements."""
 
         class AudioHTMLParser(HTMLParser):
-            """Parse HTML file to get audio elements"""
+            """Parse HTML file to get audio elements."""
 
             def __init__(self) -> None:
                 """Initialize HTML outline parser."""
@@ -527,7 +527,7 @@ class PPhtmlChecker:
         """Check that an epub cover has been provided:
         1. id of "coverpage" on an image
         2. `link rel="icon"` in header
-        3. file named "cover.jpg" or "cover.png" in images folder
+        3. file named "cover.jpg" or "cover.png" in images folder.
         """
         title = "Link to cover image for epub"
         test_passed = False
@@ -568,10 +568,11 @@ class PPhtmlChecker:
 
     def find_targets(self) -> None:
         """Build dictionary of IndexRanges where targets occur, keyed on target name.
-        Should be only one for each id."""
+        Should be only one for each id.
+        """
 
         class IDHTMLParser(HTMLParser):
-            """Parse HTML file to get ID attributes of all elements"""
+            """Parse HTML file to get ID attributes of all elements."""
 
             def __init__(self) -> None:
                 """Initialize HTML ID parser."""
@@ -663,7 +664,7 @@ class PPhtmlChecker:
 
     def do_resolve(self) -> None:
         """Every link must go to one link target that exists (or flag missing link target).
-        Every target should come from one or more links (or flag unused target)
+        Every target should come from one or more links (or flag unused target).
         """
         errors: list[tuple[str, IndexRange | None]] = []
         test_passed = True
@@ -712,7 +713,7 @@ class PPhtmlChecker:
         self.heading_outline()
 
     def h1_title(self) -> None:
-        """Find what's in <title> and compare to what's in <h1>"""
+        """Find what's in <title> and compare to what's in <h1>."""
         h1_cnt = title_cnt = 0
         h1_str = title_str = ""
         for match in re.finditer(
@@ -858,7 +859,7 @@ class PPhtmlChecker:
         """All img tags get evaluated for alt behavior."""
 
         class AltTagHTMLParser(HTMLParser):
-            """Parse HTML file to check alt tags of img elements"""
+            """Parse HTML file to check alt tags of img elements."""
 
             def __init__(self) -> None:
                 """Initialize HTML alt tag parser."""
@@ -935,7 +936,7 @@ class PPhtmlChecker:
         """Output Document Heading Outline."""
 
         class OutlineHTMLParser(HTMLParser):
-            """Parse HTML file to get document outline of h1-h6 elements"""
+            """Parse HTML file to get document outline of h1-h6 elements."""
 
             h1_6_tags = ("h1", "h2", "h3", "h4", "h5", "h6")
 
@@ -1170,7 +1171,6 @@ class PPhtmlChecker:
 
     def resolve_css(self) -> None:
         """Resolve CSS classes used and defined."""
-
         join_string = ", ".join(sorted(self.defined_classes))
         wrapped_lines = wrap(
             join_string, width=60, initial_indent="  ", subsequent_indent="  "
@@ -1235,7 +1235,7 @@ class PPhtmlChecker:
         self.misc_styles()
 
     def misc_counts(self) -> None:
-        """Miscellaneous counting checks"""
+        """Miscellaneous counting checks."""
         # "--" emdashes, ignoring CSS style section and HTML comments (typically from ppgen)
         count = 0
         in_html = False
@@ -1409,6 +1409,7 @@ class PPhtmlChecker:
             title: Title for this check.
             errors: List of errors to be output.
             fail_string: Defaults to "*FAIL*" but can be overridden to "*WARN*"
+
         """
         if not fail_string:
             fail_string = PPhtmlChecker.fail_flag
@@ -1440,6 +1441,7 @@ class PPhtmlChecker:
 
         Returns:
             IndexRange from start to end of match in file text.
+
         """
         return IndexRange(
             IndexRowCol(line_num + 1, match.start()),

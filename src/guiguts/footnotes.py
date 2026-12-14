@@ -1,4 +1,4 @@
-"""Footnote checking, fixing and tidying functionality"""
+"""Footnote checking, fixing and tidying functionality."""
 
 import logging
 import tkinter as tk
@@ -59,12 +59,13 @@ class AnchorRecord:
         """Initialize AnchorRecord.
 
         Args:
-            text - Text of the anchor.
-            start - Start rowcol of anchor in file.
-            end - End rowcol of anchor in file.
-            hilite_start - Start column of highlighting in text.
-            hilite_end - End column of highlighting in text.
-            fn_index - Index into footnotes array of linked footnote.
+            text: Text of the anchor.
+            start: Start rowcol of anchor in file.
+            end: End rowcol of anchor in file.
+            hilite_start: Start column of highlighting in text.
+            hilite_end: End column of highlighting in text.
+            fn_index: Index into footnotes array of linked footnote.
+
         """
         self.text = text
         self.start = start
@@ -89,12 +90,13 @@ class FootnoteRecord:
         """Initialize FootnoteRecord.
 
         Args:
-            text - Text of the footnote.
-            start - Start rowcol of footnote in file.
-            end - End rowcol of footnote in file.
-            hilite_start - Start column of highlighting in text.
-            hilite_end - End column of highlighting in text.
-            an_index - Index into anchors array of linked anchor.
+            text: Text of the footnote.
+            start: Start rowcol of footnote in file.
+            end: End rowcol of footnote in file.
+            hilite_start: Start column of highlighting in text.
+            hilite_end: End column of highlighting in text.
+            an_index: Index into anchors array of linked anchor.
+
         """
         self.text = text
         self.start = start
@@ -294,6 +296,7 @@ class FootnoteChecker:
 
         Returns:
             The corresponding alphabetic formhe label/index.
+
         """
         label -= 1
         _single = label % 26
@@ -312,6 +315,7 @@ class FootnoteChecker:
 
         Returns:
             The index into dialog entries of the footnote, negative if not found.
+
         """
         fn_start = fn_record.start
         for entry_index, entry_record in enumerate(self.checker_dialog.entries):
@@ -329,6 +333,7 @@ class FootnoteChecker:
 
         Returns:
             The index into dialog entries of the anchor, negative if not found.
+
         """
         an_start = an_record.start
         for entry_index, entry_record in enumerate(self.checker_dialog.entries):
@@ -343,6 +348,7 @@ class FootnoteChecker:
 
         Returns:
             Index into self.fn_records array, negative if none selected.
+
         """
         cur_idx = self.checker_dialog.current_entry_index()
         if cur_idx is None:
@@ -362,7 +368,8 @@ class FootnoteChecker:
 
     def enable_disable_buttons(self) -> None:
         """Helper function to enable/disable buttons. Some buttons are
-        disabled if their operation could corrupt the file."""
+        disabled if their operation could corrupt the file.
+        """
         if not self.checker_dialog.winfo_exists():
             return
 
@@ -659,6 +666,7 @@ def next_footnote(direction: str) -> None:
 
     Args:
         direction: "back" to previous FN or "forward" to next FN.
+
     """
     assert _THE_FOOTNOTE_CHECKER is not None
     cur_fn_index = _THE_FOOTNOTE_CHECKER.get_selected_fn_index()
@@ -1296,7 +1304,6 @@ class FootnoteCheckerDialog(CheckerDialog):
 
     def __init__(self, **kwargs: Any) -> None:
         """Initialize Footnote Fixup dialog."""
-
         super().__init__(
             "Footnote Check Results",
             tooltip="\n".join(
@@ -1552,10 +1559,12 @@ class FootnoteCheckerDialog(CheckerDialog):
         from CheckerDialog class to just return "f" or "a".
 
         Args:
+            entry: Message entry whose text is required.
             match_on_highlight: Match type - unused
 
         Returns:
             "f" or "a"
+
         """
         if entry.hilite_start is not None and entry.hilite_end is not None:
             return (
@@ -1600,10 +1609,11 @@ def check_fn_string(fn_record: FootnoteRecord) -> str:
     NB Only looks at the start of (the first line of) the footnote.
 
     Args:
-        footnote_record: record of a footnote in the file.
+        fn_record: record of a footnote in the file.
 
     Returns:
         str: 'OK' if FN conformant else an error description.
+
     """
     # GG1 fixes the next two typos but GG2 just flags them as for any other error.
     if fn_record.text[0:2] == "[ ":

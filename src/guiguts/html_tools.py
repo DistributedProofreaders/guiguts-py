@@ -73,7 +73,7 @@ SEP_CHAR = "―"
 
 
 class ImageDialogType(StrEnum):
-    """Enum class to store image dialog types - use dialog title as value"""
+    """Enum class to store image dialog types - use dialog title as value."""
 
     AUTO_ILLUS = "Auto-Illustrations"
     ADD_ILLUS = "HTML Images"
@@ -90,6 +90,7 @@ class HTMLImageBaseDialog(ToplevelDialog):
 
         Args:
             dlg_type: Which type of dialog this is
+
         """
         super().__init__(str(dlg_type))
 
@@ -489,6 +490,7 @@ class HTMLImageBaseDialog(ToplevelDialog):
 
         Args:
             reverse: True to load previous file instead.
+
         """
         # If no current file, can't get "next", so make user choose one
         current_fn = self.filename_textvariable.get()
@@ -518,7 +520,8 @@ class HTMLImageBaseDialog(ToplevelDialog):
 
     def find_illo_markup(self) -> None:
         """Find next unconverted illo markup in file and
-        advance to the next file."""
+        advance to the next file.
+        """
         self.illo_range = None
         idxrng = (
             maintext().start_to_end()
@@ -590,6 +593,7 @@ class HTMLImageBaseDialog(ToplevelDialog):
 
         Args:
             load: True if next file should be loaded. False to reload current img.
+
         """
         if load:
             idxrng = IndexRange(
@@ -770,7 +774,6 @@ class HTMLImageBaseDialog(ToplevelDialog):
 
     def update_markup(self) -> None:
         """Update HTML with new alt text & "decorative" flag."""
-
         maintext().undo_block_begin()
 
         # Update (or insert) alt text - escape any double quotes
@@ -996,6 +999,7 @@ class HTMLImageBaseDialog(ToplevelDialog):
 
         Return:
             String containing expected height of image (or "--")
+
         """
         try:
             width_fl = float(width)
@@ -1045,13 +1049,13 @@ class HTMLImageEditDialog(HTMLImageBaseDialog):
 
 class HTMLValidatorDialog(CheckerDialog):
     """Minimal class to identify dialog type so that it can exist
-    simultaneously with other checker dialogs."""
+    simultaneously with other checker dialogs.
+    """
 
     manual_page = "HTML_Menu#HTML_Validator"
 
     def __init__(self, **kwargs: Any) -> None:
         """Initialize HTML Validator dialog."""
-
         super().__init__(
             "HTML Validator Results",
             tooltip="\n".join(
@@ -1086,6 +1090,7 @@ class HTMLValidator:
             Args:
                 message: Initial part of message to user.
                 exc: Exception that was thrown, or a string describing the problem
+
             """
             logger.error(f"{message}\nValidate manually online.\nError details:\n{exc}")
             self.dialog.display_entries()
@@ -1178,7 +1183,8 @@ class HTMLValidator:
 class CSSValidatorDialog(CheckerDialog):
     """Dialog to show CSS validation results.
 
-    Uses SOAP/XML interface to CSS validator."""
+    Uses SOAP/XML interface to CSS validator.
+    """
 
     manual_page = "HTML_Menu#CSS_Validator"
 
@@ -1230,6 +1236,7 @@ class CSSValidator:
             Args:
                 message: Initial part of message to user.
                 exc: Exception that was thrown, or a string describing the problem
+
             """
             logger.error(f"{message}\nValidate manually online.\nError details:\n{exc}")
             self.dialog.display_entries()
@@ -1265,7 +1272,7 @@ class CSSValidator:
             return
 
         class XMLHandler(xml.sax.ContentHandler):
-            """Class to handle SOAP 1.2 / XML response from validator"""
+            """Class to handle SOAP 1.2 / XML response from validator."""
 
             def __init__(self, dialog: CSSValidatorDialog) -> None:
                 super().__init__()
@@ -1276,11 +1283,13 @@ class CSSValidator:
                 self.message = ""
                 self.ok_fail = "FAILED"
 
-            def startElement(self, name: str, attrs: Any) -> None: # noqa: N802
+            def startElement(self, name: str, attrs: Any) -> None:  # noqa: N802
                 """Handle an XML start tag.
 
                 Args:
                     name: Name of tag.
+                    attrs: Unused.
+
                 """
                 match name:
                     case "m:error":
@@ -1303,11 +1312,12 @@ class CSSValidator:
                         if content.strip() == "true":
                             self.ok_fail = "PASSED"
 
-            def endElement(self, name: str) -> None: # noqa: N802
-                """Handle an XML end tag - add error to dialog
+            def endElement(self, name: str) -> None:  # noqa: N802
+                """Handle an XML end tag - add error to dialog.
 
                 Args:
                     name: Name of tag.
+
                 """
                 match name:
                     case "m:validity":
@@ -1343,7 +1353,6 @@ class HTMLLinkCheckerDialog(CheckerDialog):
 
     def __init__(self, **kwargs: Any) -> None:
         """Initialize HTML Link Checker dialog."""
-
         super().__init__(
             "HTML Link Checker Results",
             tooltip="\n".join(
@@ -1362,7 +1371,6 @@ class HTMLLinkChecker:
 
     def __init__(self) -> None:
         """Initialize HTML Link checker."""
-
         self.dialog = HTMLLinkCheckerDialog.show_dialog(rerun_command=self.run)
 
     def run(self) -> None:
@@ -1376,12 +1384,13 @@ class HTMLLinkChecker:
             def __init__(
                 self, attr: str, value: str, position: tuple[int, int]
             ) -> None:
-                """Initialize attribute pos class
+                """Initialize attribute pos class.
 
                 Args:
                     attr: Attribute name, e.g. "href".
                     value: Reference to file or location, e.g. "images/i1.jpg" or "#page1".
                     position: Line & column number of start of attribute in file.
+
                 """
                 self.attr = attr
                 self.value = value
@@ -1393,12 +1402,13 @@ class HTMLLinkChecker:
             def __init__(
                 self, value: str, position: tuple[int, int], count: int
             ) -> None:
-                """Initialize url pos class
+                """Initialize url pos class.
 
                 Args:
                     value: File name, e.g. "images/i1.jpg".
                     position: Line & column number of start of `style` attribute in file.
                     count: Which url("...") within `style` attribute
+
                 """
                 self.value = value
                 self.rowcol = IndexRowCol(position[0], position[1])
@@ -1414,6 +1424,7 @@ class HTMLLinkChecker:
 
                 Args:
                     position: Line & column number of start of `id` in file.
+
                 """
                 self.rowcol = IndexRowCol(position[0], position[1])
                 self.used = False
@@ -1428,7 +1439,7 @@ class HTMLLinkChecker:
             def handle_starttag(
                 self, tag: str, attrs: list[tuple[str, str | None]]
             ) -> None:
-                """Handle an HTML start tag"""
+                """Handle an HTML start tag."""
                 for attr in attrs:
                     match attr:
                         case ("href" | "src", value) if value is not None:
@@ -1446,6 +1457,7 @@ class HTMLLinkChecker:
 
             Args:
                 link: Info about tag and attribute.
+
             """
             rgx = rf"""{link.attr} *= *["'][^'"]*["']"""
             length = tk.IntVar()
@@ -1462,6 +1474,7 @@ class HTMLLinkChecker:
 
             Args:
                 url: Info about tag and attribute.
+
             """
             rgx = r"""url\(['"][^'"]*['"]\)"""
             length = tk.IntVar()
@@ -1623,7 +1636,6 @@ class HTMLAltTextCheckerDialog(CheckerDialog):
 
     def __init__(self, **kwargs: Any) -> None:
         """Initialize HTML Alt Text Checker dialog."""
-
         super().__init__(
             "HTML Alt Text Extraction Results",
             tooltip="\n".join(
@@ -1643,7 +1655,6 @@ class HTMLAltTextChecker:
 
     def __init__(self) -> None:
         """Initialize HTML Alt Text checker."""
-
         self.dialog = HTMLAltTextCheckerDialog.show_dialog(rerun_command=self.run)
 
     def run(self) -> None:
@@ -1655,11 +1666,12 @@ class HTMLAltTextChecker:
             """Class to store alt text & position in file."""
 
             def __init__(self, value: str, position: tuple[int, int]) -> None:
-                """Initialize alt pos class
+                """Initialize alt pos class.
 
                 Args:
                     value: Value of alt attribute.
                     position: Line & column number of start of attribute in file.
+
                 """
                 self.value = value
                 self.rowcol = IndexRowCol(position[0], 0)
@@ -1672,7 +1684,7 @@ class HTMLAltTextChecker:
             def handle_starttag(
                 self, tag: str, attrs: list[tuple[str, str | None]]
             ) -> None:
-                """Handle an HTML start tag"""
+                """Handle an HTML start tag."""
                 if tag != "img":
                     return
                 alts.extend(
@@ -1708,6 +1720,8 @@ class EbookmakerCheckerDialog(CheckerDialog):
 
         Args:
             api: Set to True if API is to be used.
+            kwargs: Optional arguments to be passed to CheckerDialog.
+
         """
         if "simple_text_widget" not in kwargs:
             kwargs["simple_text_widget"] = True
@@ -1840,7 +1854,6 @@ class EbookmakerChecker:
 
     def __init__(self) -> None:
         """Initialize ebookmaker checker."""
-
         self.dialog = EbookmakerCheckerDialog.show_dialog(
             rerun_command=self.run,
             sort_key_alpha=ebookmaker_sort_key_type,
@@ -1850,7 +1863,7 @@ class EbookmakerChecker:
         Busy.unbusy()
 
     def run(self) -> None:
-        """Run ebookmaker"""
+        """Run ebookmaker."""
         self.dialog.reset()
         self.dialog.update_count_label(working=True)
         cwd = preferences.get(PrefKey.EBOOKMAKER_PATH)
@@ -1974,7 +1987,6 @@ class EbookmakerCheckerAPI:
 
     def __init__(self) -> None:
         """Initialize ebookmaker checker."""
-
         self.headers = {"user-agent": f"guiguts/{version('guiguts')}"}
         self.dialog = EbookmakerCheckerAPIDialog.show_dialog(
             rerun_command=self.run,
@@ -2020,6 +2032,7 @@ class EbookmakerCheckerAPI:
             Args:
                 message: Initial part of message to user.
                 exc: Exception that was thrown, or a string describing the problem
+
             """
             self._ui(
                 lambda: logger.error(
@@ -2236,7 +2249,8 @@ def process_ebookmaker_messages(
     """Process output from ebookmaker and display in dialog.
 
     Args:
-        ebm_output:
+        ebm_output: Output from ebookmaker run.
+        dialog: The CheckerDialog where results are to be displayed.
 
     """
     # Clear previous messages, but don't want complete reset
@@ -2286,7 +2300,8 @@ def ebookmaker_sort_key_type(
     entry: CheckerEntry,
 ) -> tuple[int, int]:
     """Sort key function to sort ebookmaker entries by error prefix, then
-    retaining the order within that error type."""
+    retaining the order within that error type.
+    """
     return (EbookmakerChecker.severities.get(entry.error_prefix, 10), entry.initial_pos)
 
 
@@ -2603,6 +2618,7 @@ class HTMLAutoTableDialog(ToplevelDialog):
 
         Args:
             row_cells: List of strings with contents of a row of cells.
+
         """
         html = ["<tr>"]
         for col_num, cell in enumerate(row_cells):
@@ -2616,6 +2632,7 @@ class HTMLAutoTableDialog(ToplevelDialog):
 
         Args:
             row_cells: List of strings with contents of a row of cells.
+
         """
         html = ['<li class="autoflex-entry">']
         for col_num, cell in enumerate(row_cells):
@@ -2634,6 +2651,7 @@ class HTMLAutoTableDialog(ToplevelDialog):
 
         Returns:
             "tdl", "tdc", or "tdr" for left/center/right alignment.
+
         """
         # Get default l/c/r setting
         align = preferences.get(PrefKey.AUTOTABLE_DEFAULT_ALIGNMENT)[0]
@@ -2783,6 +2801,7 @@ class HTMLMarkupDialog(ToplevelDialog):
                 `myclass` or `lang="fr"`.
             markup: Type of markup to add, e.g. `div`.
             cbx: Combobox to add history to (or None)
+
         """
         attr: str = preferences.get(attr_key)
         if cbx is not None:
@@ -2801,6 +2820,7 @@ class HTMLMarkupDialog(ToplevelDialog):
         Args:
             pre_markup: markup to add before selection
             post_markup: markup to add after selection
+
         """
         maintext().undo_block_begin()
 
@@ -2947,6 +2967,7 @@ class HTMLLinksDialog(ToplevelDialog):
 
         Args:
             event: Event containing location of mouse click. If None, use focused row.
+
         """
         if event is None:
             row_id = self.internal_list.focus()
@@ -2971,7 +2992,7 @@ class HTMLLinksDialog(ToplevelDialog):
         maintext().set_insert_index(sel_ranges[0].start, focus=False)
 
     def ilist_populate(self) -> None:
-        """Populate list with internal id values"""
+        """Populate list with internal id values."""
         for child in self.internal_list.get_children():
             self.internal_list.delete(child)
 
@@ -3120,7 +3141,6 @@ def latex_svg_convert() -> None:
 
 def latex_undo_autogen() -> None:
     """Undo some of the changes that HTML autogen makes."""
-
     changes = {
         "&amp;": "&",
         "&lt;": "<",
@@ -3161,7 +3181,7 @@ def latex_undo_autogen() -> None:
 
 
 def latex_convert_pageseps() -> None:
-    """Convert LaTeX page seps `\\PageSep{nnn}` to GG page seps."""
+    r"""Convert LaTeX page seps `\\PageSep{nnn}` to GG page seps."""
     Busy.busy()
     maintext().undo_block_begin()
 

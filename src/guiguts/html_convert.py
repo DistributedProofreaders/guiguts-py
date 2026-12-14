@@ -81,7 +81,7 @@ class HTMLGeneratorDialog(ToplevelDialog):
         self.title_entry.focus_set()
 
         def clean_entry(event: tk.Event) -> None:
-            """Schedule cleanup after paste has occurred"""
+            """Schedule cleanup after paste has occurred."""
             assert isinstance(event.widget, ttk.Entry)
             widget = event.widget
             widget.after_idle(lambda: sanitize_entry(widget))
@@ -226,7 +226,8 @@ def remove_trailing_spaces() -> None:
 
 def html_convert_entities() -> None:
     """Replace occurrences of ampersand, less & greater than, non-breaking space
-    with HTML entities (except for things like `<i>`)."""
+    with HTML entities (except for things like `<i>`).
+    """
     maintext().replace_all("&", "&amp;")
     maintext().replace_all("\xa0", "&nbsp;")
     maintext().replace_all("--", "—")
@@ -297,7 +298,8 @@ def html_convert_title() -> None:
 
 def html_convert_inline() -> None:
     """Replace occurrences of <i>...</i> and other inline markup
-    with em/span depending on settings."""
+    with em/span depending on settings.
+    """
     for key, (letter, classname) in inline_conversion_dict.items():
         match preferences.get(key):
             case HTMLMarkupTypes.EM:
@@ -373,7 +375,8 @@ def html_convert_body() -> None:
 
     def check_valid_open_markup() -> None:
         """Raise exception if already inside block markup, or if no blank line
-        immediately preceding."""
+        immediately preceding.
+        """
         if (
             pre_flag
             or front_flag
@@ -405,6 +408,7 @@ def html_convert_body() -> None:
 
         Args:
             start_idx: Index of start of line of block open markup
+
         """
         if maintext().get(f"{start_idx}-4l", start_idx) != "\n\n\n\n":
             return False
@@ -420,6 +424,7 @@ def html_convert_body() -> None:
         Args:
             chapter_div_open: True if there's currently a chapter div open.
             next_step: Line number of next line to be processed.
+
         """
         if not chapter_div_open:
             return 0
@@ -428,7 +433,8 @@ def html_convert_body() -> None:
 
     def get_class(line: str) -> str:
         """Extract optional `{classname}` from line`.
-        If no classname, return empty string."""
+        If no classname, return empty string.
+        """
         match = re.search(r"\{([^}]*)\}", line)
         return match[1] if match else ""
 
@@ -1041,6 +1047,7 @@ def do_per_line_markup(
         line_start: Index of start of line.
         line_end: Index of end of line.
         ibs_flags: Global dictionary of flags keeping track of which markups are active.
+
     """
     if not selection:
         return
@@ -1066,6 +1073,7 @@ def end_of_css() -> str:
 
     Returns:
         Index of beginning of line containing </style>
+
     """
     style_end = maintext().search("</style>", "1.0", regexp=False)
     if not style_end:
@@ -1122,6 +1130,7 @@ def html_convert_sub_super(selection: str, line_start: str, line_end: str) -> st
 
     Returns:
         The modified text of the line.
+
     """
     selection, nsubs = re.subn(r"_\{(.+?)\}", r"<sub>\1</sub>", selection)
     selection, nsups1 = re.subn(r"\^{(.+?)\}", r"<sup>\1</sup>", selection)
@@ -1141,6 +1150,7 @@ def html_convert_tb(selection: str, line_start: str, line_end: str) -> int:
 
     Returns:
         True if line was a thoughtbreak.
+
     """
     selection, nsubs = re.subn(r"^(       \*){5}$", '<hr class="tb">', selection)
     if nsubs:
@@ -1209,6 +1219,7 @@ def replace_header_keywords(header: str) -> str:
 
     Returns:
         Header with keywords replaced.
+
     """
     assert HTMLGeneratorDialog.book_title is not None
     header = header.replace("TITLE", HTMLGeneratorDialog.book_title.get())
@@ -1221,10 +1232,11 @@ def make_anchor_id(string: str) -> str:
     accented characters, punctuation, etc.
 
     Args:
-        string - String to be converted to HTML id.
+        string: String to be converted to HTML id.
 
     Returns:
         Valid HTML id.
+
     """
     # Remove any accents
     string = DiacriticRemover.remove_diacritics(string)
@@ -1254,6 +1266,7 @@ def get_title() -> str:
 
     Returns:
         Best guess at book title.
+
     """
     complete_title = ""
     in_title = False
@@ -1357,6 +1370,7 @@ def html_convert_page_anchors() -> None:
         Returns:
             Safe index, which is after pnum_index by as far is necessary
             to avoid mid-word page spans.
+
         """
         pnum_rowcol = IndexRowCol(pnum_index)
         if pnum_rowcol.col > 0:  # Not at beginning of line
@@ -1390,7 +1404,8 @@ def html_convert_page_anchors() -> None:
 
     def outside_paragraph(index: str) -> bool:
         """Return True if given index is not within `<p>` markup, and
-        also not within poetry (best guess)."""
+        also not within poetry (best guess).
+        """
         prev_pl_markup = maintext().find_match(
             r"(<(p|li)[> ]|</(p|li)>)",
             IndexRange(index, "1.0"),
@@ -1619,7 +1634,8 @@ def html_convert_footnote_landing_zones() -> None:
 
 def html_add_chapter_divs() -> None:
     """Add chapter divs where there are h2 headings, attempting to
-    enclose pagenum spans where appropriate."""
+    enclose pagenum spans where appropriate.
+    """
     h2_end = "1.0"
     while h2_start := maintext().search("  <h2", h2_end, tk.END):
         h2_end = f"{maintext().search('</h2>', h2_start, tk.END)} lineend"
@@ -1646,7 +1662,8 @@ def html_add_chapter_divs() -> None:
 
 def html_wrap_long_lines() -> None:
     """Wrap lines that are longer than 200 characters, typically where an index line
-    has many linked page numbers."""
+    has many linked page numbers.
+    """
     wrap_limit = 200
     index = "1.0"
     # Find lines longer than 200 characters

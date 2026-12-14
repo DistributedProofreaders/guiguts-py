@@ -64,7 +64,8 @@ class ASCIITable:
 
     def square_off(self) -> None:
         """Ensure all rows have correct number of cells; no leading empty fragments;
-        no unnecessary trailing fragments; each cell has correct number of fragments."""
+        no unnecessary trailing fragments; each cell has correct number of fragments.
+        """
         max_col_widths = self.get_max_column_widths()
         max_cols = max(len(row.cells) for row in self.rows)
         for row in self.rows:
@@ -130,6 +131,7 @@ class ASCIITable:
             col_num: Zero-based column number of cell to add text to.
             frag_num: Zero-based fragment number to add
             text: Text to be added to cell.
+
         """
         while len(self.rows) <= row_num:
             self.rows.append(ASCIITableRow())
@@ -148,6 +150,7 @@ class ASCIITable:
 
         Returns:
             List of max cell widths.
+
         """
         cols: list[int] = []
         for row in self.rows:
@@ -548,6 +551,7 @@ class ASCIITableDialog(ToplevelDialog):
 
         Args:
             direction: -1 to move left one column, 1 to move right one column
+
         """
         tbl = self.get_table_grid()
         if (
@@ -627,7 +631,8 @@ class ASCIITableDialog(ToplevelDialog):
 
     def align_top(self) -> None:
         """Top align the current column, by removing leading empty fragments.
-        and appending the same number of trailing ones."""
+        and appending the same number of trailing ones.
+        """
         tbl = self.get_table_grid()
         if (
             len(tbl.rows) == 0
@@ -747,6 +752,7 @@ class ASCIITableDialog(ToplevelDialog):
 
         Args:
             row: Row to use to calculate column width on. Negative to clear width.
+
         """
         width_text = ""
         try:
@@ -763,7 +769,8 @@ class ASCIITableDialog(ToplevelDialog):
 
     def table_select(self) -> None:
         """Mark and tag the selected text as a table to be worked on.
-        If column selection, table is whole of each line in the column selection."""
+        If column selection, table is whole of each line in the column selection.
+        """
         ranges = maintext().selected_ranges()
         if len(ranges) == 0:
             return
@@ -806,7 +813,8 @@ class ASCIITableDialog(ToplevelDialog):
 
     def table_deselect(self) -> None:
         """Remove tags and marks added by do_table_select().
-        Optionally add horizontal borders."""
+        Optionally add horizontal borders.
+        """
         maintext().undo_block_begin()
 
         # Add horizontal borders at all "blank" lines if wanted
@@ -1043,6 +1051,7 @@ class ASCIITableDialog(ToplevelDialog):
 
         Args:
             mode: 'd' - delete column divider; 'r' - replace column divider with space
+
         """
         # NB 'ranges' is a tuple that contains zero or more pairs of indexes as strings.
         #    e.g. ("1.2", "1.3", "2.2", "2.3", "3.2", "3.3", ...)
@@ -1079,7 +1088,8 @@ class ASCIITableDialog(ToplevelDialog):
         """Select the next/previous column divider.
 
         Args:
-            dir: +1 to select next, -1 to select previous.
+            idir: +1 to select next, -1 to select previous.
+
         """
         if not self.table_is_marked():
             return
@@ -1113,7 +1123,8 @@ class ASCIITableDialog(ToplevelDialog):
 
     def auto_columns(self) -> None:
         """Automatically split text into table columns at multi-space points
-        using vertical column dividers at those points."""
+        using vertical column dividers at those points.
+        """
         ranges = maintext().tag_ranges(HighlightTag.TABLE_BODY)
         if len(ranges) == 0:
             return
@@ -1138,6 +1149,7 @@ class ASCIITableDialog(ToplevelDialog):
         Returns:
             Table with each cell in one element of 2D array, i.e.
             all sublists have the same number of elements(=table columns).
+
         """
         table = ASCIITable()
         ranges = maintext().tag_ranges(HighlightTag.TABLE_BODY)
@@ -1168,6 +1180,7 @@ class ASCIITableDialog(ToplevelDialog):
 
         Args:
             table: ASCIITable structure to be inserted back into file.
+
         """
         text_rows: list[str] = []
         col_widths = table.get_max_column_widths()
@@ -1215,6 +1228,7 @@ class ASCIITableDialog(ToplevelDialog):
         Returns:
             Number of "|" characters on line before given col.
             Returns -1 if line has no "|" characters.
+
         """
         line = maintext().get(f"{rowcol.row}.0", f"{rowcol.row}.end")
         if "|" not in line:

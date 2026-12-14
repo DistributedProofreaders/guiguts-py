@@ -101,6 +101,7 @@ class WFWordLists:
     Attributes:
         all_words: All the words in the file.
         emdash_words: All pairs of words separated by an emdash/double hyphen.
+
     """
 
     def __init__(self) -> None:
@@ -115,7 +116,8 @@ class WFWordLists:
     def ensure_file_analyzed(self) -> None:
         """Analyze file to create word lists, unless already done.
 
-        Call reset method first to force reanalysis."""
+        Call reset method first to force reanalysis.
+        """
         if self.all_words:
             return
         for line, _ in maintext().get_lines():
@@ -152,7 +154,9 @@ class WFWordLists:
         """Return the list of all words in the file.
 
         Returns:
-            Dictionary of words with their frequencies."""
+            Dictionary of words with their frequencies.
+
+        """
         self.ensure_file_analyzed()
         return self.all_words
 
@@ -160,7 +164,9 @@ class WFWordLists:
         """Return the list of emdash words (word1--word2) in the file.
 
         Returns:
-            Dictionary of emdash words with their frequencies."""
+            Dictionary of emdash words with their frequencies.
+
+        """
         self.ensure_file_analyzed()
         return self.emdash_words
 
@@ -172,6 +178,7 @@ class WordFrequencyCustom:
         text: Single line of text to display in dialog.
         count: Number of occurrences.
         suspect: True if entry is a "suspect".
+
     """
 
     SUSPECT = "****"
@@ -182,6 +189,8 @@ class WordFrequencyCustom:
         Args:
             word: Word for this entry.
             frequency: Number of occurrences of word.
+            suspect: True if entry is a suspect.
+
         """
         self.word = word
         self.frequency = frequency
@@ -193,6 +202,7 @@ class WordFrequencyDialog(CheckerDialog):
 
     Attributes:
         text: Text widget to contain results.
+
     """
 
     manual_page = "Tools_Menu#Word_Frequency"
@@ -220,7 +230,6 @@ class WordFrequencyDialog(CheckerDialog):
         **kwargs: Any,
     ) -> None:
         """Initialize the dialog."""
-
         super().__init__(
             "Word Frequency",
             tooltip="\n".join(
@@ -285,7 +294,9 @@ class WordFrequencyDialog(CheckerDialog):
                 row: Row to place button.
                 column: Column to place button.
                 text: Text for button.
-                value: Value to be set when button is selected - a constant from WFDisplayType
+                value: Value to be set when button is selected - a constant from WFDisplayType.
+                frame: Parent frame.
+
             """
             button = ttk.Radiobutton(
                 frame,
@@ -344,7 +355,8 @@ class WordFrequencyDialog(CheckerDialog):
 
         def is_nonnegative_int(new_value: str) -> bool:
             """Validation routine for Combobox - check value is a non-negative integer,
-            also allowing empty string."""
+            also allowing empty string.
+            """
             return re.fullmatch(r"\d*", new_value) is not None
 
         self.threshold_box = Combobox(
@@ -422,7 +434,8 @@ class WordFrequencyDialog(CheckerDialog):
 
     def suspects_only_changed(self) -> None:
         """Update dialog when Suspects Only checkbox is changed.
-        WF needs a full populate, not just a display of entries."""
+        WF needs a full populate, not just a display of entries.
+        """
         self.save_dialog_pref(
             PrefKey.CHECKERDIALOG_SUSPECTS_ONLY_DICT, self.suspects_only_var.get()
         )
@@ -453,6 +466,7 @@ class WordFrequencyDialog(CheckerDialog):
             word: Word for this entry.
             frequency: Number of occurrences of word.
             suspect: Optional bool to flag this word as "suspect".
+
         """
         self.add_entry(
             word,
@@ -465,7 +479,8 @@ class WordFrequencyDialog(CheckerDialog):
     @classmethod
     def remove_diacritics_and_hyphens(cls, word: str) -> str:
         """Remove diacritics, and also hyphens, asterisks & spaces in
-        hyphen check so that "a-b", "ab" and "a b" sort adjacently."""
+        hyphen check so that "a-b", "ab" and "a b" sort adjacently.
+        """
         no_dia = DiacriticRemover.remove_diacritics(word)
         if WordFrequencyDialog.display_type == WFDisplayType.HYPHENS:
             no_dia = re.sub(r"[-* ]+", "", no_dia)
@@ -572,8 +587,8 @@ class WordFrequencyDialog(CheckerDialog):
         self, auto_select_line: bool = True, complete_msg: bool = True
     ) -> None:
         """Display all the stored entries in the dialog according to
-        the sort setting."""
-
+        the sort setting.
+        """
         WordFrequencyDialog.display_type = preferences.get(
             PrefKey.WFDIALOG_DISPLAY_TYPE
         )
@@ -649,7 +664,9 @@ class WordFrequencyDialog(CheckerDialog):
         Returns:
             True if "word" should be searched for with "wholeword" flag. This is
             not the case for character count or words that begin/end with
-            a non-word character."""
+            a non-word character.
+
+        """
         return not (
             preferences.get(PrefKey.WFDIALOG_DISPLAY_TYPE) == WFDisplayType.CHAR_COUNTS
             or re.search(r"^\W|\W$", word)
@@ -667,6 +684,7 @@ class WordFrequencyDialog(CheckerDialog):
 
         Returns:
             "break" to stop further processing of event
+
         """
         try:
             entry_index = self.entry_index_from_click(event)
@@ -683,6 +701,7 @@ class WordFrequencyDialog(CheckerDialog):
 
         Returns:
             "break" to stop further processing of events if valid character
+
         """
         if not event.char or not event.char.isprintable():
             return ""
@@ -691,7 +710,7 @@ class WordFrequencyDialog(CheckerDialog):
             return ""
 
         def reset_buffer() -> None:
-            """Reset the search buffer and the reset timer"""
+            """Reset the search buffer and the reset timer."""
             self.reset_timer_id = ""
             self.search_buffer = ""
 
@@ -726,6 +745,7 @@ class WordFrequencyDialog(CheckerDialog):
 
         Args:
             increment: +1 to move to next line, -1 to move to previous line.
+
         """
         self.goto_word_by_arrow(increment)
 
@@ -735,6 +755,7 @@ class WordFrequencyDialog(CheckerDialog):
 
         Args:
             increment: +1 to move to next line, -1 to move to previous line.
+
         """
         entry_index = self.text.get_select_line_num()
         if entry_index is not None:
@@ -760,6 +781,7 @@ class WordFrequencyDialog(CheckerDialog):
             entry_index: Index into `self.entries` indicating which to select.
             force_first: True to force first occurrence, False for next occurrence.
             reverse: True to search backward.
+
         """
         if entry_index >= len(self.entries):
             return
@@ -856,6 +878,7 @@ class WordFrequencyDialog(CheckerDialog):
         Args:
             entry_index: Index of chosen entry.
             focus: Whether to switch focus to text window.
+
         """
         if not self.text.winfo_exists():
             return
@@ -926,6 +949,7 @@ class WordFrequencyDialog(CheckerDialog):
         Returns:
             Index into self.entries list
             Raises IndexError exception if out of range
+
         """
         entry_index = IndexRowCol(self.text.index(f"@{event.x},{event.y}")).row - 1
         if entry_index < 0 or entry_index >= len(self.entries):
@@ -1014,6 +1038,7 @@ class WordFrequencyDialog(CheckerDialog):
 
         Args:
             working: If set to True, display a "Working..." label instead.
+
         """
         if working and self.count_label.winfo_exists():
             self.count_label["text"] = "Working..."
@@ -1154,6 +1179,7 @@ class WordFrequencyDialog(CheckerDialog):
         Args:
             desc: Description for message, e.g. desc "ALLCAPS" -> message "27 ALLCAPS words"
             match_func: Function that returns Truthy result if word matches the required criteria
+
         """
         assert _THE_WORD_LISTS is not None
         self.reset()
@@ -1215,7 +1241,8 @@ class WordFrequencyDialog(CheckerDialog):
 
     def wf_populate_markedup(self) -> None:
         """Populate the WF dialog with the list of all phrases marked up
-        with DP markup, e.g. <i>, <b>, etc."""
+        with DP markup, e.g. <i>, <b>, etc.
+        """
         self.reset()
 
         marked_dict: WFDict = WFDict()
@@ -1461,8 +1488,7 @@ class WordFrequencyDialog(CheckerDialog):
         """
 
         def get_script(ch: str) -> str:
-            """
-            Return the Unicode script of a character using the regex package, or
+            """Return the Unicode script of a character using the regex package, or
             "Unknown" if not in list of common scripts.
             """
             for sc in self.SCRIPTS:
@@ -1538,7 +1564,9 @@ def tally_word(wf_dict: WFDict, word: str) -> None:
 
     Args:
         wf_dict: WFDict to tally word in.
-        word: Word to be tallied."""
+        word: Word to be tallied.
+
+    """
     if word:
         try:
             wf_dict[word] += 1
