@@ -1,4 +1,4 @@
-"""Handle main text widget"""
+"""Handle main text widget."""
 
 import contextlib
 import copy
@@ -76,9 +76,11 @@ class FindMatch:
     Attributes:
         index: Index of start of match.
         count: Length of match.
+
     """
 
     def __init__(self, index: IndexRowCol, count: int) -> None:
+        """Initialize FindMatch structure."""
         self.rowcol = index
         self.count = count
 
@@ -93,6 +95,7 @@ class WrapParams:
             left: Left margin position.
             first: Left margin for first line.
             right: Right margin position.
+
         """
         self.left = left
         self.first = first
@@ -105,9 +108,11 @@ class TextColumnNumbers(tk.Text):
     Attributes:
         textwidget: Text widget to provide line numbers for.
         font: Font used by text widget, also used for line numbers.
+
     """
 
     def __init__(self, parent: ttk.Frame, text_widget: tk.Text, **kwargs: Any) -> None:
+        """Initialize TextColumnNumbers widget."""
         self.textwidget = text_widget
         self.font = tk_font.nametofont(self.textwidget.cget("font"))
         self._ruler = self._construct_ruler()
@@ -195,7 +200,8 @@ class TextColumnNumbers(tk.Text):
 
     def longest_line(self) -> int:
         """Look at lines in the current text widget's viewport and
-        return length (in characters) of the longest one."""
+        return length (in characters) of the longest one.
+        """
         longest = 0
         index = self.textwidget.index("@0,0")
         while True:
@@ -208,7 +214,7 @@ class TextColumnNumbers(tk.Text):
         return longest
 
     def theme_change(self) -> None:
-        """Handle change of color theme"""
+        """Handle change of color theme."""
         # Some themes do not set a plain color for
         if tbg := themed_style().lookup("TButton", "background"):
             self.configure(
@@ -222,12 +228,13 @@ class TextColumnNumbers(tk.Text):
 
 class TextLineNumbers(tk.Canvas):
     """TextLineNumbers widget adapted from answer at
-    https://stackoverflow.com/questions/16369470/tkinter-adding-line-number-to-text-widget
+    https://stackoverflow.com/questions/16369470/tkinter-adding-line-number-to-text-widget.
 
     Attributes:
         textwidget: Text widget to provide line numbers for.
         font: Font used by text widget, also used for line numbers.
         offset: Gap between line numbers and text widget.
+
     """
 
     def __init__(
@@ -237,6 +244,7 @@ class TextLineNumbers(tk.Canvas):
         *args: Any,
         **kwargs: Any,
     ) -> None:
+        """Initialize TextLineNumbers widget."""
         self.textwidget = text_widget
         self.font = tk_font.nametofont(self.textwidget.cget("font"))
         self.x_offset = 10
@@ -340,7 +348,7 @@ class TextLineNumbers(tk.Canvas):
             index = self.textwidget.index(index + "+1l")
 
     def theme_change(self) -> None:
-        """Handle change of color theme"""
+        """Handle change of color theme."""
         self.configure(background=themed_style().lookup("TButton", "background"))
         if tfg := themed_style().lookup("TButton", "foreground"):
             self.text_color = tfg
@@ -395,7 +403,8 @@ class TextLineNumbers(tk.Canvas):
 
     def drag_range(self, evt: tk.Event) -> IndexRange:
         """Return an IndexRange representing text to select for the
-        drag-selection operation in progress."""
+        drag-selection operation in progress.
+        """
         sorted_rows = sorted((self.drag_begin_index.row, self.cursor_index(evt).row))
         # Add 1 to end row to select entire row. Instead of using `lineend`
         # which would leave a jagged end to our selection, select up to the
@@ -612,6 +621,7 @@ class ConfigurableColor:
             light: Dictionary of Tk settings for this color in light theme.
             update_func: Function to be called if color is updated. Defaults to
                 updating tag in maintext.
+
         """
         self.tag = tag_name
         self.description = description
@@ -630,7 +640,7 @@ class LocationHistory:
     """Class to store location history."""
 
     def __init__(self, text_widget: tk.Text, prefix: str) -> None:
-        """Initialize"""
+        """Initialize."""
         self.text_widget = text_widget
         self.prefix = prefix  # e.g. "mainhist" or "peerhist"
         self.history_marks: list[str] = []
@@ -753,8 +763,8 @@ class MainText(tk.Text):
             parent: Parent widget to contain MainText.
             root: Tk root.
             **kwargs: Optional additional keywords args for ``tk.Text``.
-        """
 
+        """
         self.root = root
         self.paned_text_window = parent
 
@@ -1225,6 +1235,7 @@ class MainText(tk.Text):
 
             Args:
                 idir: 1 for down; -1 for up.
+
             """
             text = self.focus_widget()
             text.see(tk.INSERT)
@@ -1238,6 +1249,7 @@ class MainText(tk.Text):
 
             Args:
                 idir: "+" for down; "-" for up.
+
             """
             text = self.focus_widget()
             # anchor stores the index of the start/end of selection that will remain fixed
@@ -1267,7 +1279,7 @@ class MainText(tk.Text):
         # need to do it explicitly here.
 
         def theme_change(_: tk.Event) -> None:
-            """Set widget colors and tag colors"""
+            """Set widget colors and tag colors."""
             self.theme_set_tk_widget_colors(self)
             for color_key in self.colors:
                 self.colors[color_key].update_func(color_key)
@@ -1484,7 +1496,7 @@ class MainText(tk.Text):
         self.after_idle(self.highlight_configure_tags)
 
     def switch_text_peer(self) -> None:
-        """Switch focus between main text and peer widget"""
+        """Switch focus between main text and peer widget."""
         if self.focus_widget() is self and preferences.get(PrefKey.SPLIT_TEXT_WINDOW):
             self.peer.focus()
         else:
@@ -1496,6 +1508,7 @@ class MainText(tk.Text):
 
         Args:
             widget: The widget to be customized.
+
         """
         if preferences.get(PrefKey.HIGH_CONTRAST):
             contrast_key = ColorKey.MAIN_HI_CONTRAST
@@ -1526,6 +1539,7 @@ class MainText(tk.Text):
 
         Returns:
             Main text widget or peer widget.
+
         """
         return self.text_peer_focus
 
@@ -1548,6 +1562,7 @@ class MainText(tk.Text):
             force_break: True to always return "break", regardless of return from `func`.
             bind_all: True to bind keystroke to all other widgets as well as maintext
             bind_peer: True to bind keystroke to peer, even if bind_all is False
+
         """
 
         def break_func(event: tk.Event) -> Any:
@@ -1576,7 +1591,8 @@ class MainText(tk.Text):
     def replace(self, index1: Any, index2: Any, chars: str, *args: Any) -> None:
         """Override method to ensure line numbers are updated.
 
-        Also preserve pagemark locations within the replacement."""
+        Also preserve pagemark locations within the replacement.
+        """
         self._replace_preserving_pagemarks(index1, index2, chars, *args)
         self._on_change()
 
@@ -1588,6 +1604,8 @@ class MainText(tk.Text):
         Args:
             search_str: Search string.
             replace_str: Replacement string.
+            regexp: Set to True if `search_str` is a regex.
+
         """
         whole_file = IndexRange(self.start(), self.end())
         matches = self.find_matches(search_str, whole_file, nocase=False, regexp=regexp)
@@ -1596,10 +1614,10 @@ class MainText(tk.Text):
             end = f"{start}+{match.count}c"
             self.replace(start, end, replace_str)
 
-    def mark_set(self, mark_name: str, index: Any) -> None:
+    def mark_set(self, markName: str, index: Any) -> None:  # noqa: N803
         """Override method to ensure line numbers are updated when insert cursor is moved."""
-        super().mark_set(mark_name, index)
-        if mark_name == tk.INSERT:
+        super().mark_set(markName, index)
+        if markName == tk.INSERT:
             self._on_change()
 
     def _do_linenumbers_redraw(self) -> None:
@@ -1607,7 +1625,8 @@ class MainText(tk.Text):
 
         Several calls to this may be queued by _on_change, but only
         the first will actually do a redraw, because the flag will
-        only be true on the first call."""
+        only be true on the first call.
+        """
         if self.numbers_need_updating:
             self.numbers_need_updating = False
             self.linenumbers.redraw()
@@ -1624,6 +1643,7 @@ class MainText(tk.Text):
         Args:
             key: Key to identify the caller, e.g. dialog class name
             func: Callback function to be added to list.
+
         """
         self.undo_redo_callbacks[key] = func
 
@@ -1635,13 +1655,15 @@ class MainText(tk.Text):
 
         Args:
             key: Key to identify the caller, e.g. dialog class name
+
         """
         if key in self.undo_redo_callbacks:
             del self.undo_redo_callbacks[key]
 
     def _call_undo_redo_callbacks(self) -> None:
         """Causes all functions registered via `add_undo_redo_callback`
-        to be called after idle."""
+        to be called after idle.
+        """
         for func in self.undo_redo_callbacks.values():
             self.after_idle(func)
 
@@ -1651,6 +1673,7 @@ class MainText(tk.Text):
 
         Args:
             func: Callback function to be added to list.
+
         """
         self.config_callbacks.append(func)
 
@@ -1664,8 +1687,8 @@ class MainText(tk.Text):
 
         By setting flag now, and queuing calls to _do_linenumbers_redraw,
         we ensure the flag will be true for the first call to
-        _do_linenumbers_redraw."""
-
+        _do_linenumbers_redraw.
+        """
         if not self.numbers_need_updating:
             self.root.after_idle(self._do_linenumbers_redraw)
             self.root.after_idle(self._call_config_callbacks)
@@ -1687,7 +1710,7 @@ class MainText(tk.Text):
             )
 
     def grid(self, *args: Any, **kwargs: Any) -> None:
-        """Override ``grid``, so placing MainText widget actually places surrounding Frame"""
+        """Override ``grid``, so placing MainText widget actually places surrounding Frame."""
         return self.frame.grid(*args, **kwargs)
 
     def change_wrap(self) -> None:
@@ -1745,6 +1768,7 @@ class MainText(tk.Text):
 
         Args:
             show: True to show, False to hide.
+
         """
         if show:
             self.linenumbers.grid()
@@ -1758,6 +1782,7 @@ class MainText(tk.Text):
 
         Args:
             show: True to show, False to hide.
+
         """
         if show:
             self.colnumbers.grid()
@@ -1779,6 +1804,7 @@ class MainText(tk.Text):
             keyevent: Key event to trigger call to ``handler``.
             handler: Callback function to be bound to ``keyevent``.
             bind_all: True to bind keystroke to all other widgets as well as maintext
+
         """
         lk = re.sub("(?<=[^A-Za-z])[A-Z]>$", lambda m: m.group(0).lower(), keyevent)
         uk = re.sub("(?<=[^A-Za-z])[a-z]>$", lambda m: m.group(0).upper(), keyevent)
@@ -1795,14 +1821,15 @@ class MainText(tk.Text):
 
         Args:
             func: Callback function to be added to list.
+
         """
         self.modified_callbacks.append(func)
 
     def modify_flag_changed_callback(self) -> None:
-        """This method is bound to <<Modified>> event which happens whenever
-        the widget's modified flag is changed - not just when changed to True.
+        """Method to call all registered `self.modified_callbacks`.
 
-        Causes all functions registered via ``add_modified_callback`` to be called.
+        Causes all functions registered via ``add_modified_callback`` to be called,
+        whenever the widget's modified flag is changed - not just when changed to True.
         """
         for func in self.modified_callbacks:
             func()
@@ -1812,7 +1839,9 @@ class MainText(tk.Text):
         ```modify_flag_changed_callback```).
 
         Args:
-            mod: Boolean setting for widget's modified flag."""
+            mod: Boolean setting for widget's modified flag.
+
+        """
         self.edit_modified(mod)
 
     def is_modified(self) -> bool:
@@ -1824,6 +1853,8 @@ class MainText(tk.Text):
 
         Args:
             fname: Name of file to save text to.
+            clear_modified_flag: Set False if "modified" flag should not be cleared on save.
+
         """
         # Tidy file before saving
         self.delete_eop_blank_lines()
@@ -1838,6 +1869,7 @@ class MainText(tk.Text):
 
         Args:
             fname: Name of file to load text from.
+
         """
         warnings = []
         self.delete("1.0", tk.END)
@@ -1956,6 +1988,7 @@ class MainText(tk.Text):
 
         Returns:
             IndexRowCol containing position of the insert cursor.
+
         """
         return IndexRowCol(self.focus_widget().index(tk.INSERT))
 
@@ -1982,6 +2015,7 @@ class MainText(tk.Text):
                 screen, position it near top of page.
             store_location: Set False if current location should not be stored in
                 history before insert cursor is moved.
+
         """
         if focus_widget is None:
             focus_widget = self.focus_widget()
@@ -2032,6 +2066,7 @@ class MainText(tk.Text):
             mark: Name of mark.
             position: Location to position mark.
             gravity: tk.LEFT(default) to stick to left character; tk.RIGHT to stick to right
+
         """
         self.mark_set(mark, position.index())
         self.mark_gravity(mark, gravity)
@@ -2053,6 +2088,7 @@ class MainText(tk.Text):
 
         Returns:
             String containing text widget contents.
+
         """
         return self.get(1.0, f"{tk.END}-1c")
 
@@ -2087,7 +2123,8 @@ class MainText(tk.Text):
 
     def columnize_selection(self) -> None:
         """Adjust current selection to column mode,
-        spanning a block defined by the two given corners."""
+        spanning a block defined by the two given corners.
+        """
         if not (ranges := self.selected_ranges()):
             return
         self.do_column_select(IndexRange(ranges[0].start, ranges[-1].end))
@@ -2097,7 +2134,9 @@ class MainText(tk.Text):
         defined by the start & end of the given range.
 
         Args:
-            IndexRange containing corners of block to be selected."""
+            col_range: IndexRange containing corners of block to be selected.
+
+        """
         self.clear_selection()
         min_row = min(col_range.start.row, col_range.end.row)
         max_row = max(col_range.start.row, col_range.end.row)
@@ -2116,7 +2155,9 @@ class MainText(tk.Text):
         """Select the given range of text.
 
         Args:
-            sel_range: IndexRange containing start and end of text to be selected."""
+            sel_range: IndexRange containing start and end of text to be selected.
+
+        """
         self.clear_selection()
         self.focus_widget().tag_add(
             "sel", sel_range.start.index(), sel_range.end.index()
@@ -2130,6 +2171,7 @@ class MainText(tk.Text):
             Each range covers one line of selection from the leftmost
             to the rightmost selected columns in the first/last rows.
             If column is greater than line length it equates to end of line.
+
         """
         ranges = self.focus_widget().tag_ranges("sel")
         assert len(ranges) % 2 == 0
@@ -2157,6 +2199,7 @@ class MainText(tk.Text):
 
         Returns:
             String containing the selected text, or empty string if none selected.
+
         """
         ranges = self.focus_widget().tag_ranges("sel")
         assert len(ranges) % 2 == 0
@@ -2194,6 +2237,7 @@ class MainText(tk.Text):
 
         Args:
             ranges: Selection ranges to restore - defaults to previous selection range
+
         """
         if ranges is None:
             ranges = self.prev_sel_ranges
@@ -2230,7 +2274,8 @@ class MainText(tk.Text):
     def selection_ranges_restore_from_marks(self) -> None:
         """Set selection range(s) from the selection-range marks.
 
-        Assumes marks occur in pairs at start/end of ranges."""
+        Assumes marks occur in pairs at start/end of ranges.
+        """
         self.clear_selection()
         next_mark = self.mark_next("1.0")
         while next_mark:
@@ -2245,7 +2290,8 @@ class MainText(tk.Text):
     def current_character(self) -> str:
         """Return "current" character, i.e. the selected char if just one
         is selected; the character after the insert cursor if none is
-        selected; empty string otherwise."""
+        selected; empty string otherwise.
+        """
         sel_ranges = self.selected_ranges()
         if len(sel_ranges) == 0:
             return self.get(self.get_insert_index().index())
@@ -2268,6 +2314,7 @@ class MainText(tk.Text):
 
         Args:
             cut: True if cut is required, defaults to False (copy)
+
         """
         if not (ranges := self.selected_ranges()):
             return
@@ -2440,7 +2487,8 @@ class MainText(tk.Text):
 
     def del_word(self, event: tk.Event, idir: int) -> None:
         """Delete word backward or forward.
-        For consistency, use Ctrl+arrow keys for "word" movement."""
+        For consistency, use Ctrl+arrow keys for "word" movement.
+        """
         assert isinstance(event.widget, tk.Text)
         wgt = event.widget
         self.undo_block_begin()
@@ -2460,6 +2508,7 @@ class MainText(tk.Text):
 
         Args:
             start: Start index of column selection.
+
         """
         self.cancel_drag_sel()
         self.focus_widget().config(cursor="tcross")
@@ -2469,8 +2518,9 @@ class MainText(tk.Text):
     def column_select_click(self, event: tk.Event) -> None:
         """Callback when column selection is started via mouse click.
 
-        Args
+        Args:
             event: Event containing mouse coordinates.
+
         """
         # Starting a column selection needs to manually set focus on the main/peer
         # Force an update so the focus is actually set before it's queried during motion
@@ -2489,6 +2539,7 @@ class MainText(tk.Text):
 
         Args:
             event: Event containing mouse coordinates.
+
         """
         assert isinstance(event.widget, tk.Text)
         self.cancel_drag_sel()
@@ -2549,6 +2600,7 @@ class MainText(tk.Text):
 
         Args:
             event: Event containing mouse coordinates.
+
         """
         assert isinstance(event.widget, tk.Text)
         self.cancel_drag_sel()
@@ -2563,6 +2615,7 @@ class MainText(tk.Text):
         Args:
             anchor: Selection anchor (start point) - this is also used by Tk
                     if user switches to normal selection style.
+
         """
         self.cancel_drag_sel()
         self.mark_set(TK_ANCHOR_MARK, anchor.index())
@@ -2672,7 +2725,8 @@ class MainText(tk.Text):
 
     def _get_drag_index(self, event: tk.Event) -> str:
         """Get index from event with slight offset, or it feels as though
-        it goes to the left of the character too soon."""
+        it goes to the left of the character too soon.
+        """
         assert isinstance(event.widget, tk.Text)
         return event.widget.index(f"@{event.x + 5},{event.y}")
 
@@ -2762,6 +2816,7 @@ class MainText(tk.Text):
 
         Returns:
             IndexRowCol representing the position.
+
         """
         return IndexRowCol(self.focus_widget().index(index))
 
@@ -2771,7 +2826,8 @@ class MainText(tk.Text):
 
     def end(self) -> IndexRowCol:
         """Return IndexRowCol for end of text in widget, i.e. "end - 1c"
-        because text widget "end" is start of line below last char."""
+        because text widget "end" is start of line below last char.
+        """
         return self.rowcol(tk.END + "-1c")
 
     def start_to_end(self) -> IndexRange:
@@ -2783,6 +2839,7 @@ class MainText(tk.Text):
 
         Args:
             force_line: True to force movement to start/end of relevant line
+
         """
         return self._move_to_selection_edge(end=False, force_line=force_line)
 
@@ -2791,6 +2848,7 @@ class MainText(tk.Text):
 
         Args:
             force_line: True to force movement to start/end of relevant line
+
         """
         return self._move_to_selection_edge(end=True, force_line=force_line)
 
@@ -2800,6 +2858,7 @@ class MainText(tk.Text):
         Args:
             end: True for end, False for start.
             force_line: True to force movement to start/end of relevant line
+
         """
         sel_ranges = self.selected_ranges()
         if not sel_ranges:
@@ -2856,6 +2915,7 @@ class MainText(tk.Text):
         Args:
             mark: Mark to begin search from
             direction: +1 to go to next page; -1 for previous page
+
         """
         mark_next_previous = self.mark_previous if direction < 0 else self.mark_next
         while (next_mark := mark_next_previous(mark)) is not None:
@@ -2872,6 +2932,7 @@ class MainText(tk.Text):
 
         Returns:
             True if string matches the format of page mark names.
+
         """
         return mark.startswith(PAGEMARK_PREFIX)
 
@@ -2888,6 +2949,7 @@ class MainText(tk.Text):
             end_index: End of text to be replaced.
             replacement:  Replacement text.
             tags: Optional tuple of tags to be applied to inserted text.
+
         """
         # Convert to simple row.col index, otherwise indexes like "53.end-5c"
         # that can "move" when text is inserted/deleted will cause problems later.
@@ -2936,10 +2998,11 @@ class MainText(tk.Text):
         affect locations for subsequent partial replacements.
 
         Args:
-            start_index: Start of text to be replaced.
-            end_index: End of text to be replaced.
+            start_point: Start of text to be replaced.
+            end_point: End of text to be replaced.
             replacement:  Replacement text.
             tags: Optional tuple of tags to be applied to inserted text.
+
         """
         # Convert input args to index because if marks, can get odd behavior depending on gravity.
         start_index = self.index(start_point)
@@ -3018,6 +3081,7 @@ class MainText(tk.Text):
         Returns:
             FindMatch containing index of start and count of characters in match.
             None if no match.
+
         """
         start_index = start_range.start.index()
         stop_index = start_range.end.index()
@@ -3060,6 +3124,7 @@ class MainText(tk.Text):
         Returns:
             List of FindMatch objects, each containing index of start and count of characters in a match.
             Empty list if no matches.
+
         """
         start_index = text_range.start.index()
         stop_index = text_range.end.index()
@@ -3091,6 +3156,7 @@ class MainText(tk.Text):
 
         Args:
             match: Start and length of matched text - assumed to be valid.
+
         """
         start_index = match.rowcol.index()
         end_index = maintext().index(start_index + f"+{match.count}c")
@@ -3101,6 +3167,7 @@ class MainText(tk.Text):
 
         Args:
             match: Start and length of matched text - assumed to be valid.
+
         """
         start_index = match.rowcol.index()
         end_index = maintext().index(start_index + f"+{match.count}c")
@@ -3127,12 +3194,14 @@ class MainText(tk.Text):
             start_point: Start point for search.
             nocase: True to ignore case.
             wholeword: True to only search for whole words (i.e. word boundary at start & end).
+            regexp: True if search_string is a regex.
             backwards: True to search backwards through text.
             wrap: True to wrap search round end (or start) of file.
 
         Returns:
             FindMatch containing index of start and count of characters in match.
             None if no match.
+
         """
         # Search first chunk from start point to beg/end of file
         if backwards:
@@ -3213,6 +3282,7 @@ class MainText(tk.Text):
 
         Returns:
             Last match in range (or None).
+
         """
         slice_start = 0
         last_match = None
@@ -3255,7 +3325,7 @@ class MainText(tk.Text):
         Args:
             search_string: Regex to be searched for.
             slurp_text: Text from search range slurped from file.
-            slurp_start: Index to start of `slurp_text` in file.
+            slurp_range: Range of `slurp_text` in file.
             nocase: True to ignore case.
             regexp: True if `search_string` is a regexp.
             wholeword: True to only search for whole words (i.e. word boundary at start & end).
@@ -3265,6 +3335,7 @@ class MainText(tk.Text):
             Tuple: a FindMatch containing index in file of start and count of characters in match,
             and None if no match; also the index into the slurp text of the match start, which is
             needed for iterated use with the same slurp text, such as Replace All
+
         """
         slurp_newline_adjustment = 0
         slurp_start = slurp_range.start
@@ -3373,6 +3444,7 @@ class MainText(tk.Text):
 
         Returns:
             List of FindMatch objects.
+
         """
         if regexp is None:
             regexp = preferences.get(PrefKey.SEARCHDIALOG_REGEX)
@@ -3412,6 +3484,7 @@ class MainText(tk.Text):
 
         Args:
             fn: Reference to a function or method
+
         """
         if not (ranges := self.selected_ranges()):
             return
@@ -3446,6 +3519,7 @@ class MainText(tk.Text):
 
         Returns:
             A transformed string
+
         """
         # lowercase string, then look for first word character.
         # DOTALL allows '.' to match newlines
@@ -3455,13 +3529,14 @@ class MainText(tk.Text):
         return s
 
     def title_case_transformer(self, s: str) -> str:
-        """Text transformer to convert a string to "Title Case"
+        """Text transformer to convert a string to "Title Case".
 
         Args:
             s: an input string to be transformed
 
         Returns:
             A transformed string
+
         """
         # A list of words to *not* capitalize.
         exception_words: tuple[str, ...] = ()
@@ -3503,6 +3578,7 @@ class MainText(tk.Text):
 
         Args:
             languages: Language, or list of languages separated by "+". Assumed valid.
+
         """
         self.languages = languages
 
@@ -3511,6 +3587,7 @@ class MainText(tk.Text):
 
         Returns:
             List of language strings.
+
         """
         return self.languages.split("+")
 
@@ -3528,6 +3605,7 @@ class MainText(tk.Text):
             tidy_function: Function to call to tidy up before returning.
             bq_depth: Block quote depth to start at - only 0 and 1 supported.
             skip_indented: If True, skip paragraphs that begin with a space
+
         """
         default_left = preferences.get(PrefKey.WRAP_LEFT_MARGIN)
         default_right = preferences.get(PrefKey.WRAP_RIGHT_MARGIN)
@@ -3842,8 +3920,8 @@ class MainText(tk.Text):
             wrap_params: Wrapping parameters.
             wrapper: TextWrapper object to perform the wrapping - re-used for efficiency.
             skip_indented: If True, skip paragraphs that begin with a space
-        """
 
+        """
         if skip_indented and paragraph.startswith(" "):
             return
         if paragraph.startswith("       *" * 5):
@@ -3887,6 +3965,7 @@ class MainText(tk.Text):
             start_index: Beginning of first line to center.
             end_index: Beginning of line immediately after text block (the "c/" line).
             center_point: Column to center on.
+
         """
         line_start = start_index
         while self.compare(line_start, "<", end_index):
@@ -3919,6 +3998,7 @@ class MainText(tk.Text):
             right_margin: Right margin to wrap between.
             wrapper: TextWrapper object to perform the wrapping - re-used for efficiency.
             skip_indented: If True, skip paragraphs that begin with a space
+
         """
         # Mark end_index in case wrapping below changes line numbering
         self.set_mark_position(
@@ -3979,6 +4059,7 @@ class MainText(tk.Text):
             start_index: Beginning of first line to center.
             end_index: Beginning of line immediately after text block (the "c/" line).
             n_spaces: Number of spaces to insert (positive) or delete (negative).
+
         """
         if n_spaces == 0:
             return
@@ -4014,6 +4095,7 @@ class MainText(tk.Text):
 
         Returns:
             Tuple contain columns of leftmost & rightmost non-space chars in block.
+
         """
         line_start = start_index
         min_left = 1000
@@ -4052,6 +4134,7 @@ class MainText(tk.Text):
 
         Returns:
             Tuple containing the three values.
+
         """
         new_left = default_left if match_left is None else int(match_left[1:])
         if match_first is None:
@@ -4074,6 +4157,7 @@ class MainText(tk.Text):
 
         Returns:
             The margin value.
+
         """
         return default_value if match_group is None else int(match_group[1:])
 
@@ -4090,7 +4174,8 @@ class MainText(tk.Text):
 
     def go_home(self, event: tk.Event) -> str:
         """Handle the Home key. Either move to start of line, or if
-        already there, move to first non-space on line."""
+        already there, move to first non-space on line.
+        """
         assert isinstance(event.widget, tk.Text)
         if int(event.state) & 0x0004:
             return ""
@@ -4164,6 +4249,7 @@ class MainText(tk.Text):
 
         Args:
             mark: Name of mark to be stored.
+
         """
         self._stored_page_mark = mark
 
@@ -4176,6 +4262,7 @@ class MainText(tk.Text):
 
         Returns:
             Name of preceding mark. Empty string if none found.
+
         """
         insert = self.get_insert_index().index()
         mark = insert
@@ -4205,6 +4292,7 @@ class MainText(tk.Text):
 
         Returns:
             Basename of image file. Empty string if none found.
+
         """
         mark = self.get_current_page_mark()
         if mark == "":
@@ -4226,6 +4314,7 @@ class MainText(tk.Text):
         Args:
             tag_name: Tag to be configured.
             tag_colors: Dictionary of attributes for each theme.
+
         """
         theme = "Dark" if self.dark_theme else "Light"
         self.tag_configure(tag_name, **tag_colors[theme])
@@ -4238,14 +4327,15 @@ class MainText(tk.Text):
         regexp: bool = False,
     ) -> None:
         """Highlight matches in the current selection.
+
         Args:
             pat: string or regexp to find in the current selection
             tag_name: tkinter tag to apply to matched text region(s)
         Optional keyword args:
             nocase (default False): set True for case-insensitivity
             regexp (default False): whether to assume 's' is a regexp
-        """
 
+        """
         if not (ranges := self.selected_ranges()):
             return
 
@@ -4257,7 +4347,7 @@ class MainText(tk.Text):
                 )
 
     def remove_search_highlights(self) -> None:
-        """Remove highlights for search"""
+        """Remove highlights for search."""
         if maintext().winfo_exists():
             self.tag_remove(HighlightTag.SEARCH, "1.0", tk.END)
 
@@ -4287,6 +4377,7 @@ class MainText(tk.Text):
         Args:
             spot_range: The range to be spotlighted.
             add: Add spotlight, rather than replacing existing spotlights
+
         """
         if not add:
             self.remove_spotlights()
@@ -4295,20 +4386,20 @@ class MainText(tk.Text):
         )
 
     def remove_spotlights(self) -> None:
-        """Remove active spotlights"""
+        """Remove active spotlights."""
         if self.winfo_exists():
             self.tag_remove(HighlightTag.SPOTLIGHT, "1.0", tk.END)
 
     def get_screen_window_coordinates(
         self, viewport: Text, offscreen_lines: int = 5
     ) -> IndexRange:
-        """
-        Find start and end coordinates for a viewport (with a margin of offscreen
+        """Find start and end coordinates for a viewport (with a margin of offscreen
         text added for padding). Returns an IndexRange.
 
         Args:
             viewport: the viewport to inspect
             offscreen_lines: optional count of offscreen lines to inspect (default: 5)
+
         """
         toprow = IndexRowCol(viewport.index("@0,0")).row
         botrow = IndexRowCol(viewport.index(f"@0,{viewport.winfo_height()}")).row
@@ -4331,8 +4422,7 @@ class MainText(tk.Text):
         charpair: str = "",
         exception: str = "",
     ) -> str:
-        """
-        If searching backward, count characters (e.g. parenthesis) until finding a
+        """If searching backward, count characters (e.g. parenthesis) until finding a
         startchar which does not have a forward matching endchar.
 
         (<= search backward will return this index
@@ -4363,7 +4453,6 @@ class MainText(tk.Text):
                 if is surrounded by letters.
 
         """
-
         forwards = True
         if backwards:
             forwards = False
@@ -4436,8 +4525,7 @@ class MainText(tk.Text):
         charpair: str = "",
         exception: str = "",
     ) -> None:
-        """
-        Search for a pair of matching characters that bracket the cursor and tag
+        """Search for a pair of matching characters that bracket the cursor and tag
         them with the given tagname. If charpair is not specified, a default regex
         of f"[{startchar}{endchar}]" will be used.
 
@@ -4452,6 +4540,7 @@ class MainText(tk.Text):
             charpair: optional regex override for matching the pair (e.g. '[][]')
             exception: Optional 3 character exception regex, e.g. to ignore quote
                 if is surrounded by letters.
+
         """
         self.tag_remove(tag_name, "1.0", tk.END)
         cursor = self.get_insert_index().index()
@@ -4554,7 +4643,7 @@ class MainText(tk.Text):
             self.highlight_single_quotes_around_cursor()
 
     def remove_highlights_quotbrac(self) -> None:
-        """Remove highlights for quotes & brackets"""
+        """Remove highlights for quotes & brackets."""
         for tag in (
             HighlightTag.PAREN,
             HighlightTag.CURLY_BRACKET,
@@ -4594,7 +4683,7 @@ class MainText(tk.Text):
                 self.highlight_aligncol_in_viewport(self.peer)
 
     def remove_highlights_aligncol(self) -> None:
-        """Remove highlights for alignment column"""
+        """Remove highlights for alignment column."""
         self.tag_remove(HighlightTag.ALIGNCOL, "1.0", tk.END)
 
     def highlight_aligncol_callback(self, value: bool) -> None:
@@ -4628,7 +4717,6 @@ class MainText(tk.Text):
 
     def highlight_cursor_line_in_viewport(self, viewport: Text) -> None:
         """Highlight entire line cursor is focused on, in this viewport."""
-
         if maintext().focus_widget() == viewport:
             hilite = HighlightTag.CURSOR_LINE_ACTIVE
         else:
@@ -4737,7 +4825,7 @@ class MainText(tk.Text):
             )
 
     def remove_highlights_proofercomment(self) -> None:
-        """Remove proofer comment-related highlights"""
+        """Remove proofer comment-related highlights."""
         self.tag_remove(HighlightTag.PROOFERCOMMENT, "1.0", tk.END)
 
     def highlight_html_tags_callback(self, value: bool) -> None:
@@ -4766,18 +4854,18 @@ class MainText(tk.Text):
             def handle_starttag(
                 self, tag: str, attrs: list[tuple[str, str | None]]
             ) -> None:
-                """Handle an HTML start tag"""
+                """Handle an HTML start tag."""
                 tag_text = self.get_starttag_text()
                 if tag_text is None:
                     return
                 self.handle_tag(tag, len(tag_text))
 
             def handle_endtag(self, tag: str) -> None:
-                """Handle an HTML end tag"""
+                """Handle an HTML end tag."""
                 self.handle_tag(tag, len(tag) + 3)
 
             def handle_tag(self, tag: str, tag_len: int) -> None:
-                """Highlight an HTML tag"""
+                """Highlight an HTML tag."""
                 line, col = self.getpos()
                 start = f"{vp_range.start.row - 1 + line}.{col}"
                 end = f"{start}+{tag_len}c"
@@ -4799,7 +4887,6 @@ class MainText(tk.Text):
 
     def highlight_configure_tags(self) -> None:
         """Initialize the tag stack order."""
-
         # Loop through a list of tags, in order of priority. Earlier in the list will
         # take precedence over later in the list; that is, the first entry in this
         # list will win over the second; the second wins over the third; and so on
@@ -5227,12 +5314,12 @@ class MainText(tk.Text):
         }
 
     def _autoscroll_start(self, _event: tk.Event) -> None:
-        """When Button-1 is pressed, turn mouse-drag monitoring on"""
+        """When Button-1 is pressed, turn mouse-drag monitoring on."""
         self._autoscroll_active = True
         self._on_change()
 
     def _autoscroll_stop(self, _event: tk.Event) -> None:
-        """When Button-1 is released, turn mouse-drag monitoring off"""
+        """When Button-1 is released, turn mouse-drag monitoring off."""
         self._autoscroll_active = False
         self._on_change()
 
@@ -5329,7 +5416,8 @@ class MainText(tk.Text):
 
     def delete_to_end_of_line(self) -> None:
         """Delete from current cursor position to end of line, as Ctrl+K does
-        by default in Text widgets. If at end of line, delete newline character."""
+        by default in Text widgets. If at end of line, delete newline character.
+        """
         self.undo_block_begin()
         ins_idx = self.get_insert_index().index()
         ins_end = f"{ins_idx} lineend"
@@ -5340,7 +5428,8 @@ class MainText(tk.Text):
 
     def delete_next_character(self) -> None:
         """Delete character to right of current cursor position, as Ctrl+D does
-        by default in Text widgets. If at end of line, delete newline character."""
+        by default in Text widgets. If at end of line, delete newline character.
+        """
         # undo_block_begin is intentionally NOT used here
         ranges = maintext().selected_ranges()
         if ranges:
@@ -5360,6 +5449,7 @@ def img_from_page_mark(mark: str) -> str:
 
     Returns:
         Image name.
+
     """
     # `&` is used in place of `-` in page mark names - see below for details
     return mark.removeprefix(PAGEMARK_PREFIX).replace("&", "-")
@@ -5374,6 +5464,7 @@ def page_mark_from_img(img: str) -> str:
 
     Returns:
         Page mark string.
+
     """
     # Use `&` in place of `-` in page mark names. Without this, Tcl/Tk
     # interprets the minus sign as attempting to subtract from the index position,
@@ -5391,7 +5482,7 @@ _THE_MAINTEXT = None
 
 
 def maintext(text_widget: MainText | None = None) -> MainText:
-    """Store and return the single MainText widget"""
+    """Store and return the single MainText widget."""
     global _THE_MAINTEXT
     if text_widget is not None:
         assert _THE_MAINTEXT is None
@@ -5452,7 +5543,6 @@ class ScrolledReadOnlyText(tk.Text):
         self, parent: tk.Widget, context_menu: bool = True, **kwargs: Any
     ) -> None:
         """Init the class and set the insert and delete event bindings."""
-
         self.frame = ttk.Frame(parent)
         self.frame.grid(row=0, column=0, sticky="NSEW")
         self.frame.columnconfigure(0, weight=1)
@@ -5475,7 +5565,7 @@ class ScrolledReadOnlyText(tk.Text):
         self["cursor"] = "arrow"
 
         def update_cols() -> None:
-            """Update colors when theme changes"""
+            """Update colors when theme changes."""
             maintext().theme_set_tk_widget_colors(self)
             line_col = maintext().colors[ColorKey.CHECKER_SELECTION]
             hil_col = maintext().colors[ColorKey.CHECKER_HIGHLIGHT]
@@ -5552,7 +5642,7 @@ class ScrolledReadOnlyText(tk.Text):
             add_text_context_menu(self, read_only=True)
 
     def grid(self, *args: Any, **kwargs: Any) -> None:
-        """Override ``grid``, so placing Text actually places surrounding Frame"""
+        """Override ``grid``, so placing Text actually places surrounding Frame."""
         return self.frame.grid(*args, **kwargs)
 
     def select_line(self, line_num: int) -> None:
@@ -5560,6 +5650,7 @@ class ScrolledReadOnlyText(tk.Text):
 
         Args:
             line_num: Line number to be highlighted - assumed valid.
+
         """
         self.tag_remove(HighlightTag.CHECKER_SELECTION, "1.0", tk.END)
         self.tag_add(
@@ -5572,6 +5663,7 @@ class ScrolledReadOnlyText(tk.Text):
 
         Returns:
             Line number of selected line, or None if no line selected.
+
         """
         if tag_range := self.tag_nextrange(HighlightTag.CHECKER_SELECTION, "1.0"):
             return IndexRowCol(tag_range[0]).row
@@ -5582,15 +5674,15 @@ class Menu(tk.Menu):
     """Extend ``tk.Menu`` to make adding buttons with accelerators simpler."""
 
     def __init__(self, parent: tk.Widget, label: str, **kwargs: Any) -> None:
-        """Initialize menu and add to parent
+        """Initialize menu and add to parent.
 
         Args:
             parent: Parent menu/menubar, or another widget if context menu.
             label: Label string for menu, including tilde for keyboard
               navigation, e.g. "~File".
             **kwargs: Optional additional keywords args for ``tk.Menu``.
-        """
 
+        """
         super().__init__(parent, **kwargs)
         command_args: dict[str, Any] = {"menu": self}
         label_txt = ""
@@ -5622,6 +5714,7 @@ class Menu(tk.Menu):
               button. "Cmd/Ctrl" means `Cmd` key on Mac; `Ctrl` key on
               Windows/Linux.
             bind_all: Set False to only bind to maintext.
+
         """
         Menu.bind_button(callback, accel, bind_all)
 
@@ -5670,6 +5763,7 @@ class Menu(tk.Menu):
               on the button, and will be bound to the same action as the menu
               button. "Cmd/Ctrl" means `Cmd` key on Mac; `Ctrl` key on
               Windows/Linux.
+
         """
         Menu.bind_checkbox(bool_var.pref_key, handler_on, handler_off, accel)
 
@@ -5696,7 +5790,8 @@ class Menu(tk.Menu):
     ) -> None:
         """Callback when checkbox is clicked.
 
-        Call appropriate handler depending on setting."""
+        Call appropriate handler depending on setting.
+        """
         if preferences.get(pref_key):
             if handler_on is not None:
                 handler_on()
@@ -5739,7 +5834,7 @@ class Menu(tk.Menu):
         self.add_button(label, command, accel, bind_all=False)
 
     def add_cut_copy_paste(self, read_only: bool = False) -> None:
-        """Add cut/copy/paste buttons to this menu"""
+        """Add cut/copy/paste buttons to this menu."""
         if not read_only:
             self.add_button_virtual_event("Cu~t", "<<Cut>>", "Cmd/Ctrl+X")
         self.add_button_virtual_event("~Copy", "<<Copy>>", "Cmd/Ctrl+C")
@@ -5755,7 +5850,9 @@ def add_text_context_menu(text_widget: tk.Text, read_only: bool = False) -> None
     Puts Cut, Copy, Paste, Select All menu buttons in a context menu.
 
     Args:
+        text_widget: Text widget to add context menu to.
         read_only: True if text is read-only, so does not require Cut & Paste options.
+
     """
     menu_context = Menu(text_widget, "")
     menu_context.add_cut_copy_paste(read_only=read_only)
@@ -5804,7 +5901,9 @@ class EntryMetadata:
             search_str: Filter string to search for in labels.
 
         Returns:
-            True if search_str in label or parent's label, otherwise False."""
+            True if search_str in label or parent's label, otherwise False.
+
+        """
         search_str = search_str.lower()
         return (
             search_str in self.label.lower() or search_str in self.parent_label.lower()
@@ -5893,7 +5992,8 @@ class MenuMetadata(EntryMetadata):
 
         Args:
             label: Label string for menu button.
-            widget: The menu that is being added.
+            parent_label: The menu that is being added to.
+
         """
         super().__init__(label, parent_label, "")
         self.entries: list[EntryMetadata] = []
@@ -5908,6 +6008,7 @@ class MenuMetadata(EntryMetadata):
 
         Returns:
             MenuMetadata object representing added menu
+
         """
         menu = MenuMetadata(label, self.label)
         self.entries.append(menu)
@@ -5930,6 +6031,7 @@ class MenuMetadata(EntryMetadata):
             callback: Callback function.
             bind_all: Set False if binding should only apply to maintext
             add_to_command_palette: Set False if button should not be in command palette.
+
         """
         button = ButtonMetadata(
             label, self.label, accel, callback, bind_all, add_to_command_palette
@@ -5965,8 +6067,8 @@ class MenuMetadata(EntryMetadata):
             pref_key: Boolean preference key.
             callback_on: The function to execute when checkbox turned on.
             callback_off: The function to execute when checkbox turned off.
-        """
 
+        """
         checkbutton = CheckbuttonMetadata(
             label,
             self.label,
@@ -5983,7 +6085,8 @@ class MenuMetadata(EntryMetadata):
 
     def get_all_palette_commands(self) -> list[EntryMetadata]:
         """Recursively collect entries (buttons & checkboxes) in this menu.
-        Only include if command would show in command palette."""
+        Only include if command would show in command palette.
+        """
         commands: list[EntryMetadata] = []
         for entry in self.entries:
             if isinstance(entry, (ButtonMetadata, CheckbuttonMetadata)):
@@ -6015,6 +6118,7 @@ class MenubarMetadata:
 
         Returns:
             MenuMetadata object representing added menu
+
         """
         menu = MenuMetadata(label, "")
         self.entries.append(menu)
@@ -6031,6 +6135,8 @@ class MenubarMetadata:
         Args:
             label: The text displayed for the button.
             command: The function to execute when clicked.
+            shortcut: Optional shortcut to execute command.
+
         """
         self.orphans.append(ButtonMetadata(label, "", shortcut, command, True, True))
 
@@ -6049,6 +6155,8 @@ class MenubarMetadata:
             pref_key: Boolean preference key.
             command_on: Optional function to execute when checkbox turned on.
             command_off: Optional function to execute when checkbox turned off.
+            shortcut: Optional shortcut to execute command.
+
         """
         self.orphans.append(
             CheckbuttonMetadata(label, "", shortcut, pref_key, command_on, command_off)
@@ -6056,7 +6164,8 @@ class MenubarMetadata:
 
     def get_all_palette_commands(self) -> list[EntryMetadata]:
         """Collect command buttons from the entire menu structure.
-        Only include if command would show in command palette."""
+        Only include if command would show in command palette.
+        """
         commands: list[EntryMetadata] = []
         for entry in self.entries:
             commands.extend(entry.get_all_palette_commands())
@@ -6144,6 +6253,7 @@ class TearOffMenuDialog(ToplevelDialog):
     manual_page = "Introduction#Tear-Off_Menus"
 
     def __init__(self, title: str, menu_metadata: MenuMetadata) -> None:
+        """Initialize dialog to emulate Tearoff Menu."""
         super().__init__(f"{title} Menu", resize_x=False, resize_y=False)
 
         self._submenu: Menu | None = None
@@ -6191,8 +6301,8 @@ class TearOffMenuDialog(ToplevelDialog):
 
     def show_submenu(self, button: ttk.Button, menu_metadata: MenuMetadata) -> None:
         """Create the submenu (destroy old one first to avoid stacking).
-        Assumes the submenu has no submenus."""
-
+        Assumes the submenu has no submenus.
+        """
         if self._submenu is not None and self._submenu.winfo_exists():
             self._submenu.destroy()
         self._submenu = Menu(button, "", tearoff=False)

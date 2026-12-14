@@ -1,4 +1,4 @@
-"""Handle preferences"""
+"""Handle preferences."""
 
 import contextlib
 import copy
@@ -296,6 +296,7 @@ class Preferences:
           classes below handle the reverse, i.e. they set the pref whenever a variable
           based on that pref is set.
         prefsdir: directory containing user prefs & data files
+
     """
 
     def __init__(self) -> None:
@@ -317,6 +318,7 @@ class Preferences:
         Returns:
             Preferences value; default for ``key`` if no preference set;
             ``None`` if no default for ``key``.
+
         """
         return copy.deepcopy(self.dict.get(key, self.defaults.get(key)))
 
@@ -328,6 +330,7 @@ class Preferences:
         Args:
             key: Name of preference.
             value: Value for preference.
+
         """
         if self.get(key) == value:
             return
@@ -346,6 +349,7 @@ class Preferences:
 
         Args:
             key: Name of preference.
+
         """
         self.set(key, self.get_default(key))
 
@@ -354,6 +358,7 @@ class Preferences:
 
         Args:
             key: Name of preference.
+
         """
         self.set(key, not self.get(key))
 
@@ -367,6 +372,7 @@ class Preferences:
         Args:
             key: Name of preference.
             default: Default value for preference.
+
         """
         self.defaults[key] = default
 
@@ -378,6 +384,7 @@ class Preferences:
 
         Returns:
             Default value for preference; ``None`` (with assertion) if no default for ``key``
+
         """
         assert key in self.defaults  # Raise assertion if no default set
         try:
@@ -393,6 +400,7 @@ class Preferences:
             key: Name of preference.
             callback: Function to call if side effect required, e.g. to
               update UI to reflect a setting.
+
         """
         self.callbacks[key] = callback
 
@@ -404,6 +412,7 @@ class Preferences:
         Args:
             key: Name of preference.
             var: Persistent variable to link to preference.
+
         """
         try:
             self.persistent_vars[key].append(var)
@@ -414,7 +423,8 @@ class Preferences:
         """Return list of preferences keys.
 
         Also includes preferences that have not been set, so only exist
-        as defaults."""
+        as defaults.
+        """
         return list(set(list(self.dict.keys()) + list(self.defaults.keys())))
 
     def set_permanent(self, permanent: bool) -> None:
@@ -423,12 +433,12 @@ class Preferences:
 
         Args:
             permanent: True if Prefs file should be used.
+
         """
         self.permanent = permanent
 
     def save(self) -> None:
         """Save preferences dictionary to JSON file."""
-
         if not self.permanent:
             return
 
@@ -445,7 +455,7 @@ class Preferences:
         week_backup = root + "_week" + ext
 
         def is_older_than(file: str, seconds: int) -> bool:
-            """Return True if file is more than `seconds` old"""
+            """Return True if file is more than `seconds` old."""
             return (
                 not os.path.exists(file)
                 or (time.time() - os.path.getmtime(file)) > seconds
@@ -479,7 +489,8 @@ class Preferences:
 
     def load(self, prefs_basefile: str | None) -> None:
         """Load dictionary from JSON file, and use PrefKeys
-        to store values in preferences dictionary."""
+        to store values in preferences dictionary.
+        """
         if is_x11():
             self.prefsdir = os.path.join(os.path.expanduser("~"), ".ggpreferences")
         elif is_windows():
@@ -514,7 +525,8 @@ class Preferences:
     def run_callbacks(self) -> None:
         """Run all defined callbacks, passing value as argument.
 
-        Should be called after prefs are loaded and UI is ready"""
+        Should be called after prefs are loaded and UI is ready
+        """
         for key, callback in self.callbacks.items():
             if callback is not None:
                 callback(self.get(key))
@@ -536,7 +548,8 @@ class PersistentBoolean(tk.BooleanVar):
         """Initialize persistent boolean.
 
         Args:
-            prefs_key: Preferences key associated with the variable.
+            pref_key: Preferences key associated with the variable.
+
         """
         super().__init__(value=preferences.get(pref_key))
         self.pref_key = pref_key
@@ -556,6 +569,7 @@ class PersistentInt(tk.IntVar):
 
         Args:
             prefs_key: Preferences key associated with the variable.
+
         """
         super().__init__(value=preferences.get(prefs_key))
 
@@ -584,6 +598,7 @@ class PersistentString(tk.StringVar):
 
         Args:
             prefs_key: Preferences key associated with the variable.
+
         """
         super().__init__(value=preferences.get(prefs_key))
         self.trace_add("write", lambda *_args: preferences.set(prefs_key, self.get()))

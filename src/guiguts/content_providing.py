@@ -66,6 +66,7 @@ def check_prep_text_order(importing: bool) -> list[str] | None:
 
     Returns:
         Sorted list of page marks from file, or None if sorting is incorrect
+
     """
     # Get sorted list of page marks
     pg_mark_list = sorted(
@@ -106,7 +107,6 @@ def check_prep_text_order(importing: bool) -> list[str] | None:
 
 def export_prep_text_files() -> None:
     """Export the current file as separate prep text files."""
-
     # Get sorted list of page marks & check the order is correct
     pg_mark_list = check_prep_text_order(importing=False)
     if pg_mark_list is None:
@@ -142,7 +142,6 @@ def export_prep_text_files() -> None:
 
 def import_prep_text_files() -> None:
     """Import the current file as separate prep text files."""
-
     # Close existing file (saving first if user wants to)
     if not the_file().close_file():
         return
@@ -207,7 +206,10 @@ class DehyphenatorCheckerDialog(CheckerDialog):
         """Initialize Dehyphenator dialog.
 
         Args:
-            checker: Dehyphenator Checker controlled by the dialog."""
+            checker: Dehyphenator Checker controlled by the dialog.
+            kwargs: Optional arguments to passs to CheckerDialog.
+
+        """
         super().__init__(
             "Dehyphenation",
             tooltip="\n".join(
@@ -459,7 +461,8 @@ class DehyphenatorChecker:
 class HeadFootViewOptionsDialog(CheckerViewOptionsDialog):
     """Minimal class to identify dialog type.
 
-    This dialog is never displayed."""
+    This dialog is never displayed.
+    """
 
     manual_page = "Content_Providing_Menu#Header/Footer_Removal"
 
@@ -577,7 +580,8 @@ class HeadFootCheckerDialog(CheckerDialog):
 
     def restore_header_footer_list(self) -> None:
         """Remove headers/footers from dialog so that list shows same
-        headers/footers as before re-run."""
+        headers/footers as before re-run.
+        """
         idx_list = []
         # Make list of indexes of entries to be removed
         for idx, entry in enumerate(self.entries):
@@ -670,9 +674,10 @@ class HeadFootChecker:
 
         Args:
             page_num: Page number of this page (starting 1 at beginning of book).
-            prefix: `HeadFootChecker.header_prefix` or `HeadFootChecker.footer_prefix`.
+            hf_prefix: `HeadFootChecker.header_prefix` or `HeadFootChecker.footer_prefix`.
             location: Index of start of potential header/footer line(s)
             non_blank: Index of start of first non-blank header line (same as location for footers)
+
         """
         even_odd = "Odd" if page_num % 2 else "Even"
         error_prefix = f"{even_odd} {hf_prefix}"
@@ -987,14 +992,18 @@ class CPFilteringDialog(CheckerDialog):
             """Return "N-n/d" format fraction from match.
 
             Args:
-                m: Match with whole number in group 1, fraction in group 2."""
+                m: Match with whole number in group 1, fraction in group 2.
+
+            """
             return f"{m.group(1)}-{fractions_map[m.group(2)]}"
 
         def repl_vulgar_frac(m: re.Match[str]) -> str:
             """Return "n/d" format fraction from match.
 
             Args:
-                m: Match with fraction in group 1."""
+                m: Match with fraction in group 1.
+
+            """
             return fractions_map[m.group(0)]
 
         superscripts_map: Final[dict[str, str]] = {
@@ -1015,7 +1024,9 @@ class CPFilteringDialog(CheckerDialog):
             """Return ^2 or ^_{23} format superscript from match.
 
             Args:
-                m: Match with superscript characters in group 1."""
+                m: Match with superscript characters in group 1.
+
+            """
             digits = "".join(superscripts_map[ch] for ch in m.group(0))
             return "^" + digits if len(digits) == 1 else "^{" + digits + "}"
 
@@ -1037,7 +1048,9 @@ class CPFilteringDialog(CheckerDialog):
             """Return x_{23} format subscript from match.
 
             Args:
-                m: Match with subscript characters in group 1."""
+                m: Match with subscript characters in group 1.
+
+            """
             digits = "".join(subscripts_map[ch] for ch in m.group(0))
             return "_{" + digits + "}"
 
@@ -1498,7 +1511,6 @@ class CPFilteringDialog(CheckerDialog):
 
 def cp_show_process_dialog() -> None:
     """Show the Filter/Processing Dialog."""
-
     CPFilteringDialog.show_dialog()
 
 
@@ -1529,7 +1541,8 @@ class CPCharSuitesDialog(ToplevelDialog):
     @classmethod
     def selected_charsuite_check(cls, char: str) -> tuple[list[str], bool]:
         """Return which charsuite(s) character is in (or []) and whether
-        any containing charsuite is enabled."""
+        any containing charsuite is enabled.
+        """
         suites: list[str] = []
         enabled = False
         for suite, chars in character_suites.items():
@@ -1995,7 +2008,6 @@ def cp_list_good_words() -> None:
 
 def cp_fix_empty_pages() -> None:
     """Add "[Blank Page]" to empty pages."""
-
     Busy.busy()
     maintext().undo_block_begin()
     maintext().mark_set("cp_next_page", maintext().start().index())
@@ -2018,8 +2030,7 @@ def cp_fix_empty_pages() -> None:
 
 
 def compress_png_file(command: list[str], src: Path, dest: Path) -> bool:
-    """
-    Compress a single PNG from src → dest.
+    """Compress a single PNG from src → dest.
     Returns True if successful, False otherwise.
     """
     command = [s.replace("$in", str(src)).replace("$out", str(dest)) for s in command]
@@ -2114,7 +2125,6 @@ def cp_compress_pngs() -> None:
 
 def import_tia_ocr_file() -> None:
     """Import the an Abbyy TIA OCR file."""
-
     # Close existing file (saving first if user wants to)
     if not the_file().close_file():
         return
@@ -2141,7 +2151,8 @@ def import_tia_ocr_file() -> None:
 
     def flush_buffer(buffer: list[str]) -> None:
         """Flush the buffer by appending to text file after translating
-        HTML entities and removing unwanted spaces & blank lines."""
+        HTML entities and removing unwanted spaces & blank lines.
+        """
         if not buffer:
             return
         buffer.append("\n")  # Ensure terminating newline - duplicates stripped below

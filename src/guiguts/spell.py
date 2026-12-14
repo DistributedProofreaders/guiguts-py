@@ -1,4 +1,4 @@
-"""Spell checking functionality"""
+"""Spell checking functionality."""
 
 import importlib.resources
 import logging
@@ -45,6 +45,7 @@ class DictionaryNotFoundError(Exception):
     """Raised when no dictionary found to match languages."""
 
     def __init__(self, language: str) -> None:
+        """Initialize Dictionary Not Found Error exception."""
         self.language = language
 
 
@@ -57,6 +58,7 @@ class SpellingError(FindMatch):
         word: Word spelt wrongly.
         frequency: Number of occurrences of word.
         bad_word: True if word is in project's bad word list
+
     """
 
     def __init__(self, index: IndexRowCol, word: str, bad_word: bool) -> None:
@@ -362,6 +364,7 @@ class SpellChecker:
 
         Args:
             default_only: If true, do not load user dictionary if there's a default dictionary.
+
         """
         self.dictionary: dict[str, bool] = {}
         self.language_list = maintext().get_language_list()
@@ -373,6 +376,7 @@ class SpellChecker:
 
         Returns:
             List of spelling errors.
+
         """
         spelling_errors = []
         spelling_counts: dict[str, int] = {}
@@ -457,11 +461,13 @@ class SpellChecker:
 
         Args:
             word: Word to be checked.
+            project_dict: Project dictionary to also be used when checking
 
         Returns:
             SPELL_CHECK_OK_BAD if word is in the bad_words list
             SPELL_CHECK_OK_YES if word is in dictionary
             SPELL_CHECK_OK_NO if neither (wrong spelling)
+
         """
         word_status = self.spell_check_word_apos(word, project_dict)
         # If it's a bad word or in the dictionary, we're done
@@ -536,11 +542,13 @@ class SpellChecker:
 
         Args:
             word: Word to be checked.
+            project_dict: Project dictionary to also be used when checking
 
         Returns:
             SPELL_CHECK_OK_BAD if word is in the bad_words list
             SPELL_CHECK_OK_YES if word is in dictionary
             SPELL_CHECK_OK_NO if neither (wrong spelling)
+
         """
         word_status = self.spell_check_word_case(word, project_dict)
         # If it's a bad word or in the dictionary, we're done
@@ -564,11 +572,13 @@ class SpellChecker:
 
         Args:
             word: Word to be checked.
+            project_dict: Project dictionary to also be used when checking
 
         Returns:
             SPELL_CHECK_OK_BAD if word is in the bad_words list
             SPELL_CHECK_OK_YES if word is in dictionary
             SPELL_CHECK_OK_NO if neither (wrong spelling)
+
         """
         # Check if word is a bad word - case must match for bad words
         if word in project_dict.bad_words:
@@ -608,6 +618,7 @@ class SpellChecker:
         Args:
             lang: Language to be loaded.
             default_only: If default dictionary exists, just load it not user dictionary.
+
         """
         if not lang:  # No language --> empty dictionary
             return
@@ -634,8 +645,8 @@ def get_spell_checker() -> SpellChecker | None:
 
     Returns:
         A SpellChecker object if required dictionary present, otherwise None
-    """
 
+    """
     global _THE_SPELL_CHECKER
 
     # If we already have a spell checker with the wrong languages, delete it
@@ -675,7 +686,6 @@ def spell_check(
     add_global_word_callback: Callable[[str], None],
 ) -> None:
     """Spell check the currently loaded file."""
-
     if not tool_save():
         return
 
@@ -727,7 +737,6 @@ class LanguageFinderDialog(CheckerDialog):
 
     def __init__(self, **kwargs: Any) -> None:
         """Initialize Language Finder dialog."""
-
         super().__init__(
             "Language Finder Results",
             tooltip="\n".join(
@@ -828,7 +837,6 @@ class LanguageFinder:
 
     def __init__(self) -> None:
         """Initialize HTML Language Finder."""
-
         self.dialog = LanguageFinderDialog.show_dialog(
             rerun_command=self.run,
             match_on_highlight=CheckerMatchType.HIGHLIGHT,

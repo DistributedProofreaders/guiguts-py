@@ -1,4 +1,4 @@
-"""Levenshtein edit distance check tool"""
+"""Levenshtein edit distance check tool."""
 
 import importlib.resources
 import logging
@@ -93,7 +93,6 @@ class LevenshteinCheckerDialog(CheckerDialog):
 
 def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
     """Check Levenshtein edit distance between selected file words."""
-
     ####
     # The following are declared and accessed as 'nonlocal' variables
     # by functions defined within the enclosing scope of this top-most
@@ -129,7 +128,7 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
     reject_digits = not preferences.get(PrefKey.LEVENSHTEIN_DIGITS)
 
     def build_header_line(result_tuple: tuple) -> str:
-        """Function to build a header line for display
+        """Function to build a header line for display.
 
         It processes a tuple that contains a pair of words that
         are the required Levenshtein edit distance apart. E.g.
@@ -141,8 +140,8 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
         Returns:
             Formatted string. E.g.
                 Anither (1), anither (2) <-> ANOTHER (1), Another (3), another (7)
-        """
 
+        """
         # The tuple argument contains two lowercase strings.
         suspect_word = result_tuple[0]
         test_word = result_tuple[1]
@@ -189,7 +188,7 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
         return f"{left_part} <-> {right_part}"
 
     def sort_tuples(tuples: list[tuple], key_indx: int) -> list[tuple]:
-        """Utility function to sort a list of tuples
+        """Utility function to sort a list of tuples.
 
         Args:
             tuples: a list of two-element tuples
@@ -197,6 +196,7 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
 
         Returns:
             Input list of tuples sorted on key_indx element of each tuple
+
         """
 
         # Define a key function that returns the desired element of each tuple.
@@ -211,7 +211,7 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
         return sorted_tuples
 
     def get_sorted_list_of_linecol_tuples(word: str) -> list:
-        """Utility function to sort line_number/column_start_index tuples
+        """Utility function to sort line_number/column_start_index tuples.
 
         Enables the reporting of every line on which a word occurs (in any of its
         case forms) by increasing order of line number and column index.
@@ -222,8 +222,8 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
 
         Returns:
             list of sorted tuples.
-        """
 
+        """
         # The 'word' argument is in canonical form. Put the different
         # case versions of the word into 'word_list'.
         word_list = all_words_case_map[word]
@@ -255,7 +255,7 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
         return sorted_tuples
 
     def unpack_and_write_to_dialog(result_tuple: tuple) -> None:
-        """Function for reporting word pair results from distance check
+        """Function for reporting word pair results from distance check.
 
         This function is called once for each pair of words that meet
         the required Levenshtein edit distance criteria. It calls utility
@@ -269,7 +269,6 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
                             word and a lowercase 'good' word against which
                             it was tested.
         """
-
         # The tuple argument contains two lowercase strings; that is,
         # they are the canonical form of each word of the pair being
         # reported.
@@ -350,7 +349,7 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
         checker_dialog.add_footer("=" * 80)
 
     def make_into_strings(index_tuple: tuple, hilite_length: int) -> tuple[str, str]:
-        """Utility function to generate error_start & error_end strings from int values
+        """Utility function to generate error_start & error_end strings from int values.
 
         Args:
             index_tuple: an integer line number and an integer column start index
@@ -358,8 +357,8 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
 
         Return:
             An error_start string (E.g. "18.3" and an error_end string (E.g. "18.9")
-        """
 
+        """
         line_num = str(index_tuple[0])
         col_indx = str(index_tuple[1])
         error_start = f"{line_num}.{col_indx}"
@@ -379,8 +378,8 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
 
         Return:
             A boolean. True if answer is 'No'; i.e. it won't be distance checked
-        """
 
+        """
         # Reject single-letter 'words' as they generate spurious report lines
         if len(word) == 1:
             return True
@@ -586,7 +585,6 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
         entries then the number of pairs of suspect<->good words to consider will approach
         10 million. Processing that number of pairs is very demanding of CPU time.
         """
-
         # As a word may appear many times in a text, and in many case forms, for example
         # 'ANOTHER', 'Another', 'another, each of the two lists is kept as short as
         # possible by containing just a single lowercase instance of the word: 'another'
@@ -693,8 +691,7 @@ def run_levenshtein_check_on_file(project_dict: ProjectDict) -> None:
 
 
 def levenshtein_check(project_dict: ProjectDict) -> None:
-    """Do Levenshtein edit distance checks"""
-
+    """Do Levenshtein edit distance checks."""
     if not tool_save():
         return
 

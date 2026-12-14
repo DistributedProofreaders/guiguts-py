@@ -22,6 +22,7 @@ def run_test(
         base_exp: Name of file containing expected results, e.g. "spell1.txt".
         run_func: Function to run to test the tool.
         dialog_class: Class of dialog that will contain results, or None to use main text.
+
     """
     test_dir = Path(__file__).parent
     input_file = test_dir / "input" / base_in

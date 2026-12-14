@@ -93,6 +93,7 @@ def tool_save() -> bool:
 
     Returns:
         True if OK to continue with intended operation.
+
     """
     if the_file().filename or is_debug():
         return True
@@ -169,7 +170,6 @@ class BasicFixup:
 
     def run(self) -> None:
         """Check the currently loaded file for basic fixup errors."""
-
         if not tool_save():
             return
 
@@ -465,6 +465,8 @@ class PageSeparatorDialog(ToplevelDialog):
 
         Args:
             keep_hyphen: True to keep hyphen when lines are joined.
+            sep_range: IndexRange containing start & end of page separator
+
         """
         # Don't try to join if page ends with "]" or "]*" because that probably means
         # there's a possible mid-para footnote/sidenote/illo at the page end
@@ -524,6 +526,7 @@ class PageSeparatorDialog(ToplevelDialog):
 
         Args:
             num_lines: How many blank lines to use.
+
         """
         if (sep_range := self.find()) is None:
             return
@@ -554,6 +557,7 @@ class PageSeparatorDialog(ToplevelDialog):
 
         Args:
             keep_hyphen: True to keep hyphen when lines are joined.
+
         """
         Busy.busy()
         maintext().undo_block_begin()
@@ -576,6 +580,7 @@ class PageSeparatorDialog(ToplevelDialog):
 
         Args:
             num_lines: How many blank lines to use.
+
         """
         Busy.busy()
         maintext().undo_block_begin()
@@ -598,6 +603,7 @@ class PageSeparatorDialog(ToplevelDialog):
 
         Returns:
             IndexRange containing start & end of separator, or None.
+
         """
         match = maintext().find_match(
             PageSeparatorDialog.SEPARATOR_REGEX,
@@ -625,6 +631,7 @@ class PageSeparatorDialog(ToplevelDialog):
         Returns:
             Updated page separator range (removal of markup may have affected page sep line number)
             and type of block markup removed, if any, e.g. "#", "*", "P", etc.
+
         """
         # Remove consecutive page separators, retaining the last one.
         start = sep_range.start.index()
@@ -807,6 +814,7 @@ def unmatched_brackets() -> None:
 
         Returns:
             Tuple with regex, True if bracket_in was close bracket.
+
         """
         match bracket_in:
             case "(":
@@ -843,6 +851,7 @@ def unmatched_dp_markup() -> None:
 
         Returns:
             Tuple with regex, True if markup_in was close markup.
+
         """
         if markup_in[1] == "/":
             return f"(<{markup_in[2:-1]}>|{markup_in})", True
@@ -897,6 +906,7 @@ def unmatched_html_markup() -> None:
 
         Returns:
             Tuple with regex, True if markup_in was close markup.
+
         """
         mtype = get_tag_type_regex(markup_in)
         return f"(<{mtype}([ \n]([^>]|\n)+)?>|</{mtype}>)", (markup_in[1] == "/")
@@ -941,7 +951,6 @@ def unmatched_html_markup() -> None:
 
 def unmatched_block_markup() -> None:
     """Check for unmatched block markup."""
-
     open_regex = rf"(/{ALL_BLOCKS_REG})(\[\d+)?(\.\d+)?(,\d+)?]? *"
     open_regex_c = re.compile(open_regex)
 
@@ -953,6 +962,7 @@ def unmatched_block_markup() -> None:
 
         Returns:
             Tuple with regex, True if markup_in was close markup.
+
         """
         close = markup_in[1] == "/"
         block_type = markup_in[0] if close else markup_in[1]
@@ -967,6 +977,7 @@ def unmatched_block_markup() -> None:
 
         Args:
             dialog: UnmatchedCheckerDialog to receive error messages.
+
         """
         search_range = maintext().start_to_end()
         prefix = "Badly formed markup: "
@@ -1068,6 +1079,7 @@ def unmatched_markup_check(
         dlg_type: Dialog type to display results in.
         rerun_command: Function to re-run check.
         match_reg: Regex matching open & close markup.
+        match_pair_func: Function returning regex that matches open and close DP markup
         nest_reg: Regex matching markup that is allowed to be nested.
             None means user-controlled via Pref.
         ignore_reg: Regex matching markup that is to be ignored during check.
@@ -1075,8 +1087,8 @@ def unmatched_markup_check(
         additional_check_command: Function to perform extra checks
         equiv_func: Function to check if items are equivalent - defaults to `==`
         within_para: Whether to use a Pref to restrict matching to the current paragraph
-    """
 
+    """
     if not tool_save():
         return
 
@@ -1169,11 +1181,13 @@ def find_match_pair(
     Args:
         match_index: Index of start of match_str in file.
         match_str: String to find the pair of.
-        pair_str: The pair string to search for.
+        match_pair_reg: Regex to match string and its pair.
         reverse: True to search backwards (i.e. given close, look for open).
         nestable: True if markup is allowed to nest.
         restrict_within_para: True to restrict searches to current paragraph.
         ignore_func: Optional function that returns whether to ignore a potential match.
+        equiv_func: Function to check if items are equivalent - defaults to `==`
+
     """
     found = ""
     match_len = len(match_str)
@@ -1239,12 +1253,12 @@ class FractionConvertType(Enum):
 
 
 def fraction_convert(conversion_type: FractionConvertType) -> None:
-    """Convert fractions in selection or whole file, e.g. 1/2 --> ½
+    """Convert fractions in selection or whole file, e.g. 1/2 --> ½.
 
     Args:
         conversion_type: Determines which/how fractions will be converted.
-    """
 
+    """
     unicode_fractions = {
         "1/4": "¼",
         "1/2": "½",
@@ -1387,7 +1401,6 @@ class ProoferCommentChecker:
 
     def __init__(self) -> None:
         """Initialize Proofer Comment checker."""
-
         self.dialog = ProoferCommentCheckerDialog.show_dialog(
             rerun_command=self.run,
             process_command=self.delete_comment,
@@ -1485,7 +1498,6 @@ class ProoferCommentChecker:
 
 def asterisk_check() -> None:
     """Find all asterisks without slashes."""
-
     # Match single or multiple asterisks including when separated by spaces, e.g. thought break
     matches = maintext().find_matches(
         r"\*( *\*)*",
@@ -1599,6 +1611,7 @@ class TextMarkupConvertorDialog(ToplevelDialog):
         Args:
             regex: Regex that matches open/close markup.
             replacement: String to replace markup with.
+
         """
         found = False
         maintext().undo_block_begin()
@@ -1666,13 +1679,15 @@ class TextMarkupConvertorDialog(ToplevelDialog):
 class Scanno(dict):
     """Dictionary to hold info about one scanno type.
 
-    Implemented as a dictionary to aid load from JSON file."""
+    Implemented as a dictionary to aid load from JSON file.
+    """
 
     MATCH = "match"
     REPLACEMENT = "replacement"
     HINT = "hint"
 
     def __init__(self, match: str, replacement: list[str], hint: str) -> None:
+        """Initialize dictionary to hold scanno."""
         self[Scanno.MATCH] = match
         self[Scanno.REPLACEMENT] = replacement
         self[Scanno.HINT] = hint
@@ -1933,6 +1948,7 @@ class ScannoRegexCheckerDialog(CheckerDialog):
 
         Args:
             prev: True for Previous, False for Next, None for neither, i.e. display current scanno
+
         """
         slurp_text = maintext().get_text()
         find_range = IndexRange(maintext().start().index(), maintext().end().index())
@@ -1962,8 +1978,9 @@ class ScannoRegexCheckerDialog(CheckerDialog):
             find_range: Whole range of file
 
         Returns:
-            True if there is at least 1 match for the current scanno."""
+            True if there is at least 1 match for the current scanno.
 
+        """
         match, _ = maintext().find_match_in_range(
             self.scanno_list[self.scanno_number][Scanno.MATCH],
             slurp_text,
@@ -1980,6 +1997,7 @@ class ScannoRegexCheckerDialog(CheckerDialog):
 
         Args:
             update_fields: Set to False if fields should not be updated.
+
         """
         self.reset()
         self.update_count_label(working=True)
@@ -2127,7 +2145,6 @@ class ScannoCheckerDialog(ScannoRegexCheckerDialog):
     @classmethod
     def add_orphan_commands(cls) -> None:
         """Add orphan commands to command palette."""
-
         menubar_metadata().add_checkbutton_orphan(
             "Stealth Scannos, Auto Advance", PrefKey.SCANNOS_AUTO_ADVANCE
         )
@@ -2167,7 +2184,6 @@ class RegexCheckerDialog(ScannoRegexCheckerDialog):
     @classmethod
     def add_orphan_commands(cls) -> None:
         """Add orphan commands to command palette."""
-
         menubar_metadata().add_checkbutton_orphan(
             "Regex Library, Auto Advance", PrefKey.REGEX_LIBRARY_AUTO_ADVANCE
         )
@@ -2573,6 +2589,9 @@ class CurlyQuotesDialog(CheckerDialog):
 
                 Args:
                     prefix: Message prefix.
+                    linebeg: Start of line where quote occurs
+                    lineend: End of line where quote occurs
+
                 """
                 text_range = IndexRange(
                     match.rowcol,
@@ -2740,6 +2759,7 @@ class CurlyQuotesDialog(CheckerDialog):
 
         Args:
             delete: True to just delete space instead of swapping.
+
         """
         entry_index = self.current_entry_index()
         if entry_index is None:
@@ -2873,7 +2893,9 @@ def do_process_with_dict(
     """Process given entry by swapping the selected character for the one in the dict.
 
     Args:
+        checker_entry: Entry being processed
         swap_dict: Dictionary of which character to swap for which.
+
     """
     assert _THE_CURLY_QUOTES_DIALOG is not None
     if not checker_entry.text_range:
@@ -2931,6 +2953,7 @@ def indent_selection(indent: int) -> None:
 
     Args:
         indent: How many spaces to indent.
+
     """
 
     def do_indent(line: int) -> None:
@@ -2951,8 +2974,8 @@ def align_selection(center: bool) -> None:
 
     Args:
         center: True to center, False to right-align.
-    """
 
+    """
     right = preferences.get(PrefKey.WRAP_RIGHT_MARGIN)
 
     def do_align(line: int) -> None:
@@ -2971,7 +2994,6 @@ def align_selection(center: bool) -> None:
 
 def right_align_numbers() -> None:
     """Right align numbers in selection, e.g. ToC."""
-
     right = preferences.get(PrefKey.WRAP_RIGHT_MARGIN)
 
     def number_align(line: int) -> None:
@@ -2994,6 +3016,7 @@ def align_indent(do_func: Callable[[int], None]) -> None:
 
     Args:
         do_func: Function to do the aligning/indenting.
+
     """
     maintext().undo_block_begin()
 
@@ -3014,8 +3037,7 @@ def align_indent(do_func: Callable[[int], None]) -> None:
 
 
 def convert_sequential() -> None:
-    """Replace `[::]` with sequential numbers"""
-
+    """Replace `[::]` with sequential numbers."""
     maintext().undo_block_begin()
     counter = 1
     start = maintext().start().index()
@@ -3028,7 +3050,8 @@ def convert_sequential() -> None:
 def open_ngram() -> None:
     """Open Google Books Ngram viewer, using selected text if any.
     If a single hyphenated word, compare with unhyphenated. Ignores
-    an asterisk following a hyphen and treats as just the hyphen."""
+    an asterisk following a hyphen and treats as just the hyphen.
+    """
     content = re.sub(r"\s+", " ", maintext().selected_text().strip())
     content = content.replace("-*", "-")
     # If single hyphenated word, add non-hyphenated version

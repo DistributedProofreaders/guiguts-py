@@ -1,4 +1,4 @@
-"""Illustration (Illo) or Sidenote (SN) checking, fixing and tidying functionality"""
+"""Illustration (Illo) or Sidenote (SN) checking, fixing and tidying functionality."""
 
 import logging
 import tkinter as tk
@@ -37,12 +37,13 @@ class IlloSNRecord:
         """Initialize IlloSNRecord.
 
         Args:
-            text - text of (first line of) the SN or Illo (if caption present).
-            start - start rowcol of SN or Illo in file.
-            end - end rowcol of SN or Illon in file.
-            mid_para - >0 if Illo or SN record mid-para, <0 if previously mid-para, 0 if neither.
-            hilite_start - start column of highlighting in text.
-            hilite_end - end column of highlighting in text.
+            text: text of (first line of) the SN or Illo (if caption present).
+            start: start rowcol of SN or Illo in file.
+            end: end rowcol of SN or Illon in file.
+            mid_para: >0 if Illo or SN record mid-para, <0 if previously mid-para, 0 if neither.
+            hilite_start: start column of highlighting in text.
+            hilite_end: end column of highlighting in text.
+
         """
         self.text = text
         self.start = start
@@ -53,9 +54,10 @@ class IlloSNRecord:
 
 
 class SelectedIlloSNRecord:
-    """Record of start & end line numbers (e.g. '5.0') for selected Illo or SN record"""
+    """Record of start & end line numbers (e.g. '5.0') for selected Illo or SN record."""
 
     def __init__(self, first: str, last: str) -> None:
+        """Initialize line number record for selected Illo/SN."""
         self.first_line_num = first
         self.last_line_num = last
 
@@ -65,7 +67,6 @@ class IlloSNCheckerDialog(CheckerDialog):
 
     def __init__(self, tag_type: str, **kwargs: Any) -> None:
         """Initialize Illo or Sidenote Checker dialog."""
-
         super().__init__(
             f"{tag_type} Check Results",
             tooltip="\n".join(
@@ -149,6 +150,7 @@ class IlloSNChecker:
         Returns:
             Line number index of first line of the record; e.g. '5.0'
             Line number index of last line of the record; e.g. '6.14'
+
         """
         # We built a list of Illo or SN records with start/end RowCol details.
         records = self.get_illosn_records()
@@ -162,7 +164,9 @@ class IlloSNChecker:
         """Get the index of the selected Illo or SN record.
 
         Returns:
-            Index into self.illosn_records array, negative if none selected."""
+            Index into self.illosn_records array, negative if none selected.
+
+        """
         cur_idx = self.checker_dialog.current_entry_index()
         if cur_idx is None:
             return -1
@@ -189,10 +193,12 @@ class IlloSNChecker:
         formatting of Illo and SN tags in the file.
 
         Args:
-            start - the start RowCol Index of the Illo or SN record.
+            start: the start RowCol Index of the Illo or SN record.
+            end: the start RowCol Index of the Illo or SN record.
 
         Returns:
             True if a 'hidden' mid-paragraph sidenote or other anomaly, False otherwise.
+
         """
         # An Illo or SN record is normally separated from other file lines by
         # a blank line above and below or one of those blank lines replaced
@@ -334,6 +340,7 @@ class IlloSNChecker:
             selected_checker_entry_index: Index of selected entry
             mid_para_list: List of mid-para flags of illos/sns before movement
             hidden_list: list of hiddenness of illos/sns before movement
+
         """
         # Update illosn_records list
         self.run_check(tag_type)
@@ -416,6 +423,7 @@ class IlloSNChecker:
 
         Returns:
             new value for index.
+
         """
         mark = self.checker_dialog.mark_from_rowcol(IndexRowCol(old_index))
         try:
@@ -453,6 +461,7 @@ def move_selection_up(tag_type: str) -> None:
 
     Args:
         tag_type: a string which is either "Sidenote" or "Illustration".
+
     """
     checker = _THE_ILLO_CHECKER if tag_type == "Illustration" else _THE_SN_CHECKER
     assert checker is not None
@@ -591,6 +600,7 @@ def move_selection_down(tag_type: str) -> None:
 
     Args:
         tag_type: a string which is either "Sidenote" or "Illustration".
+
     """
     checker = _THE_ILLO_CHECKER if tag_type == "Illustration" else _THE_SN_CHECKER
     assert checker is not None
@@ -739,7 +749,7 @@ def move_selection_down(tag_type: str) -> None:
 
 
 def get_page_breaks(start: str, end: str) -> tuple[list[str], list[str]]:
-    """Return list of page marks between start and end (inclusive)"""
+    """Return list of page marks between start and end (inclusive)."""
     mark_list = []
     pagesep_list = []
     mark = start
@@ -762,6 +772,7 @@ def illosn_check(tag_type: str) -> None:
 
     Args:
         tag_type: which tag to check for - "Illustration" or "Sidenote"
+
     """
     global _THE_ILLO_CHECKER
     global _THE_SN_CHECKER
@@ -807,7 +818,9 @@ def display_illosn_entries(tag_type: str, hidden_list: list[bool]) -> None:
     """(Re-)display the requested Illo/SN tag types in the checker dialog.
 
     Args:
-        tag_type: which tag to check for - "Illustration" or "Sidenote"
+        tag_type: which tag to check for - "Illustration" or "Sidenote".
+        hidden_list: List of flags indicating which entries have been hidden.
+
     """
     assert tag_type in ("Illustration", "Sidenote")
     the_checker = _THE_ILLO_CHECKER if tag_type == "Illustration" else _THE_SN_CHECKER
