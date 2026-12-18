@@ -1,6 +1,7 @@
 """Common code/classes relating to Tk widgets."""
 
 import contextlib
+import datetime
 import os.path
 import tkinter as tk
 import webbrowser
@@ -661,14 +662,35 @@ class PathnameCombobox(Combobox):
         display the widest entry, so all entries are visible.
         And show tail end of file path.
         """
+        print(
+            f"{datetime.datetime.now().time()} - dropdown_width_configure 1", flush=True
+        )
         values = self.cget("values")
+        print(
+            f"{datetime.datetime.now().time()} - dropdown_width_configure 2", flush=True
+        )
         longest = max((str(value) for value in values), key=len, default="1")
+        print(
+            f"{datetime.datetime.now().time()} - dropdown_width_configure 3", flush=True
+        )
 
         font = tk_font.nametofont(str(self.cget("font")))
+        print(
+            f"{datetime.datetime.now().time()} - dropdown_width_configure 4", flush=True
+        )
         width = max(0, font.measure(longest.strip() + "pad") - self.winfo_width())
+        print(
+            f"{datetime.datetime.now().time()} - dropdown_width_configure 5", flush=True
+        )
 
         themed_style().configure("TCombobox", postoffset=(0, 0, width, 0))
+        print(
+            f"{datetime.datetime.now().time()} - dropdown_width_configure 6", flush=True
+        )
         self.xview_moveto(1.0)
+        print(
+            f"{datetime.datetime.now().time()} - dropdown_width_configure 7", flush=True
+        )
 
     def update_callback(self, value: str) -> None:
         """Update dropdown width and tooltip when value is updated."""
