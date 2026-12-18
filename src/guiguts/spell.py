@@ -733,7 +733,7 @@ def spell_check(
 class LanguageFinderDialog(CheckerDialog):
     """HTML Language Finder dialog."""
 
-    manual_page = "Tools_Menu#LanguageFinder"
+    manual_page = "HTML_Menu#Language_Finder"
 
     def __init__(self, **kwargs: Any) -> None:
         """Initialize Language Finder dialog."""
