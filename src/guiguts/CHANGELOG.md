@@ -1,6 +1,25 @@
 # Changelog
 
 
+## Version 2.1.13
+
+- By default, PPcomp no longer considers `<strong>` HTML markup and
+  `=strong text=` text markup to be different
+- HTML-->HTML Links/Anchors-->Insert Anchor at Selection now treats line breaks
+  in selected text like spaces, replacing them with underscores
+- Additional developer `ruff` checks added for consistency with other DP python
+- Developer `pylint` tool removed since linting now done by `ruff`
+- Developer `mypy` tool replaced with `ty` 
+
+### Bug fixes
+
+- HTML generation did not mark up section headings correctly if Multiline
+  Chapter Headings and Single Line Section Headings were both turned on
+- Help for Language Finder dialog opened an incorrect manual page
+- Bug in Tcl/Tk, revealed in Python 3.15.1 and above, caused segfault on Macs
+  when using certain dropdown menus
+
+
 ## Version 2.1.12
 
 - Language Finder tool added, allowing identification and HTML `lang` markup
