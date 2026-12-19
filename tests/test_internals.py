@@ -1,8 +1,11 @@
 """Test functions."""
 
+from tkinter import ttk
+
 from guiguts.application import Guiguts
 from guiguts.file import File
 from guiguts.preferences import PrefKey, preferences
+from guiguts.root import root
 from guiguts.utilities import (
     _is_system,
     is_mac,
@@ -11,6 +14,7 @@ from guiguts.utilities import (
     process_accel,
     process_label,
 )
+from guiguts.widgets import ToolTip
 
 
 def test_which_os(guiguts_app: Guiguts) -> None:
@@ -67,3 +71,24 @@ def test_mainwindow(guiguts_app: Guiguts) -> None:
     accel, event = process_accel("Shift+Ctrl+Z")
     assert accel == "Shift+Ctrl+Z"
     assert event == "<Shift-Control-Z>"
+
+
+def test_tooltip(guiguts_app: Guiguts) -> None:  # pylint: disable=unused-argument
+    """Test changing a tooltip's message, and destroying the tooltip."""
+    widget = ttk.Label(root())
+    tooltip = ToolTip(widget, "before")
+    tooltip.set_msg("no window yet")
+    assert tooltip.tooltip_window is None
+    tooltip.on_leave()  # Creates the hidden tooltip window
+    window = tooltip.tooltip_window
+    assert window is not None and tooltip.label is not None
+    assert tooltip.label["text"] == "no window yet"
+    tooltip.set_msg("after")
+    assert tooltip.tooltip_window is window
+    assert window.winfo_exists()
+    assert tooltip.label["text"] == "after"
+    tooltip.destroy()
+    assert not window.winfo_exists()
+    for sequence in ("<Enter>", "<Leave>", "<ButtonRelease>"):
+        assert not widget.bind(sequence).strip()
+    widget.destroy()
