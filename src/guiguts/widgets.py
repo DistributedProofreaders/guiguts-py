@@ -674,9 +674,10 @@ class PathnameCombobox(Combobox):
         """Update dropdown width and tooltip when value is updated."""
         if self.winfo_exists():
             self.dropdown_width_configure()
-            with contextlib.suppress(tk.TclError):  # OK if tooltip doesn't exist
-                self.tooltip.destroy()
-            self.tooltip = ToolTip(self, value)
+            # Don't destroy & recreate the tooltip here. With Tk 9.0.5 on macOS, a
+            # combobox selection can be processed while Tk is in the middle of
+            # withdrawing the tooltip window, and destroying it then is a segfault.
+            self.tooltip.set_msg(value)
 
     def validate_history(self) -> None:
         """Validate the history list, checking paths exist."""
@@ -1020,6 +1021,7 @@ class ToolTip:
         self.msg = msg
         self.width = self.height = 0
         self.tooltip_window: tk.Toplevel | None = None
+        self.label: ttk.Label | None = None
         self.enter_bind = self.widget.bind("<Enter>", self.on_enter, add="+")
         self.leave_bind = self.widget.bind("<Leave>", self.on_leave, add="+")
         self.press_bind = self.widget.bind("<ButtonRelease>", self.on_leave, add="+")
@@ -1036,13 +1038,23 @@ class ToolTip:
         self.tooltip_window.geometry("+-1000+-1000")
         frame = ttk.Frame(self.tooltip_window, borderwidth=1, relief=tk.SOLID)
         frame.grid(padx=1, pady=1)
-        ttk.Label(frame, text=self.msg).grid()
+        self.label = ttk.Label(frame, text=self.msg)
+        self.label.grid()
         self.tooltip_window.update_idletasks()
-        self.width = self.tooltip_window.winfo_width()
-        self.height = self.tooltip_window.winfo_height()
         # Hide tooltip then make non-transparent for later use
         self.tooltip_window.withdraw()
         self.tooltip_window.wm_attributes("-alpha", 1.0)
+
+    def set_msg(self, msg: str) -> None:
+        """Change the text of the tooltip, keeping any existing tooltip window.
+
+        Args:
+            msg: New string to display in tooltip.
+
+        """
+        self.msg = msg
+        if self.label is not None and self.label.winfo_exists():
+            self.label["text"] = msg
 
     def on_enter(self, _event: tk.Event) -> None:
         """When mouse enters widget, prepare to show tooltip."""
@@ -1080,6 +1092,10 @@ class ToolTip:
             return
         self._create_tooltip()
         assert self.tooltip_window is not None
+        # Message may have changed, so get up-to-date size
+        self.tooltip_window.update_idletasks()
+        self.width = self.tooltip_window.winfo_reqwidth()
+        self.height = self.tooltip_window.winfo_reqheight()
         if self.use_pointer_pos:
             x_pos = self.widget.winfo_pointerx() + 20
             y_pos = self.widget.winfo_pointery() + 10
@@ -1116,7 +1132,7 @@ class ToolTip:
             if self.widget.winfo_exists():
                 unbind_from(self.widget, "<Enter>", self.enter_bind)
                 unbind_from(self.widget, "<Leave>", self.leave_bind)
-                unbind_from(self.widget, "<ButtonPress>", self.press_bind)
+                unbind_from(self.widget, "<ButtonRelease>", self.press_bind)
         except KeyError:
             pass  # OK if binding hasn't happened yet
         if self.tooltip_window is not None:
