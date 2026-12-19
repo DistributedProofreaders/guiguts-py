@@ -1328,6 +1328,8 @@ def make_anchor_id(string: str) -> str:
     # Remove super/subscripted text as well as other HTML markup
     string = re.sub("<su[bp]>.+?</subp>", "", string)
     string = re.sub(r"</?[\p{Letter}\p{Number}]+?>", "", string)
+    # Treat newlines as spaces
+    string = string.replace("\n", " ")
     # Remove anything else undesirable
     string = re.sub(r"[^-_\p{Letter}\p{Number}\p{Separator}]", "", string)
     # Replace spaces, etc. with _
