@@ -2126,7 +2126,10 @@ class EbookmakerCheckerAPI:
         except requests.exceptions.RequestException as exc:
             report_exception("Ebookmaker request failed.", exc)
             return
-        # Check if HTTP request was unsuccessful
+        except Exception as exc:
+            report_exception(f"Unexpected error during request to {url}.", exc)
+            return  # Check if HTTP request was unsuccessful
+
         try:
             response.raise_for_status()
         except (
