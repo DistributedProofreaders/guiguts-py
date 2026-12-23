@@ -178,7 +178,7 @@ class File:
         self._project_id = value
 
     @property
-    def languages(self) -> Any:
+    def languages(self) -> str:
         """Languages of currently loaded file.
 
         Multiple languages are separated by "+"
@@ -812,7 +812,9 @@ class File:
         Multiple languages may be separated by any non-word character
         which will be converted to "+"
         """
-        languages = askstring(maintext(), "Set Language(s)", "Language(s)")
+        languages = askstring(
+            maintext(), "Set Language(s)", "Language(s)", default=self.languages
+        )
         if languages:
             lang_list = re.split(r"\W", languages)
             lang_list2 = [lang for lang in lang_list if lang]
