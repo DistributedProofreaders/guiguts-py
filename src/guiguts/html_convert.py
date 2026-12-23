@@ -1231,7 +1231,7 @@ def allow_default_css() -> bool:
 
 
 def get_css_filenames() -> list[str]:
-    """Return list of available css files for the CSS submenu"""
+    """Return list of available css files for the CSS submenu."""
     user_css_dir = Path(preferences.prefsdir, "css")
     user_css_files = {f.name for f in user_css_dir.glob("*.css")}
     if allow_default_css():
