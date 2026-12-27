@@ -1378,6 +1378,7 @@ class Guiguts:
         html_menu.add_button("~Unmatched HTML Tags", unmatched_html_markup)
         html_menu.add_button("HTML Lin~k Checker", lambda: HTMLLinkChecker().run())
         html_menu.add_button("~PPhtml", lambda: PPhtmlChecker().run())
+        html_menu.add_button("HTML5 Validato~r (local installation)", lambda: HTMLValidator().runlocal())
         html_menu.add_button("HTML5 ~Validator (online)", lambda: HTMLValidator().run())
         html_menu.add_button("~CSS Validator (online)", lambda: CSSValidator().run())
         html_menu.add_separator()
