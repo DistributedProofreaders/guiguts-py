@@ -1,33 +1,34 @@
-"""Footnote checking, fixing and tidying functionality"""
+"""Footnote checking, fixing and tidying functionality."""
 
 import logging
-from enum import StrEnum, auto
 import tkinter as tk
+from enum import StrEnum, auto
 from tkinter import ttk
-from typing import Optional, Any
+from typing import Any
+
 import regex as re
-import roman  # type: ignore[import-untyped]
+import roman
 
 from guiguts.checkers import CheckerDialog, CheckerEntry, CheckerMatchType
 from guiguts.file import the_file
 from guiguts.maintext import maintext
 from guiguts.misc_tools import tool_save
 from guiguts.preferences import (
-    PersistentString,
-    PersistentInt,
     PersistentBoolean,
+    PersistentInt,
+    PersistentString,
     PrefKey,
     preferences,
 )
 from guiguts.utilities import (
-    IndexRowCol,
     IndexRange,
+    IndexRowCol,
 )
 from guiguts.widgets import Busy, ToolTip
 
 logger = logging.getLogger(__package__)
 
-_THE_FOOTNOTE_CHECKER: Optional["FootnoteChecker"] = None
+_THE_FOOTNOTE_CHECKER: "FootnoteChecker | None" = None
 
 INSERTION_MARK_PREFIX = "Shadow"
 UNPAIRED_ANCHOR_PREFIX = "UNPAIRED ANCHOR: "
@@ -58,12 +59,13 @@ class AnchorRecord:
         """Initialize AnchorRecord.
 
         Args:
-            text - Text of the anchor.
-            start - Start rowcol of anchor in file.
-            end - End rowcol of anchor in file.
-            hilite_start - Start column of highlighting in text.
-            hilite_end - End column of highlighting in text.
-            fn_index - Index into footnotes array of linked footnote.
+            text: Text of the anchor.
+            start: Start rowcol of anchor in file.
+            end: End rowcol of anchor in file.
+            hilite_start: Start column of highlighting in text.
+            hilite_end: End column of highlighting in text.
+            fn_index: Index into footnotes array of linked footnote.
+
         """
         self.text = text
         self.start = start
@@ -83,17 +85,18 @@ class FootnoteRecord:
         end: IndexRowCol,
         hilite_start: int,
         hilite_end: int,
-        an_index: Optional[int],
+        an_index: int | None,
     ) -> None:
         """Initialize FootnoteRecord.
 
         Args:
-            text - Text of the footnote.
-            start - Start rowcol of footnote in file.
-            end - End rowcol of footnote in file.
-            hilite_start - Start column of highlighting in text.
-            hilite_end - End column of highlighting in text.
-            an_index - Index into anchors array of linked anchor.
+            text: Text of the footnote.
+            start: Start rowcol of footnote in file.
+            end: End rowcol of footnote in file.
+            hilite_start: Start column of highlighting in text.
+            hilite_end: End column of highlighting in text.
+            an_index: Index into anchors array of linked anchor.
+
         """
         self.text = text
         self.start = start
@@ -110,7 +113,7 @@ class FootnoteChecker:
         """Initialize footnote checker."""
         self.fn_records: list[FootnoteRecord] = []
         self.an_records: list[list[AnchorRecord]] = []
-        self.checker_dialog: "FootnoteCheckerDialog" = checker_dialog
+        self.checker_dialog: FootnoteCheckerDialog = checker_dialog
         self.fn_check_errors = False
         self.fns_have_been_moved = False
 
@@ -134,22 +137,13 @@ class FootnoteChecker:
             lz_index: index of position at which to add LZ header.
         """
         # If the insert point is a blank line immediately after a Page Marker,
-        # place the insert point at the start of the Page Marker as GG1 does. If
-        # Page Markers have been removed then look for a page mark at the insertion
-        # point and place the insertion point before that page mark. Recall that
-        # the gravity setting used for marks is tk.RIGHT.
+        # place the insert point at the start of the Page Marker as GG1 does.
         #
         # Get line immediately before the insertion point. We'll test below if it
         # is a Page Marker record.
         line_before = maintext().get(
             f"{lz_index} -1l linestart", f"{lz_index} -1l lineend"
         )
-        # Get page mark if we are relying on page marks because Page Separator Fixup
-        # has been run.
-        prev_page_mark = maintext().page_mark_previous(lz_index)
-        # Set 'prev_page_mark' to be lz_index if it's not a page mark.
-        if not maintext().is_page_mark(prev_page_mark):
-            prev_page_mark = lz_index
         if line_before[0:11] == "-----File: ":
             lz_index = maintext().rowcol(f"{lz_index} -1l linestart").index()
         maintext().insert(f"{lz_index} -1c", "\n\n\n" + "FOOTNOTES:")
@@ -179,7 +173,7 @@ class FootnoteChecker:
         blank_line_inserted = False
         # Initialise start position of mark search.
         mark_name = old_end_of_file
-        while mark_name := maintext().mark_next(mark_name):  # type: ignore[assignment]
+        while mark_name := maintext().mark_next(mark_name):
             if mark_name.startswith(mark_prefix):
                 maintext().mark_unset(mark_name)
                 maintext().insert(old_end_of_file, "\n")
@@ -202,7 +196,7 @@ class FootnoteChecker:
         for fn_record in fn_records:
             fn_cur_end = fn_record.end.index()
             mark_name = fn_cur_end
-            while mark_name := maintext().mark_next(mark_name):  # type: ignore[assignment]
+            while mark_name := maintext().mark_next(mark_name):
                 if mark_name.startswith(mark_prefix):
                     save_name = mark_name
                     if maintext().compare(fn_cur_end, "==", save_name):
@@ -221,7 +215,7 @@ class FootnoteChecker:
         for fn_record in fn_records:
             fn_cur_end = fn_record.end.index()
             mark_name = fn_cur_end
-            while mark_name := maintext().mark_next(mark_name):  # type: ignore[assignment]
+            while mark_name := maintext().mark_next(mark_name):
                 if mark_name.startswith(mark_prefix):
                     save_name = mark_name
                     if maintext().compare(fn_cur_end, "==", save_name):
@@ -246,8 +240,8 @@ class FootnoteChecker:
             # A LZ header is unused if it's not followed by a blank line then a line beginning
             # with '[Footnote '.
             if (
-                not maintext().get(f"{indx} +2l linestart", f"{indx} +2l lineend")[0:10]
-                == "[Footnote "
+                maintext().get(f"{indx} +2l linestart", f"{indx} +2l lineend")[0:10]
+                != "[Footnote "
             ):
                 # A LZ header is always preceeded by one or two blank lines. Remove them and
                 # the LZ header.
@@ -302,12 +296,12 @@ class FootnoteChecker:
 
         Returns:
             The corresponding alphabetic formhe label/index.
+
         """
         label -= 1
         _single = label % 26
         _double = int((label - 26) / 26) % 26
         _triple = int((label - 26 - 676) / 676) % 26
-        #
         single_ch = chr(65 + _single)
         double_ch = (chr(65 + _double)) if label >= 26 else ""
         triple_ch = (chr(65 + _triple)) if label >= (676 + 26) else ""
@@ -321,6 +315,7 @@ class FootnoteChecker:
 
         Returns:
             The index into dialog entries of the footnote, negative if not found.
+
         """
         fn_start = fn_record.start
         for entry_index, entry_record in enumerate(self.checker_dialog.entries):
@@ -338,6 +333,7 @@ class FootnoteChecker:
 
         Returns:
             The index into dialog entries of the anchor, negative if not found.
+
         """
         an_start = an_record.start
         for entry_index, entry_record in enumerate(self.checker_dialog.entries):
@@ -352,6 +348,7 @@ class FootnoteChecker:
 
         Returns:
             Index into self.fn_records array, negative if none selected.
+
         """
         cur_idx = self.checker_dialog.current_entry_index()
         if cur_idx is None:
@@ -371,7 +368,8 @@ class FootnoteChecker:
 
     def enable_disable_buttons(self) -> None:
         """Helper function to enable/disable buttons. Some buttons are
-        disabled if their operation could corrupt the file."""
+        disabled if their operation could corrupt the file.
+        """
         if not self.checker_dialog.winfo_exists():
             return
 
@@ -429,28 +427,46 @@ class FootnoteChecker:
             else:
                 colon_pos = colon_match.rowcol
             end_point = colon_pos
+
             # Find closing square bracket - allow open/close bracket within footnote
+            # Only search as far as the next footnote
+            # (cf html_convert.py:html_convert_footnotes)
+            line_below = maintext().rowcol(f"{end_point.index()}+1l linestart")
+            if search_end_match := maintext().find_match(
+                match_regex,
+                IndexRange(line_below, search_range.end),
+                regexp=True,
+                nocase=True,
+            ):
+                search_end_rowcol = search_end_match.rowcol
+            else:
+                search_end_rowcol = maintext().end()
             end_match = None
-            nested = False
+            nesting_depth = 0
             while True:
                 end_match = maintext().find_match(
-                    "[][]", IndexRange(end_point, maintext().end()), regexp=True
+                    "[][]", IndexRange(end_point, search_end_rowcol), regexp=True
                 )
                 if end_match is None:
                     break
                 end_point = maintext().rowcol(f"{end_match.rowcol.index()}+1c")
                 if maintext().get_match_text(end_match) == "]":
-                    if not nested:
+                    # Assume we've found the end if we find a close bracket and we
+                    # weren't nested, or if it's "]*", marking end of continued footnote
+                    if maintext().get(f"{end_match.rowcol.index()}+1c") == "*":
+                        # Clear previous nesting - assume "]*" is genuine end
+                        nesting_depth = 0
+                    if nesting_depth == 0:
                         break  # Found the one we want
-                    nested = False  # Closing nesting
+                    nesting_depth -= 1  # Closing nesting
                 else:
-                    if nested:
-                        end_match = None  # Not attempting to handle double nesting
-                        break
-                    nested = True  # Opening nesting
+                    nesting_depth += 1  # Opening nesting
 
-            # If closing [ not found, use end of line
-            if end_match is None:
+            # If nesting non-zero, or closing [ not found, something's wrong
+            assert nesting_depth >= 0  # depth < 0 can never happen
+            if nesting_depth > 0 or end_match is None:
+                logger.error(f'Unclosed "[" in footnote beginning at line {start.row}')
+                # Still need an end point - use end of line
                 end_point = maintext().rowcol(f"{start.row}.end")
 
             # Get label of footnote, e.g. "[Footnote 4:..." has label "4"
@@ -650,6 +666,7 @@ def next_footnote(direction: str) -> None:
 
     Args:
         direction: "back" to previous FN or "forward" to next FN.
+
     """
     assert _THE_FOOTNOTE_CHECKER is not None
     cur_fn_index = _THE_FOOTNOTE_CHECKER.get_selected_fn_index()
@@ -788,7 +805,6 @@ def reindex() -> None:
                 label = str(new_index)
 
             maintext().replace(an_start, an_end, f"[{label}]")
-        #
         fn_record = fn_records[index]
         label_start = fn_record.hilite_start + 9
         label_end = fn_record.hilite_end
@@ -804,7 +820,7 @@ def reindex() -> None:
     _THE_FOOTNOTE_CHECKER.enable_disable_buttons()
 
 
-def autoset_end_lz() -> None:
+def autoset_end_lz(blank_lines: int = 4) -> None:
     """Insert a 'FOOTNOTES:' LZ header line at end of file."""
     assert _THE_FOOTNOTE_CHECKER is not None
     maintext().undo_block_begin()
@@ -813,7 +829,10 @@ def autoset_end_lz() -> None:
     if maintext().get(f"{end_of_file} linestart", f"{end_of_file} lineend") != "":
         _THE_FOOTNOTE_CHECKER.add_blank_line_at_eof()
     end_of_file = maintext().end().index()
-    _THE_FOOTNOTE_CHECKER.set_lz(end_of_file)
+    # Adjust end to mean last non-blank line
+    if last_char := maintext().search(r"\S", "end", backwards=True, regexp=True):
+        end_of_file = maintext().index(f"{last_char} lineend")
+    maintext().insert(end_of_file, blank_lines * "\n" + "\nFOOTNOTES:\n")
 
 
 def autoset_chapter_lz() -> None:
@@ -837,8 +856,6 @@ def autoset_chapter_lz() -> None:
     end_of_file = maintext().end().index()
     if maintext().get(f"{end_of_file} linestart", f"{end_of_file} lineend") != "":
         _THE_FOOTNOTE_CHECKER.add_blank_line_at_eof()
-    # Append LZ header to end of file to catch footnotes in the last chapter
-    autoset_end_lz()
     # Set search range for finding 'chapter breaks'. Look for them from the
     # start of the first anchor rather than after the first 200 lines as
     # in GG1.
@@ -878,6 +895,9 @@ def autoset_chapter_lz() -> None:
             # Advance to avoid finding same blank line again.
             restart_point = maintext().rowcol(f"{start_index} +1l")
         search_range = IndexRange(restart_point, maintext().end())
+
+    # Append LZ header to end of file to catch footnotes in the last chapter
+    autoset_end_lz(blank_lines=2)
 
     # The file has changed so rebuild AN/FN records and refresh dialog.
     _THE_FOOTNOTE_CHECKER.run_check()
@@ -1052,7 +1072,7 @@ def move_footnotes_to_paragraphs() -> None:
         # the latter is deleted then any footnotes moved to those insertion marks
         # will be located on the wrong page; i.e. they will end up at the start of
         # the following page.
-        while mark_name := maintext().mark_next(mark_name):  # type: ignore[assignment]
+        while mark_name := maintext().mark_next(mark_name):
             if mark_name.startswith(mark_prefix):
                 # On same line?
                 if maintext().compare(fn_cur_end, "==", mark_name):
@@ -1284,7 +1304,6 @@ class FootnoteCheckerDialog(CheckerDialog):
 
     def __init__(self, **kwargs: Any) -> None:
         """Initialize Footnote Fixup dialog."""
-
         super().__init__(
             "Footnote Check Results",
             tooltip="\n".join(
@@ -1317,7 +1336,7 @@ class FootnoteCheckerDialog(CheckerDialog):
             textvariable=PersistentInt(PrefKey.FOOTNOTE_LIMIT_LINES),
             validate=tk.ALL,
             validatecommand=(
-                self.register(lambda val: val.isdigit() and int(val) > 0 or not val),
+                self.register(lambda val: (val.isdigit() and int(val) > 0) or not val),
                 "%P",
             ),
         )
@@ -1540,10 +1559,12 @@ class FootnoteCheckerDialog(CheckerDialog):
         from CheckerDialog class to just return "f" or "a".
 
         Args:
+            entry: Message entry whose text is required.
             match_on_highlight: Match type - unused
 
         Returns:
             "f" or "a"
+
         """
         if entry.hilite_start is not None and entry.hilite_end is not None:
             return (
@@ -1588,10 +1609,11 @@ def check_fn_string(fn_record: FootnoteRecord) -> str:
     NB Only looks at the start of (the first line of) the footnote.
 
     Args:
-        footnote_record: record of a footnote in the file.
+        fn_record: record of a footnote in the file.
 
     Returns:
         str: 'OK' if FN conformant else an error description.
+
     """
     # GG1 fixes the next two typos but GG2 just flags them as for any other error.
     if fn_record.text[0:2] == "[ ":

@@ -1,6 +1,119 @@
 # Changelog
 
 
+## Version 2.1.13
+
+- By default, PPcomp no longer considers `<strong>` HTML markup and
+  `=strong text=` text markup to be different
+- HTML-->HTML Links/Anchors-->Insert Anchor at Selection now treats line breaks
+  in selected text like spaces, replacing them with underscores
+- Additional developer `ruff` checks added for consistency with other DP python
+- Developer `pylint` tool removed since linting now done by `ruff`
+- Developer `mypy` tool replaced with `ty` 
+
+### Bug fixes
+
+- HTML generation did not mark up section headings correctly if Multiline
+  Chapter Headings and Single Line Section Headings were both turned on
+- Help for Language Finder dialog opened an incorrect manual page
+- Bug in Tcl/Tk, revealed in Python 3.15.1 and above, caused segfault on Macs
+  when using certain dropdown menus
+
+
+## Version 2.1.12
+
+- Language Finder tool added, allowing identification and HTML `lang` markup
+  of words that exist in one language dictionary, but not in others
+- Apostrophe display added to Word Frequency, listing words that contain
+  apostrophes, and marking suspect words that also appear without apostrophes
+- Some duplicates removed from `misspelled.json` scannos file
+- Use of `w100` class removed from image code, since it is no longer necessary
+  and triggers a Calibre bug
+- "Repeated words" stealth scanno has been improved to detect words repeated
+  across line break
+- Unicode `Minus Sign` (U+2212) is converted to hyphen in ppcomp when
+  appropriate to reduce unnecessary differences
+- GG2 calls to ebookmaker API now identified via `user-agent` header
+- Developer tools `black` and `flake8` replaced with `ruff` 
+
+### Bug fixes
+
+- HTML Link Checker did not detect background images correctly if they were
+  specified using a class in the style block
+- Word Frequency could generate an exception related to the Suspects Only flag
+- Zip files sent to ebookmaker could have followed symlinks - now ignored
+- Invalid URLs returned by ebookmaker API were not trapped
+
+
+## Version 2.1.11
+
+- Documentation on how to create a GG2 release added to README
+
+### Bug fixes
+
+- Long lines of poetry were wrapped, but ignored additional line indents
+
+
+## Version 2.1.10
+
+- Align Top/Bottom buttons added to ASCII Tables dialog - these can be used
+  on a column after setting column widths and wrap alignments
+- `/P[8.4,50]`-style extended margin markup has been added for poetry
+- Ctrl-Home/End (Cmd-Up/Down on Macs) saves the current location, so that
+  "Back" can return there
+- A few more exceptions have been added to the Content Providing scannos and
+  filter features to avoid false positives
+- Content Providing menu has been re-ordered to match process order
+- `ob` has been removed from the default English dictionary
+
+### Bug fixes
+
+- End of file "FOOTNOTES" heading was marked up with `<h3>` rather than `<h2>`
+- Short abbreviations without vowels, e.g. `Mr.`, were being queried in
+  bookloupe
+- `autotable` class was being used by HTML AutoTable despite having been
+  removed from default header file
+- HTML generation of footnotes did not cope with embedded `[` or `]` in the
+  same way Footnote Fixup did
+- `<p>` pagenum markup sometimes appeared within `h2` markup
+- `Hide Python` on macOS with Tk9 was not hiding Guiguts
+
+
+## Version 2.1.9
+
+- HTML Auto-Table now supports using list/flex markup for simple layouts that
+  are more accessible as lists
+
+### Bug fixes
+
+- Square brackets within footnotes could cause "Join to Previous" to fail with
+  no warning; code now copes with more cases, and gives error if unable to cope
+- Using left/right arrow keys in split screen view sometimes worked incorrectly
+
+
+## Version 2.1.8
+
+- Opening block markup, e.g. `/P` or `/#[8.4,64]` can have a class name
+  enclosed in braces appended - the class name will be added to the relevant
+  HTML element during autogeneration 
+- Word Frequency Character Count notes if two different letters could be
+  easily confused visually, e.g. Latin A and Greek Alpha
+- A new shadow command to center the insert cursor in the text view has been
+  added, allowing the user to bind a key to this behavior
+- Configure Guiguts to work with Python 3.15 on all platforms
+- Ensure combining characters are displayed in a way that is helpful for PPing
+- Tooltips are no longer displayed over the top of checker dialog message lists
+
+### Bug fixes
+
+- If footnote numbering restarted for each chapter, the HTML generated was not
+  correct
+- Content Providing Filter to convert multiple spaces to a single space only
+  converted double spaces to a single
+- Due to a change in macOS 27 (Golden Gate), dialogs were not always popped to
+  the front when they were created
+
+
 ## Version 2.1.7
 
 - The Index page for the GG2 manual has been expanded
@@ -9,6 +122,7 @@
 
 - Word Frequency Suspects Only button did not automatically refresh the display
 - ASCII Tables dialog could leave some trailing spaces on the end of lines
+
 
 ## Version 2.1.6
 

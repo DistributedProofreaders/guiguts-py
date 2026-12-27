@@ -3,42 +3,43 @@
 import gzip
 import importlib.resources
 import logging
-from pathlib import Path
 import shutil
 import subprocess
 import tkinter as tk
+from collections.abc import Iterator
+from pathlib import Path
 from tkinter import ttk
-from typing import Any, Final, Iterator, Optional
+from typing import Any, Final
 
-from PIL import Image, UnidentifiedImageError
 import regex as re
+from PIL import Image, UnidentifiedImageError
 
 from guiguts.checkers import (
+    MARK_ENTRY_TO_SELECT,
     CheckerDialog,
     CheckerEntry,
-    CheckerMatchType,
     CheckerEntrySeverity,
-    CheckerViewOptionsDialog,
     CheckerFilterErrorPrefix,
+    CheckerMatchType,
     CheckerSortType,
-    MARK_ENTRY_TO_SELECT,
+    CheckerViewOptionsDialog,
 )
 from guiguts.data import cp_files
 from guiguts.file import the_file
 from guiguts.maintext import maintext
+from guiguts.preferences import PersistentBoolean, PrefKey, preferences
 from guiguts.project_dict import ProjectDict
 from guiguts.root import root
-from guiguts.spell import get_spell_checker, SPELL_CHECK_OK_YES
+from guiguts.spell import SPELL_CHECK_OK_YES, get_spell_checker
 from guiguts.utilities import (
-    folder_dir_str,
-    cmd_ctrl_string,
-    load_dict_from_json,
     IndexRange,
     IndexRowCol,
+    cmd_ctrl_string,
+    folder_dir_str,
+    load_dict_from_json,
     sing_plur,
 )
-from guiguts.preferences import PersistentBoolean, PrefKey, preferences
-from guiguts.widgets import ToplevelDialog, Busy, ToolTip, FileDialog
+from guiguts.widgets import Busy, FileDialog, ToolTip, ToplevelDialog
 
 logger = logging.getLogger(__package__)
 
@@ -56,7 +57,7 @@ HEAD_FOOT_CHECKER_FILTERS = [
 ]
 
 
-def check_prep_text_order(importing: bool) -> Optional[list[str]]:
+def check_prep_text_order(importing: bool) -> list[str] | None:
     """Check the prep text file order matches sort order, both
     case-sensitive and insensitive.
 
@@ -65,6 +66,7 @@ def check_prep_text_order(importing: bool) -> Optional[list[str]]:
 
     Returns:
         Sorted list of page marks from file, or None if sorting is incorrect
+
     """
     # Get sorted list of page marks
     pg_mark_list = sorted(
@@ -105,7 +107,6 @@ def check_prep_text_order(importing: bool) -> Optional[list[str]]:
 
 def export_prep_text_files() -> None:
     """Export the current file as separate prep text files."""
-
     # Get sorted list of page marks & check the order is correct
     pg_mark_list = check_prep_text_order(importing=False)
     if pg_mark_list is None:
@@ -141,7 +142,6 @@ def export_prep_text_files() -> None:
 
 def import_prep_text_files() -> None:
     """Import the current file as separate prep text files."""
-
     # Close existing file (saving first if user wants to)
     if not the_file().close_file():
         return
@@ -206,7 +206,10 @@ class DehyphenatorCheckerDialog(CheckerDialog):
         """Initialize Dehyphenator dialog.
 
         Args:
-            checker: Dehyphenator Checker controlled by the dialog."""
+            checker: Dehyphenator Checker controlled by the dialog.
+            kwargs: Optional arguments to passs to CheckerDialog.
+
+        """
         super().__init__(
             "Dehyphenation",
             tooltip="\n".join(
@@ -458,7 +461,8 @@ class DehyphenatorChecker:
 class HeadFootViewOptionsDialog(CheckerViewOptionsDialog):
     """Minimal class to identify dialog type.
 
-    This dialog is never displayed."""
+    This dialog is never displayed.
+    """
 
     manual_page = "Content_Providing_Menu#Header/Footer_Removal"
 
@@ -536,7 +540,7 @@ class HeadFootCheckerDialog(CheckerDialog):
         even_foot_btn.grid(row=0, column=3, padx=5)
         self.view_options_filters[3].on = True
         self.header_footer_list: list[tuple[int, str]] = []
-        self.saved_index: Optional[int] = 0
+        self.saved_index: int | None = 0
 
     def process_remove_entries(
         self, process: bool, remove: bool, all_matching: bool
@@ -576,7 +580,8 @@ class HeadFootCheckerDialog(CheckerDialog):
 
     def restore_header_footer_list(self) -> None:
         """Remove headers/footers from dialog so that list shows same
-        headers/footers as before re-run."""
+        headers/footers as before re-run.
+        """
         idx_list = []
         # Make list of indexes of entries to be removed
         for idx, entry in enumerate(self.entries):
@@ -669,9 +674,10 @@ class HeadFootChecker:
 
         Args:
             page_num: Page number of this page (starting 1 at beginning of book).
-            prefix: `HeadFootChecker.header_prefix` or `HeadFootChecker.footer_prefix`.
+            hf_prefix: `HeadFootChecker.header_prefix` or `HeadFootChecker.footer_prefix`.
             location: Index of start of potential header/footer line(s)
             non_blank: Index of start of first non-blank header line (same as location for footers)
+
         """
         even_odd = "Odd" if page_num % 2 else "Even"
         error_prefix = f"{even_odd} {hf_prefix}"
@@ -986,14 +992,18 @@ class CPFilteringDialog(CheckerDialog):
             """Return "N-n/d" format fraction from match.
 
             Args:
-                m: Match with whole number in group 1, fraction in group 2."""
+                m: Match with whole number in group 1, fraction in group 2.
+
+            """
             return f"{m.group(1)}-{fractions_map[m.group(2)]}"
 
         def repl_vulgar_frac(m: re.Match[str]) -> str:
             """Return "n/d" format fraction from match.
 
             Args:
-                m: Match with fraction in group 1."""
+                m: Match with fraction in group 1.
+
+            """
             return fractions_map[m.group(0)]
 
         superscripts_map: Final[dict[str, str]] = {
@@ -1014,7 +1024,9 @@ class CPFilteringDialog(CheckerDialog):
             """Return ^2 or ^_{23} format superscript from match.
 
             Args:
-                m: Match with superscript characters in group 1."""
+                m: Match with superscript characters in group 1.
+
+            """
             digits = "".join(superscripts_map[ch] for ch in m.group(0))
             return "^" + digits if len(digits) == 1 else "^{" + digits + "}"
 
@@ -1036,7 +1048,9 @@ class CPFilteringDialog(CheckerDialog):
             """Return x_{23} format subscript from match.
 
             Args:
-                m: Match with subscript characters in group 1."""
+                m: Match with subscript characters in group 1.
+
+            """
             digits = "".join(subscripts_map[ch] for ch in m.group(0))
             return "_{" + digits + "}"
 
@@ -1106,8 +1120,8 @@ class CPFilteringDialog(CheckerDialog):
         re_exc = re.compile(r"(?<=\w)!(?=\w)")
         re_ti = re.compile(r"\b[TJ](['’]ll|['’]m|['’]d|f|s|t)\b")
         re_tiw = re.compile(r"([\"“'‘])[TJ]\b")
-        re_1i = re.compile(r"(?<![^'\" ])1\b(?!\.)")
-        re_0o = re.compile(r"(?<![^'\" ])0\b")
+        re_1i = re.compile(r"(?<![^'\" ])1\b(?![-/%°\.])")
+        re_0o = re.compile(r"(?<![^'\" ])0\b(?![-%°\.])")
         re_li = re.compile(r"(?<![^'\" ])l\b(?!')")
         re_la = re.compile(r"(?<![^'\" ])l'(?!\p{Letter})")
         re_mf = re.compile(
@@ -1497,7 +1511,6 @@ class CPFilteringDialog(CheckerDialog):
 
 def cp_show_process_dialog() -> None:
     """Show the Filter/Processing Dialog."""
-
     CPFilteringDialog.show_dialog()
 
 
@@ -1522,15 +1535,14 @@ class CPCharSuitesDialog(ToplevelDialog):
                 text=suite,
                 variable=bvar,
                 state=tk.DISABLED if suite == "Basic Latin" else tk.ACTIVE,
-                command=lambda s=suite, v=bvar: update_charsuite_flag(  # type: ignore[misc]
-                    s, v
-                ),
+                command=lambda s=suite, v=bvar: update_charsuite_flag(s, v),
             ).grid(row=row, column=0, sticky="NSW")
 
     @classmethod
     def selected_charsuite_check(cls, char: str) -> tuple[list[str], bool]:
         """Return which charsuite(s) character is in (or []) and whether
-        any containing charsuite is enabled."""
+        any containing charsuite is enabled.
+        """
         suites: list[str] = []
         enabled = False
         for suite, chars in character_suites.items():
@@ -1678,7 +1690,7 @@ class CPRenumberDialog(ToplevelDialog):
         # To avoid overwriting, rename to temporary names first
         # First pass: rename to temporary names to avoid collisions
         temp_files: list[Path] = []
-        for idx, file in enumerate(files, start=1):
+        for file in files:
             temp_name = src_dir / f"__temp_{file.name}"
             file.rename(temp_name)
             temp_files.append(temp_name)
@@ -1825,7 +1837,7 @@ def cp_fix_englifh() -> None:
             self.custom_frame.columnconfigure(0, weight=1)
             frame = ttk.Frame(self.custom_frame)
             frame.grid(column=0, row=1, sticky="NSEW", pady=5)
-            for col in range(0, 6):
+            for col in range(6):
                 frame.columnconfigure(col, weight=1)
             ttk.Button(
                 frame,
@@ -1934,7 +1946,7 @@ def cp_fix_englifh() -> None:
             # Ensure we preserve the case of the original, e.g. Thanklefs --> Thankless
             # but not for uppercase "F", e.g. "fire"-->"*ire", but "Fire" --> "Fire"
             replacement = "".join(
-                o if o.isupper() else e for e, o in zip(english, original)
+                o if o.isupper() else e for e, o in zip(english, original, strict=True)
             )
             if replacement != original:
                 start_rowcol = maintext().rowcol(start)
@@ -1986,7 +1998,7 @@ def cp_list_good_words() -> None:
     checker_dialog.reset()
     checker_dialog.update_count_label(working=True)
 
-    for word in the_file().project_dict.good_words.keys():
+    for word in the_file().project_dict.good_words:
         checker_dialog.add_entry(word)
     checker_dialog.display_entries()
     # Remove "Check complete" message
@@ -1996,7 +2008,6 @@ def cp_list_good_words() -> None:
 
 def cp_fix_empty_pages() -> None:
     """Add "[Blank Page]" to empty pages."""
-
     Busy.busy()
     maintext().undo_block_begin()
     maintext().mark_set("cp_next_page", maintext().start().index())
@@ -2019,14 +2030,13 @@ def cp_fix_empty_pages() -> None:
 
 
 def compress_png_file(command: list[str], src: Path, dest: Path) -> bool:
-    """
-    Compress a single PNG from src → dest.
+    """Compress a single PNG from src → dest.
     Returns True if successful, False otherwise.
     """
     command = [s.replace("$in", str(src)).replace("$out", str(dest)) for s in command]
     if command and command[0]:
         try:
-            subprocess.run(command, check=True)
+            subprocess.run(command, check=True)  # noqa: S603 - command is not "untrusted input"
         except FileNotFoundError:
             logger.error(f"Failed to compress {src}: Unable to run {command[0]}")
             return False
@@ -2115,7 +2125,6 @@ def cp_compress_pngs() -> None:
 
 def import_tia_ocr_file() -> None:
     """Import the an Abbyy TIA OCR file."""
-
     # Close existing file (saving first if user wants to)
     if not the_file().close_file():
         return
@@ -2142,7 +2151,8 @@ def import_tia_ocr_file() -> None:
 
     def flush_buffer(buffer: list[str]) -> None:
         """Flush the buffer by appending to text file after translating
-        HTML entities and removing unwanted spaces & blank lines."""
+        HTML entities and removing unwanted spaces & blank lines.
+        """
         if not buffer:
             return
         buffer.append("\n")  # Ensure terminating newline - duplicates stripped below

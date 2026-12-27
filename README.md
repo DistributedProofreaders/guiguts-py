@@ -80,7 +80,7 @@ previous version of GG2).
 ### Linux (Debian/Ubuntu)
 
 Python version 3.13 or above is recommended if possible, though GG has been tested in
-versions from 3.11 up to 3.15.
+versions from 3.11.5 up to 3.15.
 
 1. Install python, pipx, and Tk. Note that on some Linux distributions, the version number for `idle-python3.12` may differ slightly, e.g. as of this writing Debian 12 would require `idle-python3.11`.
 
@@ -99,7 +99,7 @@ versions from 3.11 up to 3.15.
 Instructions tested on Fedora Linux 42 (Workstation Edition).
 
 Fedora already has python3 installed. Version 3.13 or above is recommended, if available, and GG has been tested in
-versions 3.11 up to 3.15.
+versions 3.11.5 up to 3.15.
 
 1. Install pip, pipx, Tk & idle: `sudo dnf install pip pipx python3-tkinter python3-idle`
 
@@ -314,7 +314,7 @@ poetry env use /usr/local/bin/python3
 
 1. Install Python, Poetry, etc.
    * Example from Ubuntu 22.04 -- adapt to your own Linux distro. Python version 3.13 or above,
-     is recommended, and GG has been tested in versions 3.11 up to 3.15.
+     is recommended, and GG has been tested in versions 3.11.5 up to 3.15.
      ```bash
      sudo apt install python3.13 python3-pip python3-tk idle-python3.13 git pipx
      sudo pipx install poetry
@@ -334,22 +334,17 @@ poetry env use /usr/local/bin/python3
      poetry env use $(which python3.13)
      ```
 
-### Code style
+### Lint & code style
 
-Guiguts 2 uses [flake8](https://pypi.org/project/flake8) and
-[pylint](https://www.pylint.org) for static code analysis, and
-[black](https://pypi.org/project/black) for consistent styling.  All use default
-settings, with the exception of maximum line length checking which is adjusted
-in the recommended manner (using the `.flake8` file and the `tool.pylint`
-section of `pyproject.toml`) to avoid conflicts with black.
+Guiguts 2 uses
+[ruff check](https://pypi.org/project/ruff/) for static code analysis, and
+[ruff format](https://pypi.org/project/ruff) for consistent styling.
 
-All of the above tools will be installed via `poetry` as described above.
+The above tools will be installed via `poetry` as described above.
 
-`poetry run flake8 .` will check all `src` & `tests` python files.
+`poetry run ruff check .` will check all `src` & `tests` python files.
 
-`poetry run pylint --recursive y .` will check all `src` & `tests` python files.
-
-`poetry run black .` will reformat all `src` & `tests` python files where necessary.
+`poetry run ruff format .` will reformat all `src` & `tests` python files where necessary.
 
 This project uses Github Actions to ensure none of the above tools report any
 error.
@@ -358,33 +353,27 @@ Naming conventions from [PEP8](https://pep8.org/#prescriptive-naming-conventions
 are used. To summarize, class names use CapWords; constants are ALL_UPPERCASE;
 most other variables, functions and methods are all_lowercase.
 
-### Documentation
-
-[Google-style docstrings](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings)
-are used to document modules, classes, functions, etc.
-
 ### Type checking
 
-[Mypy](https://mypy.readthedocs.io/en/stable/index.html) will be installed by
+[ty](https://pypi.org/project/ty/) will be installed by
 poetry (above) and is used for static type checking. Where developers have added 
-[type hints](https://peps.python.org/pep-0484/), mypy will issue warnings when those
+[type hints](https://peps.python.org/pep-0484/), ty will issue warnings when those
 types are used incorrectly.
 
 It is not intended that every variable should have its type annotated, but developers
 are encouraged to add type hints to function definitions, e.g.
 ```python
-def myfunc(num: int) -> str:
-    ...
+def myfunc(num: int) -> str: ...
 ```
-Note that functions without type annotation will not be type checked. The
-[type hints cheat sheet](https://mypy.readthedocs.io/en/stable/cheat_sheet_py3.html)
-has a summary of how to use type annotations for various common situations.
 
-To type check the Guiguts package and the test routines:
-```bash
-poetry run mypy -p guiguts
-poetry run mypy tests
-```
+`poetry run ty check .` will type check all `src` & `tests` python files.
+
+This project uses Github Actions to ensure ty does not report any errors.
+
+### Documentation
+
+[Google-style docstrings](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings)
+are used to document modules, classes, functions, etc.
 
 ### Testing
 
@@ -396,6 +385,38 @@ All tests can be run using the following command:
 Developers are encouraged to add tests (as appropriate) when new code is added to the project.
 
 This project uses Github Actions to ensure running `pytest` does not report an error.
+
+
+### Setup releasing new versions
+
+1. You need an account at pypi.org that is registered as a collaborator on the
+   [guiguts project](https://pypi.org/project/guiguts/).
+2. Manage Project, Settings, Create a token for guiguts, then copy the text of the token
+3. Use `poetry config pypi-token.pypi <token>` where `<token>` is the long text string copied above
+4. Token will be stored in Windows Credential Manager, Apple's Keychain, Linux Keyring
+   (or fallback to auth.toml) depending on your platform, but you should not need to refer to it again
+
+
+### Releasing a new version
+
+1. Edit `pyproject.toml` to increment the version number, e.g. near top of file `version = "2.1.9"`
+2. Edit CHANGELOG.md from the project root directory to add the changes in this release to
+   the top of the file, using the same layout/format as previous releases
+3. Copy CHANGELOG.md from the project root directory to overwrite CHANGELOG.md in `src/guiguts`
+   subdirectory - these two files must be identical prior to release
+4. Create a commit, and PR, with the above changes, get it reviewed, then merged into `master`
+5. Ensure local `master` is updated to include this commit
+6. Tag the commit with the version number (including `v` prefix), e.g. `git tag v2.1.9`
+7. Push the tag upstream, e.g. `git push upstream v2.1.9`
+8. Run `poetry install` & check that running guiguts brings up the right version & changelog
+9. Run `poetry publish --build` - it may say there are already built files (from a previous release)
+   and ask you to confirm you want to replace them with the new ones
+10. Check at [PyPI](https://pypi.org/project/guiguts/) that the new tag is there
+11. Test installation of new release, e.g. `pip3 install guiguts --upgrade`
+12. Post in GG2 Slack channel and DP forum thread to announce the new release, including a suitably
+    formatted list of changes/bugs from the CHANGELOG - may be easiest to copy, then edit a previous
+    announcement
+
 
 ### Editor / IDE additional notes
 

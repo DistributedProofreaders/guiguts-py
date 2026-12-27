@@ -1,59 +1,60 @@
 """Miscellaneous dialogs."""
 
-from datetime import date
+import contextlib
 import importlib.resources
-from importlib.metadata import version
 import json
 import logging
 import platform
 import sys
 import tkinter as tk
-from tkinter import ttk, font, messagebox, colorchooser
-from typing import Literal, Optional, Callable
 import unicodedata
 import webbrowser
+from collections.abc import Callable
+from datetime import date
+from importlib.metadata import version
+from tkinter import colorchooser, font, messagebox, ttk
+from typing import ClassVar, Literal
 
+import regex as re
 from packaging.version import Version
 from rapidfuzz import process
-import regex as re
 
 from guiguts.data import tips
 from guiguts.file import the_file
 from guiguts.maintext import (
-    maintext,
-    menubar_metadata,
+    ColorKey,
     EntryMetadata,
     KeyboardShortcutsDict,
     StyleDict,
-    ColorKey,
+    maintext,
+    menubar_metadata,
 )
-
 from guiguts.mainwindow import ScrolledReadOnlyText, mainimage
 from guiguts.preferences import (
-    PrefKey,
     PersistentBoolean,
     PersistentInt,
     PersistentString,
+    PrefKey,
     preferences,
 )
 from guiguts.root import root
-from guiguts.utilities import is_mac, is_windows, sound_bell, process_accel, IndexRange
+from guiguts.utilities import IndexRange, is_mac, is_windows, process_accel, sound_bell
 from guiguts.widgets import (
-    ToplevelDialog,
-    ToolTip,
-    insert_in_focus_widget,
-    focus_in_focus_widget,
+    Combobox,
+    FileDialog,
+    Notebook,
     OkApplyCancelDialog,
     OkCancelDialog,
-    mouse_bind,
-    Combobox,
-    Notebook,
-    TreeviewList,
     ScrollableFrame,
-    themed_style,
-    set_global_font,
+    ToolTip,
+    ToplevelDialog,
+    TreeviewList,
+    focus_in_focus_widget,
     get_global_font,
-    FileDialog,
+    insert_in_focus_widget,
+    mouse_bind,
+    set_global_font,
+    themed_style,
 )
 
 logger = logging.getLogger(__package__)
@@ -80,12 +81,14 @@ class PreferencesDialog(ToplevelDialog):
             frame: ttk.Frame, row: int, label: str, key: PrefKey, tooltip: str
         ) -> None:
             """Add a label and spinbox to given frame.
+
             Args:
                 frame: Frame to add label & spinbox to.
                 row: Which row in frame to add to.
                 label: Text for label.
                 key: Prefs key to use to store preference.
                 tooltip: Text for tooltip.
+
             """
             ttk.Label(frame, text=label).grid(column=0, row=row, sticky="NSE", pady=2)
             spinbox = ttk.Spinbox(
@@ -311,6 +314,7 @@ class PreferencesDialog(ToplevelDialog):
 
             Returns:
                 True, because if invalid, it is fixed in this routine.
+
             """
             if new_value == self.COMBO_SEPARATOR:
                 preferences.set(PrefKey.TEXT_FONT_FAMILY, "Courier")
@@ -725,6 +729,7 @@ class PreferencesDialog(ToplevelDialog):
         Args:
             refresh: True if may want to destroy and recreate widgets because theme
                 has changed.
+
         """
         # Don't refresh if theme change is not a change of name
         if refresh:
@@ -772,10 +777,12 @@ class PreferencesDialog(ToplevelDialog):
             desc.grid(row=row, column=0, sticky="NSEW", padx=2, pady=2)
             desc.insert("1.0", self.color_settings[key].description)
             desc.bind(
-                "<Enter>", lambda _, desc=desc: desc.see("1.0")  # type: ignore[misc]
+                "<Enter>",
+                lambda _, desc=desc: desc.see("1.0"),
             )
             desc.bind(
-                "<Leave>", lambda _, desc=desc: desc.see("1.0")  # type: ignore[misc]
+                "<Leave>",
+                lambda _, desc=desc: desc.see("1.0"),
             )
             desc.tag_configure(sample_tag_name, style_dict)
             desc.tag_add(sample_tag_name, "1.0", "1.end")
@@ -815,17 +822,17 @@ class PreferencesDialog(ToplevelDialog):
             mouse_bind(
                 desc,
                 "1",
-                lambda _, cb=click_callback: cb("foreground"),  # type: ignore[misc]
+                lambda _, cb=click_callback: cb("foreground"),
             )
             mouse_bind(
                 desc,
                 "3",
-                lambda _, cb=click_callback: cb("background"),  # type: ignore[misc]
+                lambda _, cb=click_callback: cb("background"),
             )
             mouse_bind(
                 desc,
                 "Shift+1",
-                lambda _, cb=click_callback: cb("background"),  # type: ignore[misc]
+                lambda _, cb=click_callback: cb("background"),
             )
 
             # Underline toggle
@@ -928,6 +935,7 @@ class PreferencesDialog(ToplevelDialog):
 
         Args:
             color_key: Key of color that has been changed.
+
         """
         self.color_settings[color_key].update_func(color_key)
         maintext().save_colors_to_prefs()
@@ -978,7 +986,7 @@ class HelpAboutDialog(ToplevelDialog):
             tk.END,
             f"""Guiguts - an application to support creation of ebooks for PG
 
-Guiguts version: {version('guiguts')}
+Guiguts version: {version("guiguts")}
 
 Python version: {sys.version}
 Tk/Tcl version: {root().call("info", "patchlevel")}
@@ -1200,7 +1208,7 @@ class DidYouKnowDialog(ToplevelDialog):
             self.tip_text.tag_bind(
                 tagname,
                 "<Button-1>",
-                lambda e, t=target: self.hyperlink(t),  # type: ignore[misc]
+                lambda e, t=target: self.hyperlink(t),
             )
 
             self.tip_text.tag_bind(tagname, "<Enter>", lambda _: self.on_enter())
@@ -1253,6 +1261,7 @@ class ComposeSequenceDialog(OkApplyCancelDialog):
 
     Attributes:
         dict: Dictionary mapping sequence of keystrokes to character.
+
     """
 
     manual_page = "Tools_Menu#Compose_Sequence"
@@ -1283,6 +1292,7 @@ class ComposeSequenceDialog(OkApplyCancelDialog):
 
         Returns:
             Always returns True, meaning OK button (or Return key) will close dialog.
+
         """
         self.interpret_and_insert(force=True)
         self.entry.select_range(0, tk.END)
@@ -1299,6 +1309,7 @@ class ComposeSequenceDialog(OkApplyCancelDialog):
         Args:
             force: True if string should be interpreted/inserted as-is,
                 rather than waiting for further input.
+
         """
         sequence = self.string.get()
         char = ""
@@ -1471,6 +1482,7 @@ def init_accent(char: str, base: str, *accents: str) -> None:
         char: Upper case version of character to be added.
         base: Upper case base English character to be accented.
         *accents: Characters that can be used to add the accent.
+
     """
     for accent in accents:
         init_char_case(char, base + accent)
@@ -1483,6 +1495,7 @@ def init_chars(char: str, *sequences: str) -> None:
     Args:
         char: Character to be added.
         *sequences: Sequences of keys to generate the character.
+
     """
     for sequence in sequences:
         _compose_dict[sequence] = char
@@ -1495,6 +1508,7 @@ def init_char_reversible(char: str, *sequences: str) -> None:
     Args:
         char: Character to be added.
         *sequences: Sequences of reversible keys to generate the character.
+
     """
     for sequence in sequences:
         _compose_dict[sequence] = char
@@ -1507,6 +1521,7 @@ def init_char_case(char: str, *sequences: str) -> None:
     Args:
         char: Character to be added.
         *sequences: Sequences of keys to generate the character.
+
     """
     lchar = char.lower()
     for sequence in sequences:
@@ -1520,8 +1535,9 @@ def init_combining(above: str, below: str, *accents: str) -> None:
 
     Args:
         above: Combining character above (empty if none to be added).
-        base: Combining character below (empty if none to be added).
+        below: Combining character below (empty if none to be added).
         *accents: Characters that follow `+` and `_` to create the combining characters.
+
     """
     for accent in accents:
         if above:
@@ -1555,6 +1571,7 @@ def init_greek_accent(char: str, base: str, uiota: str = "") -> None:
             Prev & next ordinals give same with accents for lower case only.
             Note there is no upper case with accent and iota, and not all
             vowels have an iota version.
+
     """
     _compose_dict["=\\" + base] = _compose_dict["=`" + base] = char
     _compose_dict["=/" + base] = _compose_dict["='" + base] = chr(ord(char) + 1)
@@ -1579,7 +1596,8 @@ def init_greek_breathing(char: str, base: str, uiota: str = "") -> None:
     Args:
         char: Upper case char in middle group of 16, e.g. alpha with various accents.
         base: Upper case base English character to be accented.
-        iota: Optional upper case verison with iota subscript if needed.
+        uiota: Optional upper case verison with iota subscript if needed.
+
     """
     lbase = base.lower()
     ord_list = (ord(char), ord(uiota)) if uiota else (ord(char),)
@@ -1690,7 +1708,6 @@ class ComposeHelpDialog(ToplevelDialog):
 
     def populate_list(self) -> None:
         """Sort and populate the dialog list with the entries."""
-
         sort_idx = preferences.get(PrefKey.COMPOSE_HELP_SORT)
 
         def key_func_codepoint(x: tuple) -> int:
@@ -1714,11 +1731,12 @@ class ComposeHelpDialog(ToplevelDialog):
                 anchor=tk.W,
             )
 
-    def process_click(self, event: Optional[tk.Event]) -> None:
-        """Insert character corresponding to row clicked or change sort order
+    def process_click(self, event: tk.Event | None) -> None:
+        """Insert character corresponding to row clicked or change sort order.
 
         Args:
             event: Event containing location of mouse click. If None, use focused row.
+
         """
         row_id = self.help.process_click(event)
         # If row clicked, insert the character
@@ -1744,6 +1762,7 @@ class RecentPlusEntry:
     MENUMATCH = 80
 
     def __init__(self, recentness: int, entry: EntryMetadata) -> None:
+        """Initialize RecentPlusEntry structure."""
         self.recentness = recentness
         self.entry = entry
 
@@ -1754,7 +1773,7 @@ class CommandEditDialog(OkCancelDialog):
     manual_page = "Help_Menu#User-defined_Keyboard_Shortcuts"
 
     # Define which keys count as modifiers
-    MODIFIER_KEYS = {
+    MODIFIER_KEYS: ClassVar[dict] = {
         "Shift_L": "Shift",
         "Shift_R": "Shift",
         "Control_L": "Ctrl",
@@ -1768,7 +1787,7 @@ class CommandEditDialog(OkCancelDialog):
     }
 
     # On macOS, "Cmd+-" or "Cmd+Key--" causes problems, so use name
-    KEY_NAMES = {"-": "minus"}
+    KEY_NAMES: ClassVar[dict] = {"-": "minus"}
 
     def __init__(self, command_dlg: "CommandPaletteDialog") -> None:
         """Initialize the command edit window."""
@@ -1845,6 +1864,7 @@ class CommandEditDialog(OkCancelDialog):
 
         Returns:
             True if successful.
+
         """
         new_shortcut = self.shortcut
         display_shortcut = process_accel(new_shortcut)[0]
@@ -1948,15 +1968,14 @@ class CommandEditDialog(OkCancelDialog):
         if not is_mac() and not shortcut_used:
             if match := re.fullmatch(r"Alt\+(.)", process_accel(new_shortcut)[0]):
                 for top_menu in menubar_metadata().entries:
-                    if f"~{match[1]}" in top_menu.label:
-                        if not messagebox.askyesno(
-                            title="Shortcut Already Assigned",
-                            message=f'"{self.shortcut_variable.get()}" currently opens the {top_menu.label.replace("~", "")} menu.',
-                            detail=f'Reassign it to "{new_assign}" instead?',
-                            default=messagebox.NO,
-                            icon=messagebox.WARNING,
-                        ):
-                            return False
+                    if f"~{match[1]}" in top_menu.label and not messagebox.askyesno(
+                        title="Shortcut Already Assigned",
+                        message=f'"{self.shortcut_variable.get()}" currently opens the {top_menu.label.replace("~", "")} menu.',
+                        detail=f'Reassign it to "{new_assign}" instead?',
+                        default=messagebox.NO,
+                        icon=messagebox.WARNING,
+                    ):
+                        return False
 
         # Update prefs
         shortcuts_dict.set_shortcut(self.cmd.label, self.cmd.parent_label, new_shortcut)
@@ -1968,7 +1987,7 @@ class CommandEditDialog(OkCancelDialog):
             self.cmd_dlg.update_list()
         # Refresh menus
         assert CommandPaletteDialog.recreate_menus_callback is not None
-        CommandPaletteDialog.recreate_menus_callback()  # pylint: disable=not-callable
+        CommandPaletteDialog.recreate_menus_callback()
         return True
 
     def key_press(self, event: tk.Event) -> str:
@@ -1989,14 +2008,14 @@ class CommandEditDialog(OkCancelDialog):
         # All other keys potentially OK for shortcut
         else:
             # Combine the current modifiers with the key
-            mods = sorted(set(self.MODIFIER_KEYS[kk] for kk in self.pressed_modifiers))
+            mods = sorted({self.MODIFIER_KEYS[kk] for kk in self.pressed_modifiers})
             # Substitute any keys that cause problems if just the key character is used
             keysym = CommandEditDialog.KEY_NAMES.get(keysym, keysym)
             # Regular character key
             if len(keysym) == 1:
                 keysym = f"Key-{keysym.upper()}"
             # Combine modifiers & key to create shortcut
-            self.shortcut = "+".join(mods + [keysym])
+            self.shortcut = "+".join([*mods, keysym])
         return "break"
 
     def key_release(self, event: tk.Event) -> str:
@@ -2012,12 +2031,13 @@ class CommandPaletteDialog(ToplevelDialog):
 
     Commands are sorted alphabetically. User can click headings to sort by shortcut
     or Menu. Click again for reverse sort. If user types search string, sorting is
-    by closeness of match with search string, not alphabetical."""
+    by closeness of match with search string, not alphabetical.
+    """
 
     manual_page = "Help_Menu#Command_Palette"
     NUM_HISTORY = 5
     SEPARATOR_TAG = "separator"
-    recreate_menus_callback: Optional[Callable] = None
+    recreate_menus_callback: Callable | None = None
 
     def __init__(self) -> None:
         """Initialize the command palette window."""
@@ -2025,7 +2045,7 @@ class CommandPaletteDialog(ToplevelDialog):
         self.commands = menubar_metadata().get_all_palette_commands()
         self.filtered_entries: list[RecentPlusEntry] = []
         self.num_recent = 0
-        self.edit_dialog: Optional[CommandEditDialog] = None
+        self.edit_dialog: CommandEditDialog | None = None
 
         self.top_frame.grid_rowconfigure(0, weight=0)
         self.top_frame.grid_rowconfigure(1, weight=1)
@@ -2097,7 +2117,6 @@ class CommandPaletteDialog(ToplevelDialog):
     @classmethod
     def add_orphan_commands(cls) -> None:
         """Add orphan commands to command palette."""
-
         menubar_metadata().add_button_orphan(
             "Command Palette, Edit Shortcut", cls.orphan_wrapper("edit_command")
         )
@@ -2114,10 +2133,11 @@ class CommandPaletteDialog(ToplevelDialog):
         cls.recreate_menus_callback = callback
 
     def process_click(self, event: tk.Event) -> str:
-        """Select row (default) or change sort order
+        """Select row (default) or change sort order.
 
         Args:
             event: Event containing location of mouse click.
+
         """
         row_id = self.list.process_click(event)
         # If header clicked (to change sorting), refresh list
@@ -2134,7 +2154,6 @@ class CommandPaletteDialog(ToplevelDialog):
 
     def update_list(self) -> None:
         """Update the command list based on search input."""
-
         search_text = self.search_var.get().lower().strip()
         sort_idx = preferences.get(PrefKey.COMMAND_PALETTE_SORT)
 
@@ -2150,9 +2169,7 @@ class CommandPaletteDialog(ToplevelDialog):
                 score = RecentPlusEntry.MENUMATCH  # strong menu prefix
             else:  # fallback to fuzzy match
                 score = int(
-                    process.extractOne(search_text, [f"{menu_lower} {label_lower}"])[
-                        1
-                    ]  # type: ignore[index]
+                    process.extractOne(search_text, [f"{menu_lower} {label_lower}"])[1]
                 )
             return score
 
@@ -2264,7 +2281,7 @@ class CommandPaletteDialog(ToplevelDialog):
         self.edit_dialog = CommandEditDialog.show_dialog(command_dlg=self)
         self.edit_dialog.load(entry)
 
-    def execute_command(self, event: Optional[tk.Event] = None) -> None:
+    def execute_command(self, event: tk.Event | None = None) -> None:
         """Execute the selected command."""
         # Ignore if modifier key used: Shift, Ctrl, Cmd, Alt (platform-specific)
         bad_modifiers = 0x0001 | 0x0004 | 0x0008 | 0x0080 | 0x20000
@@ -2281,7 +2298,7 @@ class CommandPaletteDialog(ToplevelDialog):
         self.destroy()
         command()
 
-    def get_selected_entry(self) -> Optional[EntryMetadata]:
+    def get_selected_entry(self) -> EntryMetadata | None:
         """Return EntryMetadata associated with selected entry in list (or None)."""
         selection = self.list.selection()
         if not selection:
@@ -2296,6 +2313,7 @@ class CommandPaletteDialog(ToplevelDialog):
 
         Args:
             direction: +1 to move down, -1 to move up.
+
         """
         self.list.focus_set()
         if self.filtered_entries:  # Select the next item in the list
@@ -2306,6 +2324,7 @@ class CommandPaletteDialog(ToplevelDialog):
 
         Args:
             direction: +1 to move down, -1 to move up.
+
         """
         current_selection = self.list.selection()
         if current_selection:
@@ -2344,18 +2363,18 @@ class CommandPaletteDialog(ToplevelDialog):
 
         Args:
             label: Label of entry to add to history.
-            menu: Name of menu for entry to add to history.
+            parent_label: Name of menu for entry to add to history.
+
         """
         history: list[list[str]] = preferences.get(PrefKey.COMMAND_PALETTE_HISTORY)
-        try:
+        with contextlib.suppress(ValueError):  # OK if entry isn't in list
             history.remove([label, parent_label])
-        except ValueError:
-            pass  # OK if entry wasn't in list
         history.insert(0, [label, parent_label])
         preferences.set(PrefKey.COMMAND_PALETTE_HISTORY, history[: self.NUM_HISTORY])
         self.update_list()  # Update the list based on the new search text
 
     def on_destroy(self) -> None:
+        """Destroy Edit dialog when destroying Command Palette."""
         if self.edit_dialog is not None and self.edit_dialog.winfo_exists():
             self.edit_dialog.destroy()
             self.edit_dialog = None
@@ -2405,7 +2424,6 @@ class SurroundWithDialog(OkApplyCancelDialog):
     @classmethod
     def add_orphan_commands(cls) -> None:
         """Add orphan commands to surround with dialog."""
-
         menubar_metadata().add_button_orphan(
             "Surround Selection With, Apply",
             cls.orphan_wrapper("do_apply_changes"),
@@ -2432,7 +2450,7 @@ class SurroundWithDialog(OkApplyCancelDialog):
         maintext().set_insert_index(maintext().rowcol(end_mark), focus=False)
 
     def apply_changes(self) -> bool:
-        """Overridden method to apply surround text"""
+        """Overridden method to apply surround text."""
         SurroundWithDialog.do_apply_changes()
         self.before_entry.add_to_history(preferences.get(PrefKey.SURROUND_WITH_BEFORE))
         self.after_entry.add_to_history(preferences.get(PrefKey.SURROUND_WITH_AFTER))
@@ -2466,14 +2484,14 @@ class SurroundWithDialog(OkApplyCancelDialog):
 
 class UnicodeBlockDialog(ToplevelDialog):
     """A dialog that displays a block of Unicode characters, and allows
-    the user to click on them to insert them into text window."""
+    the user to click on them to insert them into text window.
+    """
 
     manual_page = "Tools_Menu#Unicode_Blocks"
     commonly_used_characters_name = "Commonly Used Characters"
 
     def __init__(self) -> None:
         """Initialize Unicode Block dialog."""
-
         super().__init__("Unicode Block")
 
         self.combobox = ttk.Combobox(
@@ -2558,7 +2576,7 @@ class UnicodeBlockDialog(ToplevelDialog):
         low_char = event.char.lower()
 
         def reset_buffer() -> None:
-            """Reset the search buffer and the reset timer"""
+            """Reset the search buffer and the reset timer."""
             self.reset_timer_id = ""
             self.search_buffer = ""
 
@@ -2608,6 +2626,7 @@ class UnicodeBlockDialog(ToplevelDialog):
 
         Args:
             update_pref: Set False if pref should not be updated.
+
         """
         for btn in self.button_list:
             if btn.winfo_exists():
@@ -2622,6 +2641,7 @@ class UnicodeBlockDialog(ToplevelDialog):
             Args:
                 count: Count of buttons added, used to determine row/column.
                 char: Character to use as label for button.
+
             """
             btn = ttk.Label(
                 self.chars_frame,
@@ -2685,7 +2705,8 @@ class UnicodeBlockDialog(ToplevelDialog):
 class UnicodeSearchDialog(ToplevelDialog):
     """A dialog that allows user to search for Unicode characters,
     given partial name match or Unicode ordinal, and allows
-    the user to insert it into text window."""
+    the user to insert it into text window.
+    """
 
     manual_page = "Tools_Menu#Unicode_Search/Entry"
     CHAR_COL_ID = "#1"
@@ -2703,7 +2724,6 @@ class UnicodeSearchDialog(ToplevelDialog):
 
     def __init__(self) -> None:
         """Initialize Unicode Search dialog."""
-
         super().__init__("Unicode Search")
 
         search_frame = ttk.Frame(self.top_frame)
@@ -2809,6 +2829,7 @@ class UnicodeSearchDialog(ToplevelDialog):
         Args:
             string: String containing words that must appear in the characters' names. If no match
                     is found, check if string is a hex number which is the codepoint of a character.
+
         """
         # Clear existing display of chars
         children = self.list.get_children()
@@ -2824,7 +2845,7 @@ class UnicodeSearchDialog(ToplevelDialog):
         # (including hyphenated, e.g. BREAK will match NO-BREAK, but not NON-BREAKING)
         found = False
         if len(match_words) > 0:
-            for ordinal in range(0, sys.maxunicode + 1):
+            for ordinal in range(sys.maxunicode + 1):
                 char = chr(ordinal)
                 name, flag = unicode_char_to_name(char)
                 name_list = name.lower().split(" ")
@@ -2840,10 +2861,8 @@ class UnicodeSearchDialog(ToplevelDialog):
         if not found:  # Maybe string was a hex codepoint?
             hex_string = re.sub(r"^(U\+|0?X)", "", string.strip(), flags=re.IGNORECASE)
             char = ""
-            try:
+            with contextlib.suppress(OverflowError, ValueError):
                 char = chr(int(hex_string, 16))
-            except (OverflowError, ValueError):
-                pass
             if char:
                 name, flag = unicode_char_to_name(char)
                 if name:
@@ -2874,6 +2893,7 @@ class UnicodeSearchDialog(ToplevelDialog):
             count: Row to add.
             char: Character to display in row.
             flag: Warning flag if character new or in astral plane
+
         """
         ordinal = ord(char)
         block_name = ""
@@ -2899,6 +2919,7 @@ class UnicodeSearchDialog(ToplevelDialog):
 
         Args:
             event: Event containing location of mouse click
+
         """
         row_id, col_id = self.list.identify_rowcol(event)
         row = self.list.set(row_id)

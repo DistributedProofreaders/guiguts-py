@@ -1,34 +1,35 @@
-"""Search/Replace functionality"""
+"""Search/Replace functionality."""
 
 import logging
 import tkinter as tk
-from tkinter import ttk
-from tkinter import font as tk_font
 import traceback
-from typing import Any, Tuple, Optional, Callable
+from collections.abc import Callable
+from tkinter import font as tk_font
+from tkinter import ttk
+from typing import Any
 
 import regex as re
-import roman  # type: ignore[import-untyped]
+import roman
 
 from guiguts.checkers import CheckerDialog, CheckerMatchType
-from guiguts.maintext import maintext, TclRegexCompileError, FindMatch, menubar_metadata
-from guiguts.preferences import preferences, PersistentBoolean, PrefKey, PersistentInt
+from guiguts.maintext import FindMatch, TclRegexCompileError, maintext, menubar_metadata
+from guiguts.preferences import PersistentBoolean, PersistentInt, PrefKey, preferences
 from guiguts.utilities import (
-    sound_bell,
-    IndexRowCol,
     IndexRange,
-    sing_plur,
-    process_accel,
+    IndexRowCol,
     make_anchor,
+    process_accel,
+    sing_plur,
+    sound_bell,
 )
 from guiguts.widgets import (
-    ToplevelDialog,
+    Busy,
     Combobox,
+    ToolTip,
+    ToplevelDialog,
     mouse_bind,
     register_focus_widget,
-    Busy,
     themed_style,
-    ToolTip,
 )
 
 logger = logging.getLogger(__package__)
@@ -86,6 +87,7 @@ def regnal_ordinal(number: int) -> str:
 
     Returns:
         Ordinal word form of number.
+
     """
     if number in REGNAL_ONES:
         return REGNAL_ONES[number]
@@ -109,6 +111,7 @@ class SearchDialog(ToplevelDialog):
         wrap: True to wrap search round beginning/end of file.
         regex: True to use regex search.
         selection: True to restrict counting, replacing, etc., to selected text.
+
     """
 
     manual_page = "Search_Menu#The_Search_&_Replace_Dialog"
@@ -118,13 +121,11 @@ class SearchDialog(ToplevelDialog):
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         """Initialize Search dialog."""
-
         # Initialize "Selection" variable on first instantiation.
         # Persistent only during this run of the program.
-        try:
-            SearchDialog.selection
-        except AttributeError:
+        if not hasattr(SearchDialog, "selection"):
             SearchDialog.selection = tk.BooleanVar(value=False)
+
         kwargs["resize_y"] = False
         kwargs["disable_geometry_save"] = True
         super().__init__("Search & Replace", *args, **kwargs)
@@ -274,7 +275,7 @@ class SearchDialog(ToplevelDialog):
             r_btn = ttk.Button(
                 self.top_frame,
                 text="Replace",
-                command=lambda idx=rep_num: self.replace_clicked(idx),  # type: ignore[misc]
+                command=lambda idx=rep_num: self.replace_clicked(idx),
             )
             r_btn.grid(row=rep_num + 3, column=1, padx=PADX, pady=PADY, sticky="NSEW")
             self.replace_btn.append(r_btn)
@@ -282,7 +283,7 @@ class SearchDialog(ToplevelDialog):
             rands_button = ttk.Button(
                 self.top_frame,
                 text="R & S",
-                command=lambda idx=rep_num: self.replace_clicked(  # type: ignore[misc]
+                command=lambda idx=rep_num: self.replace_clicked(
                     idx, search_again=True
                 ),
             )
@@ -295,7 +296,7 @@ class SearchDialog(ToplevelDialog):
             mouse_bind(
                 rands_button,
                 "Shift+1",
-                lambda _e, idx=rep_num: self.replace_clicked(  # type: ignore[misc]
+                lambda _e, idx=rep_num: self.replace_clicked(
                     idx, opposite_dir=True, search_again=True
                 ),
             )
@@ -324,7 +325,7 @@ class SearchDialog(ToplevelDialog):
             repl_all_btn = ttk.Button(
                 self.top_frame,
                 text="Replace All",
-                command=lambda idx=rep_num: self.replaceall_clicked(idx),  # type: ignore[misc]
+                command=lambda idx=rep_num: self.replaceall_clicked(idx),
             )
             repl_all_btn.grid(
                 row=rep_num + 3, column=4, padx=PADX, pady=PADY, sticky="NSEW"
@@ -333,7 +334,7 @@ class SearchDialog(ToplevelDialog):
             mouse_bind(
                 repl_all_btn,
                 "Shift+1",
-                lambda _e, idx=rep_num: self.replaceall_clicked(  # type: ignore[misc]
+                lambda _e, idx=rep_num: self.replaceall_clicked(
                     idx,
                     identicals_only=True,
                 ),
@@ -384,7 +385,6 @@ class SearchDialog(ToplevelDialog):
     @classmethod
     def add_orphan_commands(cls) -> None:
         """Add orphan commands for Search dialog to command palette."""
-
         menubar_metadata().add_button_orphan(
             "S/R, Search", cls.orphan_wrapper("search_clicked")
         )
@@ -455,11 +455,12 @@ class SearchDialog(ToplevelDialog):
         maintext().highlight_regex_deactivate()
 
     def show_multi_replace(self, resize: bool = True) -> None:
-        """Show or hide the multi-replace buttons, based on Pref
+        """Show or hide the multi-replace buttons, based on Pref.
 
         Args:
             resize: True (default) to grow/shrink dialog to take account of show/hide
                 When dialog first created, its size is stored in prefs, so won't need resize
+
         """
         multi_flag = preferences.get(PrefKey.SEARCHDIALOG_MULTI_REPLACE)
         nrows = preferences.get(PrefKey.SEARCHDIALOG_MULTI_ROWS)
@@ -502,7 +503,7 @@ class SearchDialog(ToplevelDialog):
         geometry = re.sub(r"(\d+x)\d+(.+)", rf"\g<1>{height + offset}\g<2>", geometry)
         self.geometry(geometry)
 
-    def is_valid_regex(self, new_value: Optional[str] = None) -> bool:
+    def is_valid_regex(self, new_value: str | None = None) -> bool:
         """Validation routine for Search Combobox - check value is a valid regex.
 
         Note that it always returns True because we want user to be able to type
@@ -510,6 +511,7 @@ class SearchDialog(ToplevelDialog):
 
         Args:
             new_value: Value to be checked. If None, use value in search entry field.
+
         """
         if new_value is None:
             new_value = self.search_box.get()
@@ -536,6 +538,7 @@ class SearchDialog(ToplevelDialog):
 
         Args:
             search_string: String to put in search box.
+
         """
         self.search_box.set(search_string)
         self.search_box.select_range(0, tk.END)
@@ -552,6 +555,7 @@ class SearchDialog(ToplevelDialog):
             first_last: True to begin search at start/end of file
         Returns:
             "break" to avoid calling other callbacks
+
         """
         search_string = self.search_box.get()
         if not search_string:
@@ -592,6 +596,7 @@ class SearchDialog(ToplevelDialog):
 
         Returns:
             "break" to avoid calling other callbacks
+
         """
         self.search_clicked(opposite_dir=preferences.get(PrefKey.SEARCHDIALOG_REVERSE))
         return "break"
@@ -601,19 +606,21 @@ class SearchDialog(ToplevelDialog):
 
         Returns:
             "break" to avoid calling other callbacks
+
         """
         self.search_clicked(
             opposite_dir=not preferences.get(PrefKey.SEARCHDIALOG_REVERSE)
         )
         return "break"
 
-    def count_clicked(self) -> Optional[list[FindMatch]]:
+    def count_clicked(self) -> list[FindMatch] | None:
         """Count how many times search string occurs in file (or selection).
 
         Display count in Search dialog.
 
         Returns:
             List of FindMatch objects (None if error).
+
         """
         if self.winfo_exists():
             search_string = self.search_box.get()
@@ -658,7 +665,6 @@ class SearchDialog(ToplevelDialog):
 
             def __init__(self, **kwargs: Any) -> None:
                 """Initialize Find All dialog."""
-
                 super().__init__(
                     "Search Results",
                     tooltip="\n".join(
@@ -732,6 +738,7 @@ class SearchDialog(ToplevelDialog):
 
         Returns:
             "break" to avoid calling other callbacks
+
         """
         search_string = self.search_box.get()
         self.search_box.add_to_history(search_string)
@@ -761,7 +768,7 @@ class SearchDialog(ToplevelDialog):
                     search_string, replace_string, match_text, flags=flags
                 )
             except re.error as e:
-                self.display_message(f"Regex error: {str(e)}")
+                self.display_message(f"Regex error: {e!s}")
                 sound_bell()
                 return "break"
         maintext().undo_block_begin()
@@ -790,6 +797,7 @@ class SearchDialog(ToplevelDialog):
 
         Returns:
             "break" to avoid calling other callbacks
+
         """
         search_string = self.search_box.get()
         if not search_string:
@@ -881,7 +889,7 @@ class SearchDialog(ToplevelDialog):
                             search_string, replace_string, match_text, flags=flags
                         )
                     except re.error as e:
-                        self.display_message(f"Regex error: {str(e)}")
+                        self.display_message(f"Regex error: {e!s}")
                         sound_bell()
                         Busy.unbusy()
                         return "break"
@@ -913,6 +921,7 @@ class SearchDialog(ToplevelDialog):
 
         Returns:
             "break" to stop further processing.
+
         """
         maintext().remove_highlights_regex()
         return "break"
@@ -950,6 +959,7 @@ class SearchDialog(ToplevelDialog):
 
         Args:
             message: Message to be displayed - clears message if arg omitted
+
         """
         if self.message.winfo_exists():
             self.message["text"] = message
@@ -959,7 +969,8 @@ class SearchDialog(ToplevelDialog):
 
 def show_search_dialog() -> None:
     """Show the Search dialog and set the string in search box
-    to the selected text if any (up to first newline)."""
+    to the selected text if any (up to first newline).
+    """
     dlg = SearchDialog.show_dialog()
     dlg.search_box_set(maintext().selected_text().split("\n", 1)[0])
     dlg.display_message()
@@ -974,10 +985,9 @@ def find_next(previous: bool = False) -> None:
 
     Args:
         previous: True to return to previous match, i.e. opposite direction of "Reverse" flag.
+
     """
-    try:
-        SearchDialog.selection
-    except AttributeError:
+    if not hasattr(SearchDialog, "selection"):
         sound_bell()
         return  # Dialog has never been instantiated
 
@@ -1016,7 +1026,8 @@ def _do_find_next(
     Args:
         search_string: String to search for.
         backwards: True to search backwards.
-        start_point: Point to search from.
+        search_limits: Range to search within.
+
     """
     match = maintext().find_match_user(
         search_string,
@@ -1044,9 +1055,7 @@ def _do_find_next(
 
 def replace_matched_string() -> None:
     """Replace the found string with the replacement."""
-    try:
-        SearchDialog.selection
-    except AttributeError:
+    if not hasattr(SearchDialog, "selection"):
         sound_bell()
         return  # Dialog has never been instantiated
 
@@ -1093,9 +1102,9 @@ def replace_matched_string() -> None:
         except re.error as e:
             sound_bell()
             if dlg:
-                dlg.display_message(f"Regex error: {str(e)}")
+                dlg.display_message(f"Regex error: {e!s}")
             else:
-                logger.error(f"Regex error: {str(e)}")
+                logger.error(f"Regex error: {e!s}")
             return
     maintext().undo_block_begin()
     maintext().replace(start_index, end_index, replace_string)
@@ -1121,6 +1130,7 @@ def get_search_start(backwards: bool) -> IndexRowCol:
 
     Args:
         backwards: True if searching backwards.
+
     """
     start_rowcol = maintext().get_insert_index()
     start_index = start_rowcol.index()
@@ -1142,26 +1152,25 @@ def get_search_start(backwards: bool) -> IndexRowCol:
                     start_rowcol = maintext().end()
                 else:
                     start_rowcol = maintext().rowcol(start_index + "-1c")
-        else:
-            if zero_len:
-                # If at end of file, and wrapping, then next search is from start,
-                # otherwise, just go forward one character
-                if preferences.get(PrefKey.SEARCHDIALOG_WRAP) and maintext().compare(
-                    MARK_FOUND_START, "==", maintext().end().index()
-                ):
-                    start_rowcol = maintext().start()
-                else:
-                    start_rowcol = maintext().rowcol(start_index + "+1c")
-            elif sel_ranges := maintext().selected_ranges():
-                if maintext().compare(sel_ranges[0].start.index(), "==", start_index):
-                    start_rowcol = maintext().rowcol(MARK_FOUND_END)
+        elif zero_len:
+            # If at end of file, and wrapping, then next search is from start,
+            # otherwise, just go forward one character
+            if preferences.get(PrefKey.SEARCHDIALOG_WRAP) and maintext().compare(
+                MARK_FOUND_START, "==", maintext().end().index()
+            ):
+                start_rowcol = maintext().start()
+            else:
+                start_rowcol = maintext().rowcol(start_index + "+1c")
+        elif sel_ranges := maintext().selected_ranges():
+            if maintext().compare(sel_ranges[0].start.index(), "==", start_index):
+                start_rowcol = maintext().rowcol(MARK_FOUND_END)
     return start_rowcol
 
 
 def strip_outer_lookarounds(pattern: str) -> str:
     """Remove leading/trailing lookahead/behind constructs from a regex pattern."""
 
-    def find_matching_paren(s: str, start: int) -> Optional[int]:
+    def find_matching_paren(s: str, start: int) -> int | None:
         """Find index of matching ')' for '(' at index start, considering nesting."""
         depth = 0
         for i in range(start, len(s)):
@@ -1218,6 +1227,7 @@ def get_regex_replacement(
 
     Returns:
         Replacement string.
+
     """
     temp_bs = (
         "\x9f"  # Unused character to temporarily replace backslash in `\C`, `\E`, etc.
@@ -1236,8 +1246,8 @@ def get_regex_replacement(
     replace_str = re.sub(search_regex, replace_regex, match_text, flags=flags)
 
     def do_extended_regex(cmd: str, func: Callable[[str], str], string: str) -> str:
-        """Perform extended regex replacement for one command type. Takes
-        `string` from `\\<cmd>` to `\\E` and replaces it with results of calling `func`
+        r"""Perform extended regex replacement for one command type. Takes
+        `string` from `\\<cmd>` to `\\E` and replaces it with results of calling `func`.
 
         Args:
             cmd: Command type to be processed, e.g. `C`.
@@ -1246,6 +1256,7 @@ def get_regex_replacement(
 
         Returns:
             String after processing all occurrences of `cmd`.
+
         """
         while True:
             start_idx = string.find(f"{temp_bs}{cmd}")
@@ -1283,7 +1294,7 @@ def get_regex_replacement(
         """Evaluate string as python and return results as string."""
         global_vars = {"lglobal": lglobal, "cset": cset, "cget": cget, "cinc": cinc}
         try:
-            return str(eval(python_in, global_vars))  # pylint:disable=eval-used
+            return str(eval(python_in, global_vars))  # noqa: S307 - intentional execution of user-supplied Python
         except Exception as exc:
             tb = re.sub(
                 r'.+File "<string>", line 1[^\n]*',
@@ -1329,11 +1340,12 @@ def get_regex_replacement(
     return replace_str
 
 
-def get_search_ranges() -> Tuple[Optional[list[IndexRange]], str]:
+def get_search_ranges() -> tuple[list[IndexRange] | None, str]:
     """Get ranges to search over, based on checkbox settings.
 
     Returns:
         List of ranges to search over, and string to describe the ranges.
+
     """
     replace_ranges = None
     range_name = ""
@@ -1341,20 +1353,15 @@ def get_search_ranges() -> Tuple[Optional[list[IndexRange]], str]:
         range_name = "in selection"
         if sel_ranges := maintext().selected_ranges():
             replace_ranges = sel_ranges
+    elif preferences.get(PrefKey.SEARCHDIALOG_WRAP):
+        range_name = "in entire file"
+        replace_ranges = [maintext().start_to_end()]
+    elif preferences.get(PrefKey.SEARCHDIALOG_REVERSE):
+        range_name = "from start of file to current location"
+        replace_ranges = [IndexRange(maintext().start(), maintext().get_insert_index())]
     else:
-        if preferences.get(PrefKey.SEARCHDIALOG_WRAP):
-            range_name = "in entire file"
-            replace_ranges = [maintext().start_to_end()]
-        elif preferences.get(PrefKey.SEARCHDIALOG_REVERSE):
-            range_name = "from start of file to current location"
-            replace_ranges = [
-                IndexRange(maintext().start(), maintext().get_insert_index())
-            ]
-        else:
-            range_name = "from current location to end of file"
-            replace_ranges = [
-                IndexRange(maintext().get_insert_index(), maintext().end())
-            ]
+        range_name = "from current location to end of file"
+        replace_ranges = [IndexRange(maintext().get_insert_index(), maintext().end())]
     return replace_ranges, range_name
 
 
@@ -1362,8 +1369,9 @@ def message_from_regex_exception(exc: re.error) -> str:
     """Create error message from regex exception.
 
     Args:
-        exc - The regex exception to describe.
+        exc: The regex exception to describe.
+
     """
     message = str(exc)
     message = message[0].upper() + message[1:]
-    return message + " in regex " + exc.pattern  # type: ignore[attr-defined]
+    return message + " in regex " + exc.pattern  # ty: ignore[missing-attribute]

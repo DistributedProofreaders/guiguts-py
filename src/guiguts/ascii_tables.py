@@ -1,22 +1,24 @@
 """ASCII table special effects functionality."""
 
+import contextlib
 import logging
+import tkinter as tk
 from enum import StrEnum, auto
 from textwrap import TextWrapper
-import tkinter as tk
 from tkinter import ttk
+
 import regex as re
 
-from guiguts.maintext import maintext, HighlightTag
+from guiguts.maintext import HighlightTag, maintext
 from guiguts.preferences import (
-    PrefKey,
-    preferences,
     PersistentBoolean,
     PersistentInt,
     PersistentString,
+    PrefKey,
+    preferences,
 )
-from guiguts.widgets import ToplevelDialog, ToolTip
-from guiguts.utilities import sound_bell, IndexRowCol, is_mac
+from guiguts.utilities import IndexRowCol, is_mac, sound_bell
+from guiguts.widgets import ToolTip, ToplevelDialog
 
 logger = logging.getLogger(__package__)
 
@@ -62,7 +64,8 @@ class ASCIITable:
 
     def square_off(self) -> None:
         """Ensure all rows have correct number of cells; no leading empty fragments;
-        no unnecessary trailing fragments; each cell has correct number of fragments."""
+        no unnecessary trailing fragments; each cell has correct number of fragments.
+        """
         max_col_widths = self.get_max_column_widths()
         max_cols = max(len(row.cells) for row in self.rows)
         for row in self.rows:
@@ -72,14 +75,44 @@ class ASCIITable:
             )
             # If not spaced, don't want to mess with leading/trailing fragments
             if self.spaced:
-                # Delete any leading empty/whitespace fragments
-                for col, cell in enumerate(row.cells):
-                    while cell.fragments and not cell.fragments[0].strip():
-                        del cell.fragments[0]
-                # Delete any trailing empty/whitespace fragments
-                for col, cell in enumerate(row.cells):
-                    while cell.fragments and not cell.fragments[-1].strip():
-                        del cell.fragments[-1]
+                # Delete leading empty/whitespace fragments common to all cells
+                leading = min(
+                    (
+                        next(
+                            (
+                                i
+                                for i, frag in enumerate(cell.fragments)
+                                if frag.strip()
+                            ),
+                            len(cell.fragments),
+                        )
+                        for cell in row.cells
+                    ),
+                    default=0,
+                )
+                if leading:
+                    for cell in row.cells:
+                        del cell.fragments[:leading]
+
+                # Delete trailing empty/whitespace fragments common to all cells
+                trailing = min(
+                    (
+                        next(
+                            (
+                                i
+                                for i, frag in enumerate(reversed(cell.fragments))
+                                if frag.strip()
+                            ),
+                            len(cell.fragments),
+                        )
+                        for cell in row.cells
+                    ),
+                    default=0,
+                )
+                if trailing:
+                    for cell in row.cells:
+                        del cell.fragments[-trailing:]
+
             # Recalculate max number of fragments & add trailing whitespace fragments
             # so all cells on row have same number
             max_frags = max(len(cell.fragments) for cell in row.cells)
@@ -98,6 +131,7 @@ class ASCIITable:
             col_num: Zero-based column number of cell to add text to.
             frag_num: Zero-based fragment number to add
             text: Text to be added to cell.
+
         """
         while len(self.rows) <= row_num:
             self.rows.append(ASCIITableRow())
@@ -116,6 +150,7 @@ class ASCIITable:
 
         Returns:
             List of max cell widths.
+
         """
         cols: list[int] = []
         for row in self.rows:
@@ -151,9 +186,9 @@ class ASCIITableDialog(ToplevelDialog):
         )
         center_frame.grid(row=0, column=0, columnspan=4, sticky="NSEW")
 
-        for row in range(0, 4):
+        for row in range(4):
             center_frame.rowconfigure(row, pad=2)
-        for col in range(0, 4):
+        for col in range(4):
             center_frame.columnconfigure(col, pad=2)
 
         # First row of buttons.
@@ -361,11 +396,43 @@ class ASCIITableDialog(ToplevelDialog):
             "Move highlighted vertical line right, increasing column width, and rewrapping if enabled",
         )
 
+        # "Vertical Alignment" LabelFrame.
+        self.vertical_align_frame = ttk.LabelFrame(
+            self.top_frame, text="Vertical Alignment", padding=5
+        )
+        self.vertical_align_frame.grid(row=4, column=0, sticky="NSEW")
+        self.vertical_align_frame.columnconfigure(0, weight=1)
+
+        vertical_align_inner_frame = ttk.Frame(self.vertical_align_frame)
+        vertical_align_inner_frame.grid(row=0, column=0, pady=2)
+
+        align_top_button = ttk.Button(
+            vertical_align_inner_frame,
+            text="Align Top",
+            command=self.align_top,
+        )
+        align_top_button.grid(row=0, column=1, sticky="NSEW", padx=5)
+        ToolTip(
+            align_top_button,
+            "Top align selected column",
+        )
+
+        align_bottom_button = ttk.Button(
+            vertical_align_inner_frame,
+            text="Align Bottom",
+            command=self.align_bottom,
+        )
+        align_bottom_button.grid(row=0, column=3, sticky="NSEW", padx=5)
+        ToolTip(
+            align_bottom_button,
+            "Bottom align selected column",
+        )
+
         # "Leading/Trailing Spaces" LabelFrame
         spaces_frame = ttk.LabelFrame(
             self.top_frame, text="Leading/Trailing Spaces", padding=5
         )
-        spaces_frame.grid(row=4, column=0, sticky="NSEW")
+        spaces_frame.grid(row=5, column=0, sticky="NSEW")
         spaces_frame.columnconfigure(0, weight=1)
         center_frame = ttk.Frame(spaces_frame)
         center_frame.grid(row=0, column=0, pady=2)
@@ -404,7 +471,7 @@ class ASCIITableDialog(ToplevelDialog):
         restructure_frame = ttk.LabelFrame(
             self.top_frame, text="Restructure", padding=5
         )
-        restructure_frame.grid(row=5, column=0, sticky="NSEW")
+        restructure_frame.grid(row=6, column=0, sticky="NSEW")
         restructure_frame.columnconfigure(0, weight=1)
         cpl2g_btn = ttk.Button(
             restructure_frame,
@@ -418,7 +485,7 @@ class ASCIITableDialog(ToplevelDialog):
         borders_frame = ttk.LabelFrame(
             self.top_frame, text="Horizontal Borders", padding=5
         )
-        borders_frame.grid(row=6, column=0, sticky="EW")
+        borders_frame.grid(row=7, column=0, sticky="EW")
         borders_frame.columnconfigure(0, weight=1)
         borders_checkbox = ttk.Checkbutton(
             borders_frame,
@@ -484,6 +551,7 @@ class ASCIITableDialog(ToplevelDialog):
 
         Args:
             direction: -1 to move left one column, 1 to move right one column
+
         """
         tbl = self.get_table_grid()
         if (
@@ -561,6 +629,58 @@ class ASCIITableDialog(ToplevelDialog):
         self.put_table_grid(tbl)
         self.refresh_table_display()
 
+    def align_top(self) -> None:
+        """Top align the current column, by removing leading empty fragments.
+        and appending the same number of trailing ones.
+        """
+        tbl = self.get_table_grid()
+        if (
+            len(tbl.rows) == 0
+            or self.selected_column < 0
+            or self.selected_column >= len(tbl.rows[0].cells)
+        ):
+            return
+
+        for row in tbl.rows:
+            fragments = row.cells[self.selected_column].fragments
+            padding = 0
+            empty_frag = ""
+            while fragments and fragments[0].strip() == "":
+                empty_frag = fragments[0]
+                del fragments[0]
+                padding += 1
+            fragments.extend([empty_frag] * padding)
+
+        maintext().undo_block_begin()
+        self.put_table_grid(tbl)
+        self.refresh_table_display()
+
+    def align_bottom(self) -> None:
+        """Bottom align the current column."""
+        tbl = self.get_table_grid()
+        if (
+            len(tbl.rows) == 0
+            or self.selected_column < 0
+            or self.selected_column >= len(tbl.rows[0].cells)
+        ):
+            return
+
+        for row in tbl.rows:
+            fragments = row.cells[self.selected_column].fragments
+
+            # Remove trailing empty fragments and replace at the beginning.
+            padding = 0
+            empty_frag = ""
+            while fragments and fragments[-1].strip() == "":
+                empty_frag = fragments.pop()
+                padding += 1
+
+            fragments[:0] = [empty_frag] * padding
+
+        maintext().undo_block_begin()
+        self.put_table_grid(tbl)
+        self.refresh_table_display()
+
     def fill_spaces(self) -> None:
         """Replace leading/trailing spaces in current column with fill character."""
         fill_char = preferences.get(PrefKey.ASCII_TABLE_FILL_CHAR)
@@ -632,6 +752,7 @@ class ASCIITableDialog(ToplevelDialog):
 
         Args:
             row: Row to use to calculate column width on. Negative to clear width.
+
         """
         width_text = ""
         try:
@@ -648,7 +769,8 @@ class ASCIITableDialog(ToplevelDialog):
 
     def table_select(self) -> None:
         """Mark and tag the selected text as a table to be worked on.
-        If column selection, table is whole of each line in the column selection."""
+        If column selection, table is whole of each line in the column selection.
+        """
         ranges = maintext().selected_ranges()
         if len(ranges) == 0:
             return
@@ -691,7 +813,8 @@ class ASCIITableDialog(ToplevelDialog):
 
     def table_deselect(self) -> None:
         """Remove tags and marks added by do_table_select().
-        Optionally add horizontal borders."""
+        Optionally add horizontal borders.
+        """
         maintext().undo_block_begin()
 
         # Add horizontal borders at all "blank" lines if wanted
@@ -928,6 +1051,7 @@ class ASCIITableDialog(ToplevelDialog):
 
         Args:
             mode: 'd' - delete column divider; 'r' - replace column divider with space
+
         """
         # NB 'ranges' is a tuple that contains zero or more pairs of indexes as strings.
         #    e.g. ("1.2", "1.3", "2.2", "2.3", "3.2", "3.3", ...)
@@ -964,7 +1088,8 @@ class ASCIITableDialog(ToplevelDialog):
         """Select the next/previous column divider.
 
         Args:
-            dir: +1 to select next, -1 to select previous.
+            idir: +1 to select next, -1 to select previous.
+
         """
         if not self.table_is_marked():
             return
@@ -998,7 +1123,8 @@ class ASCIITableDialog(ToplevelDialog):
 
     def auto_columns(self) -> None:
         """Automatically split text into table columns at multi-space points
-        using vertical column dividers at those points."""
+        using vertical column dividers at those points.
+        """
         ranges = maintext().tag_ranges(HighlightTag.TABLE_BODY)
         if len(ranges) == 0:
             return
@@ -1023,6 +1149,7 @@ class ASCIITableDialog(ToplevelDialog):
         Returns:
             Table with each cell in one element of 2D array, i.e.
             all sublists have the same number of elements(=table columns).
+
         """
         table = ASCIITable()
         ranges = maintext().tag_ranges(HighlightTag.TABLE_BODY)
@@ -1053,6 +1180,7 @@ class ASCIITableDialog(ToplevelDialog):
 
         Args:
             table: ASCIITable structure to be inserted back into file.
+
         """
         text_rows: list[str] = []
         col_widths = table.get_max_column_widths()
@@ -1082,12 +1210,10 @@ class ASCIITableDialog(ToplevelDialog):
         Also highlight current column if any and display current column width.
         """
         maintext().tag_remove(HighlightTag.TABLE_BODY, "1.0", tk.END)
-        try:
+        with contextlib.suppress(tk.TclError):  # OK if no start/end tags
             maintext().tag_add(
                 HighlightTag.TABLE_BODY, self.start_mark_name, self.end_mark_name
             )
-        except tk.TclError:
-            pass  # OK if no start/end tags
         self.remove_column_highlighting()
         self.highlight_column_divider()
         self.column_width_refresh()
@@ -1102,6 +1228,7 @@ class ASCIITableDialog(ToplevelDialog):
         Returns:
             Number of "|" characters on line before given col.
             Returns -1 if line has no "|" characters.
+
         """
         line = maintext().get(f"{rowcol.row}.0", f"{rowcol.row}.end")
         if "|" not in line:

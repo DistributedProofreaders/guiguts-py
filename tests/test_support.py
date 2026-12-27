@@ -1,8 +1,8 @@
 """Support functions for testing."""
 
-from pathlib import Path
 import tkinter as tk
-from typing import Callable, Optional
+from collections.abc import Callable
+from pathlib import Path
 
 from guiguts.checkers import CheckerDialog
 from guiguts.file import the_file
@@ -13,7 +13,7 @@ def run_test(
     base_in: str,
     base_exp: str,
     run_func: Callable,
-    dialog_class: Optional[type[CheckerDialog]] = None,
+    dialog_class: type[CheckerDialog] | None = None,
 ) -> None:
     """Test a checker tool.
 
@@ -22,6 +22,7 @@ def run_test(
         base_exp: Name of file containing expected results, e.g. "spell1.txt".
         run_func: Function to run to test the tool.
         dialog_class: Class of dialog that will contain results, or None to use main text.
+
     """
     test_dir = Path(__file__).parent
     input_file = test_dir / "input" / base_in
@@ -49,6 +50,6 @@ def run_test(
     else:
         failed_output_file.parent.mkdir(parents=True, exist_ok=True)
         failed_output_file.write_text(actual_output, encoding="utf-8")
-        assert (
-            actual_output == expected_output
-        ), f"Output mismatch. See: {failed_output_file}"
+        assert actual_output == expected_output, (
+            f"Output mismatch. See: {failed_output_file}"
+        )

@@ -1,14 +1,14 @@
 [tool.poetry]
 name = "guiguts"
-version = "2.1.7"
+version = "2.1.13"
 description = "Guiguts version 2, Python/tkinter version"
 authors = ["DP Guiguts Dev Team <windymilla@users.noreply.github.com>"]
 readme = "README.md"
 packages = [{include = "guiguts", from = "src"}]
 
 [tool.poetry.dependencies]
-python = "^3.11"
-Pillow = "^12.3"
+python = ">=3.11.5,<4.0"
+Pillow = "^13.0"
 pywin32 = {version = ">=312,<313", platform = "win32"}
 roman = "^5.2"
 regex = "^2026.9"
@@ -24,11 +24,9 @@ cssselect = "^1.6"
 html5lib = "^1.1"
 
 [tool.poetry.group.dev.dependencies]
-black = "^26.10"
-flake8 = "^7.4"
+ruff = "^0.17"
 pytest = "^9.1"
-mypy = "^2.4"
-pylint = "^4.1"
+ty = "^1.4"
 beautifulsoup4 = "^4.15"
 types-regex = "^2026.9"
 types-requests = "^2.33"
@@ -39,36 +37,57 @@ build = "^1.6"
 [tool.poetry.scripts]
 guiguts = "guiguts.application:main"
 
-[tool.pylint]
-disable = [
-  "duplicate-code",
-  "raw-checker-failed",
-  "bad-inline-option",
-  "locally-disabled",
-  "file-ignored",
-  "suppressed-message",
-  "useless-suppression",
-  "deprecated-pragma",
-  "use-symbolic-message-instead",
-  "line-too-long",
-  "logging-fstring-interpolation",
-  "logging-not-lazy",
-  "too-few-public-methods",
-  "too-many-ancestors",
-  "too-many-public-methods",
-  "too-many-statements",
-  "too-many-instance-attributes",
-  "too-many-locals",
-  "too-many-arguments",
-  "too-many-positional-arguments",
-  "too-many-return-statements",
-  "too-many-lines",
-  "too-many-branches",
-  "too-many-nested-blocks",
-  "global-statement"
+[tool.ruff]
+target-version = "py311"
+src = ["src"]
+
+[tool.ruff.lint]
+select = [
+  "A", # flake8-builtins
+  "ANN", # flake8-annotations
+  "B", # flake8-bugbear
+  "C4", # flake8-comprehensions
+  "D", # pydocstyle
+  "E", # pycodestyle
+  "F", # Pyflakes
+  "FURB", # refurb
+  "I", # isort
+  "N", # pep8-naming
+  "PERF", # Perflint
+  "PIE", # flake8-pie
+  "PL", # Pylint
+  "Q", # flake8-quotes
+  "RUF", # Ruff-specific
+  "S", # flake8-bandit
+  "SIM", # flake8-simplify
+  "UP", # pyupgrade
+  "W" # pycodestyle
 ]
-enable = ["c-extension-no-member"]
-extension-pkg-allow-list = ["unicodedataplus", "lxml.etree"]
+ignore = [
+  "ANN401", # any-type
+  "D203", # incorrect-blank-line-before-class
+  "D213", # multi-line-summary-second-line
+  "D205", # incorrect-blank-line-after-docstring-summary
+  "D401", # non-imperative-docstring-summary
+  "E501", # line-too-long - handled by `ruff format`
+  "PLR0911", # too-many-return-statements
+  "PLR0912", # too-many-branches
+  "PLR0913", # too-many-arguments
+  "PLR0915", # too-many-statements
+  "PLR0917", # too-many-positional-arguments
+  "PLR2004", # magic-value-comparison
+  "PLW0603", # global-statement
+  "PLW2901", # redefined-loop-name
+  "RUF001", # ambiguous-unicode-character-string
+  "RUF002", # ambiguous-unicode-character-docstring
+  "RUF003", # ambiguous-unicode-character-comment
+  "S101", # assert
+  "SIM102" # collapsible-if
+]
+
+[tool.ty.environment]
+python-version = "3.11"
+python-platform = "all"
 
 [build-system]
 requires = ["poetry-core"]

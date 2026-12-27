@@ -1,33 +1,37 @@
-"""Test functions"""
+"""Test functions."""
+
+from tkinter import ttk
 
 from guiguts.application import Guiguts
 from guiguts.file import File
-from guiguts.preferences import preferences, PrefKey
+from guiguts.preferences import PrefKey, preferences
+from guiguts.root import root
 from guiguts.utilities import (
+    _is_system,
     is_mac,
     is_windows,
     is_x11,
-    _is_system,
-    process_label,
     process_accel,
+    process_label,
 )
+from guiguts.widgets import ToolTip
 
 
-def test_which_os(guiguts_app: Guiguts) -> None:  # pylint: disable=unused-argument
-    """Test the OS checking functions"""
+def test_which_os(guiguts_app: Guiguts) -> None:
+    """Test the OS checking functions."""
     assert is_mac() or is_windows() or is_x11()
     assert not _is_system("Android")
 
 
-def test_file(guiguts_app: Guiguts) -> None:  # pylint: disable=unused-argument
-    """Test the File class"""
+def test_file(guiguts_app: Guiguts) -> None:
+    """Test the File class."""
     ff = File(lambda: None, lambda: None)
     ff.filename = "dummy.txt"
     assert ff.filename == "dummy.txt"
 
 
-def test_preferences(guiguts_app: Guiguts) -> None:  # pylint: disable=unused-argument
-    """Test the Preferences class"""
+def test_preferences(guiguts_app: Guiguts) -> None:
+    """Test the Preferences class."""
     preferences.set_default(PrefKey.ROOT_GEOMETRY, "500x500")
     assert preferences.get_default(PrefKey.ROOT_GEOMETRY) == "500x500"
     preferences.set(PrefKey.ROOT_GEOMETRY, "600x600")
@@ -43,8 +47,8 @@ def test_preferences(guiguts_app: Guiguts) -> None:  # pylint: disable=unused-ar
     assert PrefKey.AUTO_IMAGE in keys
 
 
-def test_mainwindow(guiguts_app: Guiguts) -> None:  # pylint: disable=unused-argument
-    """Test mainwindow functions"""
+def test_mainwindow(guiguts_app: Guiguts) -> None:
+    """Test mainwindow functions."""
     tilde, text = process_label("~Save...")
     assert tilde == 0
     assert text == "Save..."
@@ -67,3 +71,24 @@ def test_mainwindow(guiguts_app: Guiguts) -> None:  # pylint: disable=unused-arg
     accel, event = process_accel("Shift+Ctrl+Z")
     assert accel == "Shift+Ctrl+Z"
     assert event == "<Shift-Control-Z>"
+
+
+def test_tooltip(guiguts_app: Guiguts) -> None:  # pylint: disable=unused-argument
+    """Test changing a tooltip's message, and destroying the tooltip."""
+    widget = ttk.Label(root())
+    tooltip = ToolTip(widget, "before")
+    tooltip.set_msg("no window yet")
+    assert tooltip.tooltip_window is None
+    tooltip.on_leave()  # Creates the hidden tooltip window
+    window = tooltip.tooltip_window
+    assert window is not None and tooltip.label is not None
+    assert tooltip.label["text"] == "no window yet"
+    tooltip.set_msg("after")
+    assert tooltip.tooltip_window is window
+    assert window.winfo_exists()
+    assert tooltip.label["text"] == "after"
+    tooltip.destroy()
+    assert not window.winfo_exists()
+    for sequence in ("<Enter>", "<Leave>", "<ButtonRelease>"):
+        assert not widget.bind(sequence).strip()
+    widget.destroy()

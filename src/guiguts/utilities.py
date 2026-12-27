@@ -1,16 +1,17 @@
-"""Handy utility functions"""
+"""Handy utility functions."""
 
 import ctypes
-from dataclasses import dataclass
 import importlib.resources
 import json
-import platform
 import logging
-from pathlib import Path
 import os.path
+import platform
 import subprocess
-from tkinter import _tkinter  # type: ignore[attr-defined]
-from typing import Any, Optional, Callable, Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from tkinter import _tkinter  # ty: ignore[missing-module-member]
+from typing import Any
 from unicodedata import combining, normalize
 
 import regex as re
@@ -89,32 +90,33 @@ SUPPORTED_SHORTCUT_KEYS = {
 #
 # Functions to check which OS is being used
 def is_mac() -> bool:
-    """Return true if running on Mac"""
+    """Return true if running on Mac."""
     return _is_system("Darwin")
 
 
 def is_windows() -> bool:
-    """Return true if running on Windows"""
+    """Return true if running on Windows."""
     return _is_system("Windows")
 
 
 def is_x11() -> bool:
-    """Return true if running on Linux"""
+    """Return true if running on Linux."""
     return _is_system("Linux")
 
 
 def _is_system(system: str) -> bool:
-    """Return true if running on given system
+    """Return true if running on given system.
 
     Args:
         system: Name of system to check against
+
     """
     my_system = platform.system()
     assert my_system in ("Darwin", "Linux", "Windows")
     return my_system == system
 
 
-def load_dict_from_json(filename: str) -> Optional[dict[str, Any]]:
+def load_dict_from_json(filename: str) -> dict[str, Any] | None:
     """If file exists, attempt to load into dict.
 
     Args:
@@ -122,9 +124,10 @@ def load_dict_from_json(filename: str) -> Optional[dict[str, Any]]:
 
     Returns:
         Dictionary if loaded successfully, or None.
+
     """
     if os.path.isfile(filename):
-        with open(filename, "r", encoding="utf-8") as fp:
+        with open(filename, encoding="utf-8") as fp:
             try:
                 return json.load(fp)
             except json.decoder.JSONDecodeError as exc:
@@ -144,6 +147,7 @@ def load_wordfile_into_dict(path: TraversablePath, target_dict: dict) -> bool:
 
     Returns:
         True if file opened successfully, False if file not found.
+
     """
     try:
         try:
@@ -168,19 +172,21 @@ class IndexRowCol:
     Attributes:
         row: Row or line number.
         col: Column number.
+
     """
 
     row: int
     col: int
 
     def __init__(
-        self, index_or_row: _tkinter.Tcl_Obj | str | int, col: Optional[int] = None
+        self, index_or_row: _tkinter.Tcl_Obj | str | int, col: int | None = None
     ) -> None:
         """Construct index either from string or two ints.
 
         Args:
             index_or_row: Either int row, or index, which is string or Tcl_Obj that can be cast to string
             col: Optional column - needed if index_or_row is an int
+
         """
         if isinstance(index_or_row, _tkinter.Tcl_Obj):
             index_or_row = str(index_or_row)
@@ -209,6 +215,7 @@ class IndexRange:
     Attributes:
         start: Start index.
         end: End index.
+
     """
 
     def __init__(
@@ -218,10 +225,10 @@ class IndexRange:
     ) -> None:
         """Initialize IndexRange with two Tcl_Obj/strings or IndexRowCol objects.
 
-
         Args:
             start: Index of start of range - either string or IndexRowCol/Tcl_Obj
             end: Index of end of range - either string or IndexRowCol/Tcl_Obj
+
         """
         if isinstance(start, _tkinter.Tcl_Obj):
             start = str(start)
@@ -244,6 +251,10 @@ class IndexRange:
             return NotImplemented
         return (self.start, self.end) == (other.start, other.end)
 
+    def __hash__(self) -> int:
+        """Override hash because equality is overridden."""
+        return hash((self.start, self.end))
+
 
 def sing_plur(count: int, singular: str, plural: str = "") -> str:
     """Return singular/plural phrase depending on count.
@@ -257,6 +268,7 @@ def sing_plur(count: int, singular: str, plural: str = "") -> str:
         sing_plur(1, "word") -> "1 word"
         sing_plur(2, "error") -> "2 errors"
         sing_plur(3, "match", "matches") -> "3 matches"
+
     """
     if count == 1:
         word = singular
@@ -278,7 +290,9 @@ def bell_set_callback(callback: Callable[[], None]) -> None:
     """Register a callback function that will sound the bell.
 
     Args:
-        callback: Bell-sounding function."""
+        callback: Bell-sounding function.
+
+    """
     global _BELL_CALLBACK
     _BELL_CALLBACK = callback
 
@@ -300,6 +314,7 @@ def process_label(label: str) -> tuple[int, str]:
     Returns:
         Tuple containing location of tilde in label string (-1 if none),
             and string with tilde removed.
+
     """
     return (label.find("~"), label.replace("~", ""))
 
@@ -316,11 +331,9 @@ def process_accel(accel: str) -> tuple[str, str]:
     Returns:
         Tuple containing accelerator string and key event string suitable
         for current platform.
+
     """
-    if is_mac():
-        accel = accel.replace("/Ctrl", "")
-    else:
-        accel = accel.replace("Cmd/", "")
+    accel = accel.replace("/Ctrl", "") if is_mac() else accel.replace("Cmd/", "")
     keyevent = accel.replace("Ctrl+", "Control-")
     keyevent = keyevent.replace("Shift+", "Shift-")
     if is_mac():
@@ -341,6 +354,7 @@ def folder_dir_str(lowercase: bool = False) -> str:
 
     Args:
         lowercase: If True, return lowercase version.
+
     """
     fd_string = "Directory" if is_x11() else "Folder"
     return fd_string.lower() if lowercase else fd_string
@@ -356,12 +370,12 @@ def get_keyboard_layout() -> int:
     layout = "00000409"  # Default to US
     if is_windows():
         buf = ctypes.create_unicode_buffer(9)
-        ctypes.windll.user32.GetKeyboardLayoutNameW(buf)  # type: ignore[attr-defined]
+        ctypes.windll.user32.GetKeyboardLayoutNameW(buf)
         layout = buf.value  # e.g. "00000409" for US or "00000809" for UK
     elif is_mac():
         try:
             result = subprocess.run(
-                [
+                [  # noqa: S607 - don't want to specify complete path to command
                     "defaults",
                     "read",
                     "~/Library/Preferences/com.apple.HIToolbox.plist",
@@ -381,7 +395,10 @@ def get_keyboard_layout() -> int:
     else:
         try:
             result = subprocess.run(
-                ["setxkbmap", "-query"], capture_output=True, text=True, check=False
+                ["setxkbmap", "-query"],  # noqa: S607 - don't want to specify complete path to command
+                capture_output=True,
+                text=True,
+                check=False,
             )
             for line in result.stdout.splitlines():
                 if line.startswith("layout:"):
@@ -395,17 +412,20 @@ def get_keyboard_layout() -> int:
 class DiacriticRemover:
     """Supports removal of diacritics from strings."""
 
-    outliers: Mapping
     source_outliers = "æ  ǽ  đ ð ƒ ħ ı ł ø ǿ œ  ß  ŧ Æ  Ǽ  Ð Ƒ Ħ I Ł Ø Ǿ Œ  ẞ  Ŧ Þ  þ"
     target_outliers = "ae ae d d f h i l o o oe ss t AE AE D F H I L O O OE SS T TH th"
+    outliers: Mapping = str.maketrans(
+        dict(zip(source_outliers.split(), target_outliers.split(), strict=True))
+    )
 
     @classmethod
     def setup_outliers(cls, source_outliers: str, target_outliers: str) -> None:
         """Setup the outliers mapping from source & target strings.
 
-        Should be called with the relevant outliers when the language is changed."""
-        DiacriticRemover.outliers = str.maketrans(
-            dict(zip(source_outliers.split(), target_outliers.split()))
+        Should be called with the relevant outliers when the language is changed.
+        """
+        cls.outliers = str.maketrans(
+            dict(zip(source_outliers.split(), target_outliers.split(), strict=True))
         )
 
     @classmethod
@@ -416,15 +436,9 @@ class DiacriticRemover:
         First fixes a few outliers, like ǿ --> o, then uses Unicode Normalization
         to decompose string, then discards combining characters.
         """
-        try:
-            DiacriticRemover.outliers
-        except AttributeError:
-            DiacriticRemover.setup_outliers(
-                DiacriticRemover.source_outliers, DiacriticRemover.target_outliers
-            )
         return "".join(
             char
-            for char in normalize("NFD", string.translate(DiacriticRemover.outliers))
+            for char in normalize("NFD", string.translate(cls.outliers))
             if not combining(char)
         )
 
@@ -448,7 +462,6 @@ class TextWrapper:
 
     def __init__(self) -> None:
         """Initialize rewrap parameters."""
-
         # The four attributes below match the Perl version's four
         # options. However the Python version is normally passed
         # just three of them, namely:
@@ -473,7 +486,6 @@ class TextWrapper:
 
     def fill(self, paragraph: str) -> str:
         """Python implementation of ReflowGG.pm (Knuth-Plass)."""
-
         ####
         # The following are declared and accessed as 'nonlocal' variables
         # by functions defined within the enclosing scope of this top-most
@@ -486,14 +498,8 @@ class TextWrapper:
         maximum = self.width
         # Not normally passed by the caller so set default as per Perl
         # version, namely 'width - rmargindiff'. The latter is normally
-        # '1'. Deal with situation when 'optimum_width' is set by the
-        # caller to change the default value.
-        if self.optimum_width == -1:
-            # Caller hasn't changed it so set default value for optimum.
-            optimum = [self.width - 1]
-        else:
-            # Use value set by caller for optimum.
-            optimum = [self.optimum_width]
+        # '1'. If 'optimum_width' is set by the caller, use that.
+        optimum = [self.width - 1] if self.optimum_width == -1 else [self.optimum_width]
         # Indentation for first line.
         indent1 = self.initial_indent
         # Indentation for each line after the first.
@@ -505,16 +511,16 @@ class TextWrapper:
         # Will hold the newline-terminated lines that are split from
         # the passed in paragraph text. This is the source of the
         # lines to be rewrapped by the Knuth algorithm.
-        from_lines = []
+        from_lines: list[str] = []
         # Will hold the trimmed and newline-terminated lines that are
         # the result of the Knuth rewrapping.
-        to_lines = []
+        to_lines: list[str] = []
         # Used by reflow_trial() to pick the break for the last line
         # which gives the least penalties for previous lines.
         lastbreak = 0
         # Is the list of breaks determined by reflow_trial. Will be used
         # by print_output() to construct the each of the rewrapped lines.
-        linkbreak = []
+        linkbreak: list[int] = []
         # The list of words from the passed in paragraph that are used
         # in the calculations by the Knuth algorithm to build rewrapped
         # lines with optimal breaks.
@@ -538,7 +544,6 @@ class TextWrapper:
             """Finds the optimal Knuth-Plass wrapping for a text
             within given margins and suggested optimum width.
             """
-
             nonlocal linkbreak
 
             totalpenalty = [0] * wordcount
@@ -603,8 +608,8 @@ class TextWrapper:
             Args:
                 paragraph: String to be rewrapped. Usually one or more lines
                            each terminated with a newline.
-            """
 
+            """
             nonlocal from_lines
 
             lines = paragraph.split("\n")
@@ -612,7 +617,7 @@ class TextWrapper:
             if len(lines) > 0 and lines[-1] == "":
                 lines.pop()
             # Restore the terminating newlines.
-            lines_with_newlines = map(lambda s: f"{s}\n", lines)
+            lines_with_newlines = (f"{s}\n" for s in lines)
             # Create a global list of lines.
             from_lines = list(lines_with_newlines)
 
@@ -620,7 +625,6 @@ class TextWrapper:
             """Returns the next element of global array 'from_lines'. Assumes
             that no element in that list is zero length.
             """
-
             if len(from_lines) > 0:
                 tmp = from_lines[0]
                 del from_lines[0]
@@ -630,13 +634,10 @@ class TextWrapper:
 
         def print_lines(lines: list[str]) -> None:
             """Trim EOL spaces and store the lines in the output buffer."""
-
-            for line in lines:
-                to_lines.append(re.sub(r"[ \t]+\n", r"\n", line))
+            to_lines.extend(re.sub(r"[ \t]+\n", r"\n", line) for line in lines)
 
         def reflow_penalties() -> None:
-            """Initialise global word- and space-length lists"""
-
+            """Initialise global word- and space-length lists."""
             nonlocal wordcount, word_len, space_len
 
             wordcount = len(words)
@@ -658,8 +659,8 @@ class TextWrapper:
 
         def compute_output() -> None:
             """Compute global 'output' list from 'wordcount', 'words' list,
-            lastbreak and linkbreak"""
-
+            lastbreak and linkbreak.
+            """
             nonlocal output, lastbreak
 
             output = []
@@ -672,14 +673,13 @@ class TextWrapper:
                 lastbreak = linkbreak[lastbreak]
             output.reverse()
             # Add the indent to all but the first line.
-            mapped = map(lambda s: f"{indent2}{s}", output[1 : len(output)])
+            mapped = (f"{indent2}{s}" for s in output[1:])
             output = [output[0]]
             for m in mapped:
                 output.append(m)
 
         def reflow_para() -> None:
-            """Rewrap pragraph"""
-
+            """Rewrap pragraph."""
             nonlocal words
             nonlocal lastbreak, output
 
@@ -690,10 +690,7 @@ class TextWrapper:
             lastbreak = reflow_trial()
             compute_output()
             # Restore spaces in ellipses
-            tmp = []
-            for line in output:
-                tmp.append(re.sub(r"\x9f", " ", line))
-            output = tmp.copy()
+            output = [re.sub(r"\x9f", " ", line) for line in output]
             print_lines(output)
             words = []
 
@@ -701,7 +698,6 @@ class TextWrapper:
             """Process a line by appending each word to global 'words' list.
             If the line is blank, reflow the paragraph of words in 'words'.
             """
-
             # Protect " . . ." ellipses by replacing space with unused byte \x9f.
             line = re.sub(r" \. \. \.", r"\x9f.\x9f.\x9f.", line)
             line = re.sub(r"\. \. \.", r".\x9f.\x9f.", line)
@@ -720,8 +716,7 @@ class TextWrapper:
                 print_lines([f"{indent1}\n"])
             else:
                 # Add contents of global 'linewords' list to global 'words' list.
-                for word in linewords:
-                    words.append(word)
+                words.extend(linewords)
 
         ####
         # Executable section of enclosing function 'fill'.
@@ -739,7 +734,7 @@ class TextWrapper:
         # 'indent2' length.
         if indent2 != "":
             maximum = maximum - len(indent2)
-            mapped = map(lambda s: s - len(indent2), optimum)
+            mapped = (s - len(indent2) for s in optimum)
             optimum = list(mapped)
 
         # Do the rewrapping.
@@ -758,7 +753,8 @@ class TextWrapper:
 
 def non_text_line(line: str) -> bool:
     """Return True if line is not part of text, due to being a page separator or
-    ppgen command or ppgen comment."""
+    ppgen command or ppgen comment.
+    """
     return bool(
         re.match(
             r"-----File:|\.\p{Letter}[\p{Letter}\p{Number}](?![\p{Letter}\p{Number}])|//",
@@ -772,7 +768,7 @@ def is_debug() -> bool:
     return logger.getEffectiveLevel() == logging.DEBUG
 
 
-def is_test(testing: Optional[bool] = None) -> bool:
+def is_test(testing: bool | None = None) -> bool:
     """Set or query whether in test mode."""
     global _CALLED_FROM_TEST
     if testing is not None:

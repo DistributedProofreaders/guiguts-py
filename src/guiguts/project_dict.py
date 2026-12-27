@@ -1,8 +1,9 @@
-"""Project dictionary operations"""
+"""Project dictionary operations."""
 
 import json
 import os.path
 from pathlib import Path
+
 from guiguts.utilities import load_dict_from_json, load_wordfile_into_dict
 
 GOOD_WORDS_KEY = "good words"
@@ -33,6 +34,7 @@ class ProjectDict:
 
         Args:
             textfile_path: Full pathname of main text file.
+
         """
         dict_name = self._dict_name_from_file_name(textfile_path)
         project_dict = {}
@@ -49,6 +51,7 @@ class ProjectDict:
 
         Args:
             textfile_path: Full pathname of main text file.
+
         """
         self.reset()
         dict_name = self._dict_name_from_file_name(textfile_path)
@@ -68,10 +71,12 @@ class ProjectDict:
         """Add words from good/bad_words file to project dictionary.
 
         Args:
+            file_name: Name of currently loaded file (to locate project dict)
             load_good_words: True to load good words, False to load bad words.
 
         Returns:
             True if good/bad words file exists.
+
         """
         path = Path(
             os.path.dirname(file_name),
@@ -88,6 +93,7 @@ class ProjectDict:
 
         Returns:
             path name of project dictionary file.
+
         """
         dir_name = os.path.dirname(file_name)
         return os.path.join(dir_name, PROJECT_DICT_FILENAME)
@@ -97,6 +103,7 @@ class ProjectDict:
 
         Returns:
             True if dictionary contains any good/bad words.
+
         """
         return len(self.good_words) > 0 or len(self.bad_words) > 0
 
@@ -108,6 +115,7 @@ class ProjectDict:
 
         Returns:
             True if word was added, False if word was already in dictionary.
+
         """
         try:
             return not self.good_words[word]

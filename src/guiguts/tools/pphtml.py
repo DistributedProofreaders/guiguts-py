@@ -1,20 +1,20 @@
 """PPhtml tool."""
 
+import os.path
+import tkinter as tk
 from dataclasses import dataclass
 from html.parser import HTMLParser
-import os.path
 from textwrap import wrap
-import tkinter as tk
 from tkinter import ttk
-from typing import Any, Optional
+from typing import Any
 
-from PIL import Image
 import regex as re
+from PIL import Image
 
 from guiguts.checkers import CheckerDialog, CheckerEntryType
 from guiguts.file import the_file
-from guiguts.maintext import maintext, HighlightTag
-from guiguts.preferences import preferences, PrefKey, PersistentBoolean
+from guiguts.maintext import HighlightTag, maintext
+from guiguts.preferences import PersistentBoolean, PrefKey, preferences
 from guiguts.utilities import IndexRange, IndexRowCol, sing_plur
 
 DS_STORE = ".DS_Store"  # Don't report hidden Mac file as a bad image file
@@ -51,13 +51,13 @@ class PPhtmlFileData:
 
     width: int
     height: int
-    format: Optional[str]
+    format: str | None
     mode: str
     filesize: int
 
 
 class PPhtmlChecker:
-    """PPhtml checker"""
+    """PPhtml checker."""
 
     fail_flag = "*FAIL*"
     warn_flag = "*WARN*"
@@ -77,8 +77,8 @@ class PPhtmlChecker:
         self.file_lines: list[str] = []  # Text split into lines
         self.links: dict[str, list[IndexRange]] = {}
         self.targets: dict[str, list[IndexRange]] = {}
-        self.used_classes: dict[str, Optional[IndexRange]] = {}
-        self.defined_classes: dict[str, Optional[IndexRange]] = {}
+        self.used_classes: dict[str, IndexRange | None] = {}
+        self.defined_classes: dict[str, IndexRange | None] = {}
 
     def reset(self) -> None:
         """Reset PPhtml checker."""
@@ -123,7 +123,6 @@ class PPhtmlChecker:
 
     def image_tests(self) -> None:
         """Various checks relating to image files."""
-
         # find filenames of all the images
         self.add_section("Image Checks")
         if not os.path.isdir(self.images_dir):
@@ -175,14 +174,14 @@ class PPhtmlChecker:
                             im.mode,
                             fsize,
                         )
-                except IOError:
+                except OSError:
                     errors.append(
                         f"  File '{filename}' is not valid {'PNG' if extension == '.png' else 'JPG'} format"
                     )
                     test_passed = False
                     continue
             elif extension == ".svg":
-                with open(filepath, "r", encoding="utf-8") as file:
+                with open(filepath, encoding="utf-8") as file:
                     file_contents = file.read()
                 # Check start of file is compatible with it being SVG format
                 if re.match(
@@ -264,7 +263,8 @@ class PPhtmlChecker:
 
     def image_dimensions(self) -> None:
         """Cover image width should be >=1600 px and height should be >= 2560 px.
-        Other images must be <= 5000x5000."""
+        Other images must be <= 5000x5000.
+        """
         errors: list[str] = []
         test_passed = True
         for fname, filedata in self.imagefiledata.items():
@@ -412,7 +412,7 @@ class PPhtmlChecker:
         """Check `<audio>` elements."""
 
         class AudioHTMLParser(HTMLParser):
-            """Parse HTML file to get audio elements"""
+            """Parse HTML file to get audio elements."""
 
             def __init__(self) -> None:
                 """Initialize HTML outline parser."""
@@ -494,7 +494,7 @@ class PPhtmlChecker:
 
     def external_links(self) -> None:
         """Report any external href links."""
-        errors: list[tuple[str, Optional[IndexRange]]] = []
+        errors: list[tuple[str, IndexRange | None]] = []
         test_passed = True
         count_links = 0
         for line_num, line in enumerate(self.file_lines):
@@ -527,7 +527,7 @@ class PPhtmlChecker:
         """Check that an epub cover has been provided:
         1. id of "coverpage" on an image
         2. `link rel="icon"` in header
-        3. file named "cover.jpg" or "cover.png" in images folder
+        3. file named "cover.jpg" or "cover.png" in images folder.
         """
         title = "Link to cover image for epub"
         test_passed = False
@@ -568,10 +568,11 @@ class PPhtmlChecker:
 
     def find_targets(self) -> None:
         """Build dictionary of IndexRanges where targets occur, keyed on target name.
-        Should be only one for each id."""
+        Should be only one for each id.
+        """
 
         class IDHTMLParser(HTMLParser):
-            """Parse HTML file to get ID attributes of all elements"""
+            """Parse HTML file to get ID attributes of all elements."""
 
             def __init__(self) -> None:
                 """Initialize HTML ID parser."""
@@ -607,13 +608,14 @@ class PPhtmlChecker:
         parser.feed(self.file_text)
         self.targets = parser.ids
 
-        errors: list[tuple[str, Optional[IndexRange]]] = []
+        errors: list[tuple[str, IndexRange | None]] = []
         test_passed = True
         for tgt, idx_ranges in self.targets.items():
             if len(idx_ranges) > 1:
                 test_passed = False
-                for idx_range in idx_ranges:
-                    errors.append((f"Duplicate id: {tgt}", idx_range))
+                errors.extend(
+                    (f"Duplicate id: {tgt}", idx_range) for idx_range in idx_ranges
+                )
         self.output_subsection_errors(
             test_passed,
             f"Duplicate ID Check (file has {len(self.targets)} unique IDs)",
@@ -622,15 +624,17 @@ class PPhtmlChecker:
 
     def link_counts(self) -> None:
         """Check for multiple links to the same ID, and report number of image links."""
-        errors: list[tuple[str, Optional[IndexRange]]] = []
+        errors: list[tuple[str, IndexRange | None]] = []
         test_passed = True
         num_reused = 0
         for tgt, idx_ranges in self.links.items():
             if len(idx_ranges) > 1:
                 test_passed = False
                 num_reused += 1
-                for idx_range in idx_ranges:
-                    errors.append((f"WARNING: Multiple links to id {tgt}", idx_range))
+                errors.extend(
+                    (f"WARNING: Multiple links to id {tgt}", idx_range)
+                    for idx_range in idx_ranges
+                )
         if num_reused <= 5:
             self.output_subsection_errors(
                 test_passed,
@@ -660,15 +664,17 @@ class PPhtmlChecker:
 
     def do_resolve(self) -> None:
         """Every link must go to one link target that exists (or flag missing link target).
-        Every target should come from one or more links (or flag unused target)
+        Every target should come from one or more links (or flag unused target).
         """
-        errors: list[tuple[str, Optional[IndexRange]]] = []
+        errors: list[tuple[str, IndexRange | None]] = []
         test_passed = True
         for alink, idx_ranges in self.links.items():
             if alink not in self.targets:
                 test_passed = False
-                for idx_range in idx_ranges:
-                    errors.append((f"  Target {alink} not found", idx_range))
+                errors.extend(
+                    (f"  Target {alink} not found", idx_range)
+                    for idx_range in idx_ranges
+                )
         self.output_subsection_errors(
             test_passed, "Check links point to valid targets", errors
         )
@@ -707,7 +713,7 @@ class PPhtmlChecker:
         self.heading_outline()
 
     def h1_title(self) -> None:
-        """Find what's in <title> and compare to what's in <h1>"""
+        """Find what's in <title> and compare to what's in <h1>."""
         h1_cnt = title_cnt = 0
         h1_str = title_str = ""
         for match in re.finditer(
@@ -744,7 +750,7 @@ class PPhtmlChecker:
         if title_cnt != 1 or h1_cnt != 1:
             return
 
-        errors: list[tuple[str, Optional[IndexRange]]] = []
+        errors: list[tuple[str, IndexRange | None]] = []
         title_str = re.sub(r"\s+", " ", title_str).strip()
         h1_str = re.sub(r"&nbsp;", " ", h1_str)
         h1_str = re.sub(r"<br.*?>", " ", h1_str)
@@ -793,7 +799,7 @@ class PPhtmlChecker:
 
     def pre_tags(self) -> None:
         """Check no pre tags in HTML."""
-        errors: list[tuple[str, Optional[IndexRange]]] = []
+        errors: list[tuple[str, IndexRange | None]] = []
         count = 0
         for line_num, line in enumerate(self.file_lines):
             if match := re.search("<pre( .+?)?>", line):
@@ -853,14 +859,14 @@ class PPhtmlChecker:
         """All img tags get evaluated for alt behavior."""
 
         class AltTagHTMLParser(HTMLParser):
-            """Parse HTML file to check alt tags of img elements"""
+            """Parse HTML file to check alt tags of img elements."""
 
             def __init__(self) -> None:
                 """Initialize HTML alt tag parser."""
                 super().__init__()
                 self.alts: list[tuple[str | None, IndexRange]] = []
                 self.tag_start = IndexRowCol(0, 0)
-                self.alt: Optional[str] = None
+                self.alt: str | None = None
 
             def handle_starttag(
                 self, tag: str, attrs: list[tuple[str, str | None]]
@@ -891,7 +897,7 @@ class PPhtmlChecker:
 
         parser = AltTagHTMLParser()
         parser.feed(self.file_text)
-        errors: list[tuple[str, Optional[IndexRange]]] = []
+        errors: list[tuple[str, IndexRange | None]] = []
         alt_is_missing = 0
         alt_is_empty = 0
         alt_is_blank = 0
@@ -908,7 +914,7 @@ class PPhtmlChecker:
             else:
                 alt_is_text += 1
         test_passed = alt_is_missing == 0 and alt_is_blank == 0
-        summary: list[tuple[str, Optional[IndexRange]]] = []
+        summary: list[tuple[str, IndexRange | None]] = []
         sum_missing_text = "" if alt_is_missing == 0 else " (ERROR)"
         sum_blank_text = "" if alt_is_missing == 0 else " (ERROR)"
         summary.append(
@@ -930,7 +936,7 @@ class PPhtmlChecker:
         """Output Document Heading Outline."""
 
         class OutlineHTMLParser(HTMLParser):
-            """Parse HTML file to get document outline of h1-h6 elements"""
+            """Parse HTML file to get document outline of h1-h6 elements."""
 
             h1_6_tags = ("h1", "h2", "h3", "h4", "h5", "h6")
 
@@ -941,7 +947,7 @@ class PPhtmlChecker:
                 self.tag = ""
                 self.showh = False
                 self.tag_start = IndexRowCol(0, 0)
-                self.title: Optional[str] = None
+                self.title: str | None = None
 
             def handle_starttag(
                 self, tag: str, attrs: list[tuple[str, str | None]]
@@ -1047,7 +1053,7 @@ class PPhtmlChecker:
             def __init__(self) -> None:
                 """Initialize HTML outline parser."""
                 super().__init__()
-                self.classes: dict[str, Optional[IndexRange]] = {}
+                self.classes: dict[str, IndexRange | None] = {}
                 self.tag_start = IndexRowCol(0, 0)
 
             def handle_starttag(
@@ -1152,7 +1158,7 @@ class PPhtmlChecker:
                         a_class[1:]
                     )
 
-    def find_defined_class(self, css_class: str) -> Optional[IndexRange]:
+    def find_defined_class(self, css_class: str) -> IndexRange | None:
         """Return index range of first occurrence of css_class in file."""
         esc_class = re.escape(css_class)
         if idx := maintext().search(
@@ -1165,7 +1171,6 @@ class PPhtmlChecker:
 
     def resolve_css(self) -> None:
         """Resolve CSS classes used and defined."""
-
         join_string = ", ".join(sorted(self.defined_classes))
         wrapped_lines = wrap(
             join_string, width=60, initial_indent="  ", subsequent_indent="  "
@@ -1186,7 +1191,7 @@ class PPhtmlChecker:
         )
 
         def class_sort_key(
-            item: tuple[str, Optional[IndexRange]],
+            item: tuple[str, IndexRange | None],
         ) -> tuple[bool, IndexRowCol | str | None]:
             cls, loc = item
             # Sort known locations first, then by location, then by class name
@@ -1230,7 +1235,7 @@ class PPhtmlChecker:
         self.misc_styles()
 
     def misc_counts(self) -> None:
-        """Miscellaneous counting checks"""
+        """Miscellaneous counting checks."""
         # "--" emdashes, ignoring CSS style section and HTML comments (typically from ppgen)
         count = 0
         in_html = False
@@ -1270,9 +1275,9 @@ class PPhtmlChecker:
 
     def misc_specials(self) -> None:
         """Check for markup etc. that has not been fully processed."""
-        errors: list[tuple[str, Optional[IndexRange]]] = []
+        errors: list[tuple[str, IndexRange | None]] = []
         for line_num, line in enumerate(self.file_lines):
-            match: Optional[re.Match[str]]
+            match: re.Match[str] | None
             if match := re.search(r"\[Illustration", line):
                 errors.append(
                     ("Unconverted illustration", self.idx_range(line_num, match))
@@ -1283,41 +1288,49 @@ class PPhtmlChecker:
                 errors.append(("Unconverted footnote", self.idx_range(line_num, match)))
             if match := re.search(r"Blank Page", line):
                 errors.append(("Blank Page", self.idx_range(line_num, match)))
-            for match in re.finditer(r"\[[o|a]e\]", line):
-                errors.append(("Unconverted ligature", self.idx_range(line_num, match)))
+            errors.extend(
+                ("Unconverted ligature", self.idx_range(line_num, match))
+                for match in re.finditer(r"\[[o|a]e\]", line)
+            )
             # Skip HTML tags to avoid false positives with underscores
-            for match in re.finditer(
-                r"<[^>]*>(*SKIP)(*FAIL)|\b_[^_]+_|\b_[^_]+|[^_]+_\b", line
-            ):
-                errors.append(("Unconverted italics", self.idx_range(line_num, match)))
+            errors.extend(
+                ("Unconverted italics", self.idx_range(line_num, match))
+                for match in re.finditer(
+                    r"<[^>]*>(*SKIP)(*FAIL)|\b_[^_]+_|\b_[^_]+|[^_]+_\b", line
+                )
+            )
             if match := re.search(r"<hr style", line):
                 errors.append(("HR using 'style'", self.idx_range(line_num, match)))
-            for match in re.finditer(r"&amp;amp", line):
-                errors.append(
-                    ("Badly converted ampersand", self.idx_range(line_num, match))
+            errors.extend(
+                ("Badly converted ampersand", self.idx_range(line_num, match))
+                for match in re.finditer(r"&amp;amp", line)
+            )
+            errors.extend(
+                ("Possible ppg/ppgen command", self.idx_range(line_num, match))
+                for match in re.finditer(r"(?<=<p>)\.[a-z]{2}(?!\S)", line)
+            )
+            errors.extend(
+                ("Tick-mark", self.idx_range(line_num, match))
+                for match in re.finditer(r"`", line)
+            )
+            errors.extend(
+                ("Double single quotes", self.idx_range(line_num, match))
+                for match in re.finditer(r"(?<!= *)(''|‘‘|’’)", line)
+            )
+            errors.extend(
+                (
+                    "Left single quote followed by whitespace",
+                    self.idx_range(line_num, match),
                 )
-            for match in re.finditer(r"(?<=<p>)\.[a-z]{2}(?!\S)", line):
-                errors.append(
-                    ("Possible ppg/ppgen command", self.idx_range(line_num, match))
+                for match in re.finditer(r"‘\s", line)
+            )
+            errors.extend(
+                (
+                    "Left double quote followed by whitespace",
+                    self.idx_range(line_num, match),
                 )
-            for match in re.finditer(r"`", line):
-                errors.append(("Tick-mark", self.idx_range(line_num, match)))
-            for match in re.finditer(r"(?<!= *)(''|‘‘|’’)", line):
-                errors.append(("Double single quotes", self.idx_range(line_num, match)))
-            for match in re.finditer(r"‘\s", line):
-                errors.append(
-                    (
-                        "Left single quote followed by whitespace",
-                        self.idx_range(line_num, match),
-                    )
-                )
-            for match in re.finditer(r"“\s", line):
-                errors.append(
-                    (
-                        "Left double quote followed by whitespace",
-                        self.idx_range(line_num, match),
-                    )
-                )
+                for match in re.finditer(r"“\s", line)
+            )
             if match := re.search(r"(?<=(^|<p>))”", line):
                 errors.append(
                     (
@@ -1332,13 +1345,14 @@ class PPhtmlChecker:
                         self.idx_range(line_num, match),
                     )
                 )
-            for match in re.finditer(r"\[\*\*([^]])*]?", line):
-                errors.append(
-                    (
-                        "Proofer comment",
-                        self.idx_range(line_num, match),
-                    )
+
+            errors.extend(
+                (
+                    "Proofer comment",
+                    self.idx_range(line_num, match),
                 )
+                for match in re.finditer(r"\[\*\*([^]])*]?", line)
+            )
         self.output_subsection_errors(
             len(errors) == 0,
             "Special checks",
@@ -1357,7 +1371,7 @@ class PPhtmlChecker:
                 self.styles: dict[str, int] = {}  # Count of style use
 
             def handle_starttag(
-                self, _tag: str, attrs: list[tuple[str, str | None]]
+                self, tag: str, attrs: list[tuple[str, str | None]]
             ) -> None:
                 """Handle start tags to find styles used."""
                 for attr in attrs:
@@ -1383,9 +1397,9 @@ class PPhtmlChecker:
 
     def output_subsection_errors(
         self,
-        test_passed: Optional[bool],
+        test_passed: bool | None,
         title: str,
-        errors: list[str] | list[tuple[str, Optional[IndexRange]]],
+        errors: list[str] | list[tuple[str, IndexRange | None]],
         fail_string: str = "",
     ) -> None:
         """Output collected errors underneath subsection title.
@@ -1395,14 +1409,15 @@ class PPhtmlChecker:
             title: Title for this check.
             errors: List of errors to be output.
             fail_string: Defaults to "*FAIL*" but can be overridden to "*WARN*"
+
         """
         if not fail_string:
             fail_string = PPhtmlChecker.fail_flag
         if test_passed is None:
-            pass_string = "[info]"
+            ok_string = "[info]"
         else:
-            pass_string = "[pass]" if test_passed else fail_string
-        self.add_subsection(f"{pass_string} {title}")
+            ok_string = "[pass]" if test_passed else fail_string
+        self.add_subsection(f"{ok_string} {title}")
         for error in errors:
             if isinstance(error, str):
                 self.dialog.add_entry(error)
@@ -1426,6 +1441,7 @@ class PPhtmlChecker:
 
         Returns:
             IndexRange from start to end of match in file text.
+
         """
         return IndexRange(
             IndexRowCol(line_num + 1, match.start()),

@@ -1,18 +1,20 @@
-"""Handle preferences"""
+"""Handle preferences."""
 
+import contextlib
 import copy
-from enum import StrEnum, auto
 import json
 import logging
 import os
 import time
 import tkinter as tk
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from enum import StrEnum, auto
+from typing import Any
 
-from guiguts.utilities import is_x11, is_windows, is_test, load_dict_from_json
+from guiguts.utilities import is_test, is_windows, is_x11, load_dict_from_json
 
 if is_windows():
-    from win32com.shell import shell, shellcon  # type: ignore # pylint: disable=import-error, no-name-in-module
+    from win32com.shell import shell, shellcon  # type: ignore
 
 
 logger = logging.getLogger(__package__)
@@ -91,6 +93,10 @@ class PrefKey(StrEnum):
     PREF_TAB_CURRENT = auto()
     SPELL_THRESHOLD = auto()
     SPELL_SUGGESTIONS = auto()
+    LANGUAGE_FINDER_EXCLUDE = auto()
+    LANGUAGE_FINDER_INCLUDE = auto()
+    LANGUAGE_FINDER_EXCLUDE_HISTORY = auto()
+    LANGUAGE_FINDER_INCLUDE_HISTORY = auto()
     UNMATCHED_NESTABLE = auto()
     UNMATCHED_WITHIN_PARA = auto()
     UNICODE_BLOCK = auto()
@@ -169,6 +175,7 @@ class PrefKey(StrEnum):
     AUTOTABLE_DEFAULT_ALIGNMENT = auto()
     AUTOTABLE_COLUMN_ALIGNMENT = auto()
     AUTOTABLE_COLUMN_ALIGNMENT_HISTORY = auto()
+    AUTOTABLE_LISTFLEX = auto()
     AUTOLIST_MULTILINE = auto()
     AUTOLIST_TYPE = auto()
     SURROUND_WITH_BEFORE = auto()
@@ -289,6 +296,7 @@ class Preferences:
           classes below handle the reverse, i.e. they set the pref whenever a variable
           based on that pref is set.
         prefsdir: directory containing user prefs & data files
+
     """
 
     def __init__(self) -> None:
@@ -310,6 +318,7 @@ class Preferences:
         Returns:
             Preferences value; default for ``key`` if no preference set;
             ``None`` if no default for ``key``.
+
         """
         return copy.deepcopy(self.dict.get(key, self.defaults.get(key)))
 
@@ -321,6 +330,7 @@ class Preferences:
         Args:
             key: Name of preference.
             value: Value for preference.
+
         """
         if self.get(key) == value:
             return
@@ -339,6 +349,7 @@ class Preferences:
 
         Args:
             key: Name of preference.
+
         """
         self.set(key, self.get_default(key))
 
@@ -347,6 +358,7 @@ class Preferences:
 
         Args:
             key: Name of preference.
+
         """
         self.set(key, not self.get(key))
 
@@ -360,6 +372,7 @@ class Preferences:
         Args:
             key: Name of preference.
             default: Default value for preference.
+
         """
         self.defaults[key] = default
 
@@ -371,6 +384,7 @@ class Preferences:
 
         Returns:
             Default value for preference; ``None`` (with assertion) if no default for ``key``
+
         """
         assert key in self.defaults  # Raise assertion if no default set
         try:
@@ -386,6 +400,7 @@ class Preferences:
             key: Name of preference.
             callback: Function to call if side effect required, e.g. to
               update UI to reflect a setting.
+
         """
         self.callbacks[key] = callback
 
@@ -397,6 +412,7 @@ class Preferences:
         Args:
             key: Name of preference.
             var: Persistent variable to link to preference.
+
         """
         try:
             self.persistent_vars[key].append(var)
@@ -407,7 +423,8 @@ class Preferences:
         """Return list of preferences keys.
 
         Also includes preferences that have not been set, so only exist
-        as defaults."""
+        as defaults.
+        """
         return list(set(list(self.dict.keys()) + list(self.defaults.keys())))
 
     def set_permanent(self, permanent: bool) -> None:
@@ -416,12 +433,12 @@ class Preferences:
 
         Args:
             permanent: True if Prefs file should be used.
+
         """
         self.permanent = permanent
 
     def save(self) -> None:
         """Save preferences dictionary to JSON file."""
-
         if not self.permanent:
             return
 
@@ -438,45 +455,42 @@ class Preferences:
         week_backup = root + "_week" + ext
 
         def is_older_than(file: str, seconds: int) -> bool:
-            """Return True if file is more than `seconds` old"""
+            """Return True if file is more than `seconds` old."""
             return (
                 not os.path.exists(file)
                 or (time.time() - os.path.getmtime(file)) > seconds
             )
 
-        if is_older_than(week_backup, 7 * 86400):  # 7 days
-            if os.path.exists(day_backup):
-                try:
-                    os.replace(day_backup, week_backup)
-                except FileNotFoundError:
-                    pass  # Nothing we can do
-                except PermissionError as exc:
-                    logger.error(
-                        f"Unable to back up GGPrefs file. Details:\n{str(exc)}"
-                    )
+        if is_older_than(week_backup, 7 * 86400) and os.path.exists(
+            day_backup
+        ):  # 7 days
+            try:
+                os.replace(day_backup, week_backup)
+            except FileNotFoundError:
+                pass  # Nothing we can do
+            except PermissionError as exc:
+                logger.error(f"Unable to back up GGPrefs file. Details:\n{exc!s}")
 
-        if is_older_than(day_backup, 86400):  # 1 day
-            if os.path.exists(self.prefsfile):
-                try:
-                    os.replace(self.prefsfile, day_backup)
-                except FileNotFoundError:
-                    pass  # Nothing we can do
-                except PermissionError as exc:
-                    logger.error(
-                        f"Unable to back up GGPrefs day file. Details:\n{str(exc)}"
-                    )
+        if is_older_than(day_backup, 86400) and os.path.exists(self.prefsfile):  # 1 day
+            try:
+                os.replace(self.prefsfile, day_backup)
+            except FileNotFoundError:
+                pass  # Nothing we can do
+            except PermissionError as exc:
+                logger.error(f"Unable to back up GGPrefs day file. Details:\n{exc!s}")
 
         try:
             with open(self.prefsfile, "w", encoding="utf-8") as fp:
                 json.dump(self.dict, fp, indent=2, ensure_ascii=False)
         except (PermissionError, OSError) as exc:
             logger.error(
-                f"Unable to save preferences to GGPrefs file. Details:\n{str(exc)}"
+                f"Unable to save preferences to GGPrefs file. Details:\n{exc!s}"
             )
 
-    def load(self, prefs_basefile: Optional[str]) -> None:
+    def load(self, prefs_basefile: str | None) -> None:
         """Load dictionary from JSON file, and use PrefKeys
-        to store values in preferences dictionary."""
+        to store values in preferences dictionary.
+        """
         if is_x11():
             self.prefsdir = os.path.join(os.path.expanduser("~"), ".ggpreferences")
         elif is_windows():
@@ -511,7 +525,8 @@ class Preferences:
     def run_callbacks(self) -> None:
         """Run all defined callbacks, passing value as argument.
 
-        Should be called after prefs are loaded and UI is ready"""
+        Should be called after prefs are loaded and UI is ready
+        """
         for key, callback in self.callbacks.items():
             if callback is not None:
                 callback(self.get(key))
@@ -533,7 +548,8 @@ class PersistentBoolean(tk.BooleanVar):
         """Initialize persistent boolean.
 
         Args:
-            prefs_key: Preferences key associated with the variable.
+            pref_key: Preferences key associated with the variable.
+
         """
         super().__init__(value=preferences.get(pref_key))
         self.pref_key = pref_key
@@ -553,6 +569,7 @@ class PersistentInt(tk.IntVar):
 
         Args:
             prefs_key: Preferences key associated with the variable.
+
         """
         super().__init__(value=preferences.get(prefs_key))
 
@@ -562,10 +579,8 @@ class PersistentInt(tk.IntVar):
             If it's not, e.g. because the entry field it is linked to is empty,
             or contains non-digits, a tk exception occurs, and we don't set the pref.
             """
-            try:
+            with contextlib.suppress(tk.TclError):
                 preferences.set(prefs_key, self.get())
-            except tk.TclError:
-                pass
 
         self.trace_add("write", set_pref)
         preferences.link_persistent_var(prefs_key, self)
@@ -583,6 +598,7 @@ class PersistentString(tk.StringVar):
 
         Args:
             prefs_key: Preferences key associated with the variable.
+
         """
         super().__init__(value=preferences.get(prefs_key))
         self.trace_add("write", lambda *_args: preferences.set(prefs_key, self.get()))

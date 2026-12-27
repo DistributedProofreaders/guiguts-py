@@ -1,5 +1,4 @@
-"""
-Initially, this file remained similar to ppcomp.py as used by the PP Workbench in
+"""Initially, this file remained similar to ppcomp.py as used by the PP Workbench in
 January 2026 (https://github.com/DistributedProofreaders/ppcomp/blob/master/ppcomp/ppcomp.py).
 Thus there were unused sections of code. These have now been tidied up. Look back at previous
 versions if a more similar version is required.
@@ -33,16 +32,16 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 """
 
 import copy
-from collections.abc import Iterator
-from dataclasses import dataclass
 import difflib
-from enum import StrEnum, auto
 import logging
 import os
 import tkinter as tk
-from tkinter import ttk, font, messagebox
-from typing import Optional, Any, cast, TypedDict, Callable
 import warnings
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from enum import StrEnum, auto
+from tkinter import font, messagebox, ttk
+from typing import Any, ClassVar, TypedDict, cast
 
 import cssselect
 import regex as re
@@ -53,13 +52,13 @@ from guiguts.checkers import CheckerDialog
 from guiguts.file import the_file
 from guiguts.maintext import HighlightTag, maintext
 from guiguts.preferences import (
-    PrefKey,
     PersistentBoolean,
     PersistentString,
+    PrefKey,
     preferences,
 )
-from guiguts.utilities import is_windows, IndexRowCol, IndexRange
-from guiguts.widgets import ToolTip, Busy, PathnameCombobox, FileDialog
+from guiguts.utilities import IndexRange, IndexRowCol, is_windows
+from guiguts.widgets import Busy, FileDialog, PathnameCombobox, ToolTip
 
 logger = logging.getLogger(__package__)
 
@@ -87,7 +86,8 @@ class PPcompDisplayType(StrEnum):
 class HTMLSyntaxError(SyntaxError):
     """Exception for when HTML file fails to parse."""
 
-    def __init__(self, errors: list[Any]):
+    def __init__(self, errors: list[Any]) -> None:
+        """Initialize HTML Syntax Error exception."""
         super().__init__("Failed to parse HTML file")
         self.parse_errors = errors
 
@@ -346,6 +346,7 @@ class PPcompCheckerDialog(CheckerDialog):
 
         Args:
             one_or_two: Whether choosing first or second file
+
         """
         assert one_or_two in (1, 2)
         filename = FileDialog.askopenfilename(
@@ -368,7 +369,7 @@ class PPcompCheckerDialog(CheckerDialog):
     def display_entries(
         self, auto_select_line: bool = True, complete_msg: bool = True
     ) -> None:
-        """Display entries and convert flag chars to Tk tags"""
+        """Display entries and convert flag chars to Tk tags."""
         super().display_entries(auto_select_line, complete_msg)
 
         for left, right, tag in [
@@ -442,7 +443,7 @@ class PPcompCheckerDialog(CheckerDialog):
 class PPcompChecker:
     """PPcomp checker."""
 
-    files: list["PgdpFile"] = []
+    files: ClassVar[list["PgdpFile"]] = []
 
     def __init__(self) -> None:
         """Initialize PPcomp checker."""
@@ -494,7 +495,7 @@ class PPcompChecker:
                 # If No from messagebox, continue to run tool without saving file
                 # If Yes from messagebox, save file before running tool
                 # if Cancel from save-as dialog (probably can't happen since we have a filename), return & do nothing
-                if save is None or save and not the_file().save_file():
+                if save is None or (save and not the_file().save_file()):
                     self.dialog.lift()
                     lift_and_unbusy()
                     return
@@ -584,7 +585,7 @@ class PPcompChecker:
 
 @dataclass(frozen=True)
 class Token:
-    """Token consisting of text and its line number"""
+    """Token consisting of text and its line number."""
 
     text: str
     line: int
@@ -600,22 +601,19 @@ TOKEN_RE = re.compile(r"[\p{L}\p{M}\p{N}]+|_|[^\p{L}\p{N}\s]")
 
 
 def tokenize_with_lines(text: str) -> list[Token]:
-    """
-    Convert text into a flat list of Tokens.
+    """Convert text into a flat list of Tokens.
     Each token knows which line it came from.
     """
     tokens: list[Token] = []
 
     for lineno, line in enumerate(text.splitlines(), start=1):
-        for word in line.split():
-            tokens.append(Token(word, lineno))
-
+        tokens.extend(Token(word, lineno) for word in line.split())
     return tokens
 
 
 def token_span_to_lines(
     tokens: list[Token], i1: int, i2: int, offset: int
-) -> Optional[tuple[int, int]]:
+) -> tuple[int, int] | None:
     """Map token spans back to line numbers."""
     if i1 == i2:
         return None
@@ -626,7 +624,7 @@ def token_span_to_lines(
 
 def aligned_tokens(
     tok_list_a: list[Token], tok_list_b: list[Token]
-) -> Iterator[tuple[Optional[Token], Optional[Token]]]:
+) -> Iterator[tuple[Token | None, Token | None]]:
     """Check type of change and yield tokens."""
     sm = difflib.SequenceMatcher(
         a=[t.text for t in tok_list_a], b=[t.text for t in tok_list_b], autojunk=False
@@ -682,9 +680,9 @@ def aligned_words_with_lines(a_text: str, b_text: str) -> Iterator[AlignedWord]:
             "a_line": a_tok.line if a_tok else None,
             "b_word": b_tok.text if b_tok else "",
             "b_line": b_tok.line if b_tok else None,
-            "changed": (a_tok and b_tok and norm(a_tok.text) != norm(b_tok.text))
-            or (a_tok is None)
-            or (b_tok is None),
+            "changed": (
+                a_tok is None or b_tok is None or norm(a_tok.text) != norm(b_tok.text)
+            ),
         }
 
 
@@ -767,7 +765,7 @@ def render_marked_diff(
         last_a, last_b = a_line, b_line
 
         # Remember the HTML and Text line numbers for this output line
-        if cur_linenum is None and a_line or b_line:
+        if (cur_linenum is None and a_line) or b_line:
             cur_linenum = (a_line, b_line)
 
         if r["changed"]:
@@ -841,7 +839,7 @@ def render_marked_diff(
 
 
 def longest_common_prefix(a: str, b: str) -> int:
-    """Get longest common prefix"""
+    """Get longest common prefix."""
     i = 0
     maxlen = min(len(a), len(b))
     while i < maxlen and a[i] == b[i]:
@@ -850,7 +848,7 @@ def longest_common_prefix(a: str, b: str) -> int:
 
 
 def longest_common_suffix(a: str, b: str) -> int:
-    """Get longest common suffix"""
+    """Get longest common suffix."""
     i = 0
     maxlen = min(len(a), len(b))
     while i < maxlen and a[-(i + 1)] == b[-(i + 1)]:
@@ -860,7 +858,8 @@ def longest_common_suffix(a: str, b: str) -> int:
 
 def refine_punctuation_diffs(line: str) -> str:
     """Refined diff output to avoid marking whole of "word" when it's
-    just leading/trailing punctuation."""
+    just leading/trailing punctuation.
+    """
 
     def replace(match: re.Match) -> str:
         a = match.group(1)
@@ -926,6 +925,10 @@ DEFAULT_TRANSFORM_CSS = """
   /* Italics */
   i::before, cite::before, em::before,
   i::after, cite::after, em::after { content: "_"; }
+
+  /* Bold */
+  b::before, strong::before,
+  b::after, strong::after { content: "="; }
 
   /* Add spaces around td tags */
   td::before, td::after { content: " "; }
@@ -1043,7 +1046,7 @@ SUBSCRIPTS = {
 
 
 def to_superscript(text: str) -> str:
-    """Convert to unicode superscripts"""
+    """Convert to unicode superscripts."""
     result = ""
     for char in text:
         try:
@@ -1054,7 +1057,7 @@ def to_superscript(text: str) -> str:
 
 
 def to_subscript(text: str) -> str:
-    """Convert to unicode subscripts"""
+    """Convert to unicode subscripts."""
     result = ""
     for char in text:
         try:
@@ -1065,9 +1068,10 @@ def to_subscript(text: str) -> str:
 
 
 class PgdpFile:
-    """Base class: Store and process a DP text or html file"""
+    """Base class: Store and process a DP text or html file."""
 
     def __init__(self) -> None:
+        """Initialize base file structure."""
         self.basename = ""
         self.text = ""  # file text
         self.lines: list[str] = []  # split into lines
@@ -1076,7 +1080,8 @@ class PgdpFile:
         self.footnotes = ""  # footnotes text, if extracted
 
     def load(self, filename: str) -> None:
-        """Load a file (text or html)
+        """Load a file (text or html).
+
         Args:
             filename: file pathname
         Vars:
@@ -1085,17 +1090,18 @@ class PgdpFile:
         Raises:
             IOError: unable to open file
             SyntaxError: file too short
+
         """
         self.basename = os.path.basename(filename)
         try:
-            with open(filename, "r", encoding="utf-8") as file:
+            with open(filename, encoding="utf-8") as file:
                 self.text = file.read()
                 # remove BOM on first line if present
                 t = ":".join(f"{ord(c):x}" for c in self.text[0])
                 if t[0:4] == "feff":
                     self.text = self.text[1:]
         except UnicodeError:
-            with open(filename, "r", encoding="latin-1") as file:
+            with open(filename, encoding="latin-1") as file:
                 self.text = file.read()
         except FileNotFoundError as ex:
             raise FileNotFoundError("Cannot load file: " + filename) from ex
@@ -1108,19 +1114,20 @@ class PgdpFile:
         raise NotImplementedError("Override this method")
 
     def cleanup(self) -> None:
-        """Remove tags from the file"""
+        """Remove tags from the file."""
         raise NotImplementedError("Override this method")
 
 
 class PgdpFileText(PgdpFile):
-    """Store and process a DP text file"""
+    """Store and process a DP text file."""
 
     def __init__(self) -> None:
+        """Initialize text file structure."""
         super().__init__()
         self.from_pgdp_rounds = False  # THIS file is from proofing rounds
 
     def load(self, filename: str) -> None:
-        """Load the file"""
+        """Load the file."""
         if not filename.lower().endswith(".txt"):
             raise SyntaxError("Not a text file: " + filename)
         super().load(filename)
@@ -1144,17 +1151,17 @@ class PgdpFileText(PgdpFile):
         self.text = "\n".join(new_text)
 
     def remove_paging(self) -> None:
-        """Remove page markers & blank pages"""
+        """Remove page markers & blank pages."""
         self.text = re.sub(r"-----File: \w+.png.*", "", self.text)
         self.text = self.text.replace("[Blank Page]", "")
 
     def remove_block_markup(self) -> None:
-        """Remove block markup"""
+        """Remove block markup."""
         for markup in ["/*", "*/", "/#", "#/", "/P", "P/", "/F", "F/", "/X", "X/"]:
             self.text = self.text.replace("\n" + markup + "\n", "\n\n")
 
     def remove_formatting(self) -> None:
-        """Ignore or replace italics and bold tags in file from rounds"""
+        """Ignore or replace italics and bold tags in file from rounds."""
         if preferences.get(PrefKey.PPCOMP_ROUNDS_FORMAT):
             for tag in ["<i>", "</i>", "<b>", "</b>"]:
                 self.text = self.text.replace(tag, "")
@@ -1167,12 +1174,12 @@ class PgdpFileText(PgdpFile):
         self.text = re.sub("<.*?>", "", self.text)
 
     def suppress_proofers_notes(self) -> None:
-        """suppress proofers notes in file from rounds"""
+        """Suppress proofers notes in file from rounds."""
         if preferences.get(PrefKey.PPCOMP_ROUNDS_PROOFERS):
             self.text = re.sub(r"\[\*\*[^]]*?]", "", self.text)
 
     def regroup_split_words(self) -> None:
-        """Regroup split words, must run remove page markers 1st"""
+        """Regroup split words, must run remove page markers 1st."""
         if preferences.get(PrefKey.PPCOMP_ROUNDS_REGROUP):
             word_splits = {
                 r"(\w+)-\*(\n+)\*": r"\n\1",  # followed by 0 or more blank lines
@@ -1182,17 +1189,17 @@ class PgdpFileText(PgdpFile):
                 self.text = re.sub(key, value, self.text)
 
     def ignore_format(self) -> None:
-        """Remove italics and bold markers in proofed file"""
+        """Remove italics and bold markers in proofed file."""
         if preferences.get(PrefKey.PPCOMP_ROUNDS_FORMAT):
             self.text = re.sub(r"_((.|\n)+?)_", r"\1", self.text)
             self.text = re.sub(r"=((.|\n)+?)=", r"\1", self.text)
 
     def remove_thought_breaks(self) -> None:
-        """Remove thought breaks (4 or more spaced asterisks or dots)"""
+        """Remove thought breaks (4 or more spaced asterisks or dots)."""
         self.text = re.sub(r"\n(?:[ \t]+[*•]){4,}", "\n", self.text)
 
     def suppress_footnote_tags(self) -> None:
-        """Remove footnote tags"""
+        """Remove footnote tags."""
         if preferences.get(PrefKey.PPCOMP_SUPPRESS_FOOTNOTES):
             self.text = re.sub(
                 r"[\[]*Footnote ([\d\w]+):\s([^]]*?)[\]]*",
@@ -1228,7 +1235,7 @@ class PgdpFileText(PgdpFile):
             )
 
     def suppress_sidenote_tags(self) -> None:
-        """Remove sidenote tags"""
+        """Remove sidenote tags."""
         if preferences.get(PrefKey.PPCOMP_SUPPRESS_SIDENOTES):
             self.text = re.sub(
                 r"\[Sidenote:([^]]*?)]", r"\1", self.text, flags=re.MULTILINE
@@ -1236,26 +1243,26 @@ class PgdpFileText(PgdpFile):
 
     @staticmethod
     def match_to_superscript(match: re.Match) -> str:
-        """Convert regex match to subscript"""
+        """Convert regex match to subscript."""
         return to_superscript(match.group(1))
 
     def superscripts(self) -> None:
-        """Convert ^{} tagged text"""
+        """Convert ^{} tagged text."""
         self.text = re.sub(
             r"\^{?([\w\d]+)}?", PgdpFileText.match_to_superscript, self.text
         )
 
     @staticmethod
     def match_to_subscript(match: re.Match) -> str:
-        """Convert regex match to subscript"""
+        """Convert regex match to subscript."""
         return to_subscript(match.group(1))
 
     def subscripts(self) -> None:
-        """Convert _{} tagged text"""
+        """Convert _{} tagged text."""
         self.text = re.sub(r"_{([\w\d]+)}", PgdpFileText.match_to_subscript, self.text)
 
     def cleanup(self) -> None:
-        """Perform cleanup for this type of file"""
+        """Perform cleanup for this type of file."""
         if self.from_pgdp_rounds:
             # remove page markers & blank pages
             self.remove_paging()
@@ -1293,7 +1300,7 @@ class PgdpFileText(PgdpFile):
 
     def extract_footnotes_pgdp(self) -> None:
         """Extract the footnotes from an F round text file
-        Start with [Footnote #: and finish with ] at the end of a line
+        Start with [Footnote #: and finish with ] at the end of a line.
         """
         in_footnote = False  # currently processing a footnote
         text = []  # new text without footnotes
@@ -1349,7 +1356,7 @@ class PgdpFileText(PgdpFile):
         footnotes, new_text = [], []
         current_block = None
 
-        new_block: Optional[list[Any]]
+        new_block: list[Any] | None
         for new_block, empty_lines in self.get_block():
             next_fn_type = 0
             if new_block:
@@ -1363,14 +1370,14 @@ class PgdpFileText(PgdpFile):
                 assert current_block is not None
                 if next_fn_type:
                     # New block is footnote, so it ends the previous footnote
-                    footnotes += current_block + [""]
+                    footnotes += [*current_block, ""]
                     new_text += [""] * (len(current_block) + 1)
                     current_fn_type = next_fn_type
                 elif new_block[0].startswith(""):
                     # new block is indented continuation, merge in current block
-                    new_block = current_block + [""] + new_block
+                    new_block = [*current_block, "", *new_block]
                 else:  # new footnote or unindented block, end current footnote, add to footnotes
-                    footnotes += current_block + [""]
+                    footnotes += [*current_block, ""]
                     new_text += [""] * (len(current_block) + 1)
                     current_fn_type = 0  # no longer in footnote
             if not current_fn_type and next_fn_type:
@@ -1421,12 +1428,13 @@ class PgdpFileHtml(PgdpFile):
     """Store and process a DP html file."""
 
     def __init__(self) -> None:
+        """Initialize HTML file structure."""
         super().__init__()
-        self.tree: Optional[etree._ElementTree] = None
+        self.tree: etree._ElementTree | None = None
         self.mycss = ""
 
     def parse_html5(self) -> tuple[etree._ElementTree, list]:
-        """Parse an HTML5 doc"""
+        """Parse an HTML5 doc."""
         # don't include namespace in elements
         myparser = html5parser.HTMLParser(namespaceHTMLElements=False)
         # without parser this works for all html, but we have to remove namespace
@@ -1435,7 +1443,7 @@ class PgdpFileHtml(PgdpFile):
         return tree.getroottree(), myparser.errors
 
     def parse_html(self) -> tuple[etree._ElementTree, list]:
-        """Parse a non-HTML5 doc"""
+        """Parse a non-HTML5 doc."""
         myparser = etree.HTMLParser()
         tree = etree.fromstring(self.text, parser=myparser)
         # HTML parser rejects tags with both id and name: (513 == DTD_ID_REDEFINED)
@@ -1446,7 +1454,7 @@ class PgdpFileHtml(PgdpFile):
         return tree.getroottree(), errors
 
     def load(self, filename: str) -> None:
-        """Load the file. If parsing succeeded, then self.tree is set, and parser.errors is []"""
+        """Load the file. If parsing succeeded, then self.tree is set, and parser.errors is []."""
         if not filename.lower().endswith((".html", ".htm", ".xhtml")):
             raise SyntaxError("Not an html file: " + filename)
         super().load(filename)
@@ -1479,7 +1487,7 @@ class PgdpFileHtml(PgdpFile):
 
     def strip_pg_boilerplate(self) -> None:
         """Remove the PG header and footer from the text if present."""
-        if -1 == self.text.find(PG_EBOOK_START):
+        if self.text.find(PG_EBOOK_START) == -1:
             return
         # start: from <body to <div>*** START OF THE ...</div>
         # end: from <div>*** END OF THE ...</div> to </body
@@ -1508,20 +1516,15 @@ class PgdpFileHtml(PgdpFile):
                 break
 
     def css_smallcaps(self) -> None:
-        """Transform small caps"""
+        """Transform small caps."""
         transforms = {"U": "uppercase", "L": "lowercase", "T": "capitalize"}
         # PPWB only has option for uppercase
         smcap_type = "U" if preferences.get(PrefKey.PPCOMP_CSS_SMCAP) else "N"
         if smcap_type in transforms:
             self.mycss += f".smcap {{ text-transform:{transforms[smcap_type]}; }}"
 
-    def css_bold(self) -> None:
-        """Surround bold strings with this string"""
-        bold_str = "="  # PPWB has no checkbox to change this
-        self.mycss += 'b::before, b::after { content: "' + bold_str + '"; }'
-
     def css_illustration(self) -> None:
-        """Add [Illustration: ...] markup"""
+        """Add [Illustration: ...] markup."""
         if preferences.get(PrefKey.PPCOMP_CSS_ADD_ILLOS):
             for figclass in ["figcenter", "figleft", "figright"]:
                 self.mycss += (
@@ -1530,7 +1533,7 @@ class PgdpFileHtml(PgdpFile):
                 self.mycss += "." + figclass + '::after { content: "]"; }'
 
     def css_sidenote(self) -> None:
-        """Add [Sidenote: ...] markup"""
+        """Add [Sidenote: ...] markup."""
         if preferences.get(PrefKey.PPCOMP_CSS_ADD_SIDENOTES):
             self.mycss += '.sidenote::before { content: "[Sidenote: "; }'
             self.mycss += '.sidenote::after { content: "]"; }'
@@ -1554,7 +1557,7 @@ class PgdpFileHtml(PgdpFile):
             self.text = re.sub(r"\u2060", r"", self.text)
 
     def remove_soft_hyphen(self) -> None:
-        """Suppress shy (soft hyphen)"""
+        """Suppress shy (soft hyphen)."""
         self.text = re.sub(r"\u00AD", r"", self.text)
 
     def cleanup(self) -> None:
@@ -1566,7 +1569,6 @@ class PgdpFileHtml(PgdpFile):
         if not preferences.get(PrefKey.PPCOMP_CSS_NO_DEFAULT):
             self.mycss = DEFAULT_TRANSFORM_CSS
         self.css_smallcaps()
-        self.css_bold()
         self.css_illustration()
         self.css_sidenote()
         self.css_custom_css()
@@ -1583,8 +1585,8 @@ class PgdpFileHtml(PgdpFile):
         self.remove_wordjoin()
 
     @staticmethod
-    def _text_transform(val: Any, errors: list) -> Optional[Callable[[Any], Any]]:
-        """Transform smcaps"""
+    def _text_transform(val: Any, errors: list) -> Callable[[Any], Any] | None:
+        """Transform smcaps."""
         if len(val.value) != 1:
             errors += [(val.line, val.column, val.name + " takes 1 argument")]
         else:
@@ -1610,8 +1612,8 @@ class PgdpFileHtml(PgdpFile):
         return None
 
     @staticmethod
-    def _text_replace(val: Any, errors: list) -> Optional[Callable[[Any], Any]]:
-        """Skip S (spaces) tokens"""
+    def _text_replace(val: Any, errors: list) -> Callable[[Any], Any] | None:
+        """Skip S (spaces) tokens."""
         values = [v for v in val.value if v.type != "S"]
         if len(values) != 2:
             errors += [(val.line, val.column, val.name + " takes 2 string arguments")]
@@ -1619,8 +1621,8 @@ class PgdpFileHtml(PgdpFile):
         return lambda x: x.replace(values[0].value, values[1].value)
 
     @staticmethod
-    def _text_move(val: Any, errors: list) -> Optional[list]:
-        """Move a node"""
+    def _text_move(val: Any, errors: list) -> list | None:
+        """Move a node."""
         values = [v for v in val.value if v.type != "S"]
         if len(values) < 1:
             errors += [
@@ -1643,18 +1645,18 @@ class PgdpFileHtml(PgdpFile):
         return f_move
 
     def process_css(self) -> str:
-        """Process each rule from our transformation CSS"""
+        """Process each rule from our transformation CSS."""
         # tinycss is not maintained, so needs warnings filtering
         warnings.filterwarnings(
             "ignore", category=SyntaxWarning, module=r"tinycss(\.|$)"
         )
-        import tinycss  # type: ignore[import-untyped] # pylint: disable=import-outside-toplevel
+        import tinycss  # noqa: PLC0415
 
         stylesheet = tinycss.make_parser().parse_stylesheet(self.mycss)
         property_errors: list[Any] = []
 
         def _move_element(elem: etree._Element, move_list: list) -> None:
-            """Move elem in tree"""
+            """Move elem in tree."""
             parent = elem.getparent()
             new = elem
             for item in move_list:
@@ -1673,7 +1675,7 @@ class PgdpFileHtml(PgdpFile):
             new.append(elem)
 
         def _process_element(elem: etree._Element, val: Any) -> None:
-            """replace text with content of an attribute."""
+            """Replace text with content of an attribute."""
             if val.name == "content":
                 v_content = self.new_content(elem, val)
                 if selector.pseudo_element == "before":
@@ -1738,7 +1740,7 @@ class PgdpFileHtml(PgdpFile):
         return self.css_errors(stylesheet.errors, property_errors)
 
     def css_errors(self, stylesheet_errors: list, property_errors: list) -> str:
-        """Collect transformation CSS errors"""
+        """Collect transformation CSS errors."""
         css_errors = ""
         if stylesheet_errors or property_errors:
             css_errors = (
@@ -1758,7 +1760,7 @@ class PgdpFileHtml(PgdpFile):
 
     @staticmethod
     def new_content(elem: etree._Element, val: Any) -> str:
-        """Process the "content:" property"""
+        """Process the "content:" property."""
 
         def _escaped_unicode(element: re.Match) -> str:
             try:
@@ -1782,7 +1784,7 @@ class PgdpFileHtml(PgdpFile):
 
     @staticmethod
     def text_apply(tree_elem: etree._Element, func: Callable[[Any], Any]) -> None:
-        """Apply a function to every sub-element's .text and .tail, and element's .text"""
+        """Apply a function to every sub-element's .text and .tail, and element's .text."""
         if tree_elem.text:
             tree_elem.text = func(tree_elem.text)
         for sub in tree_elem.iter():
@@ -1795,13 +1797,13 @@ class PgdpFileHtml(PgdpFile):
 
     @staticmethod
     def clear_element(element: etree._Element) -> None:
-        """In an XHTML tree, remove all sub-elements of a given element"""
+        """In an XHTML tree, remove all sub-elements of a given element."""
         tail = element.tail
         element.clear()
         element.tail = tail
 
     def extract_footnotes(self) -> None:
-        """Extract the footnotes"""
+        """Extract the footnotes."""
 
         def strip_note_tag(string: str) -> str:
             """Remove note tag and number. "Note 123: lorem ipsum" becomes "lorem ipsum"."""
@@ -1855,6 +1857,7 @@ def check_characters(files: list[PgdpFile]) -> None:
         re.compile("”"): '"',  # close curly double quote to straight
         re.compile("“"): '"',  # open curly double quote to straight
         re.compile("–"): "-",  # en dash to hyphen
+        re.compile("−"): "-",  # minus sign to hyphen
         re.compile("—"): "--",  # em dash to double hyphen
         re.compile("⁄"): "/",  # fraction slash
         re.compile("′"): "'",  # prime

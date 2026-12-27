@@ -2,18 +2,18 @@
 
 import tkinter as tk
 from tkinter import ttk
-from typing import Optional, Any
+from typing import Any
 
-import roman  # type: ignore[import-untyped]
+import roman
 
 from guiguts.maintext import maintext, page_mark_from_img
 from guiguts.utilities import cmd_ctrl_string, process_accel
 from guiguts.widgets import (
     OkApplyCancelDialog,
-    mouse_bind,
     ToolTip,
     TreeviewList,
     askinteger,
+    mouse_bind,
 )
 
 STYLE_COLUMN = "#2"
@@ -41,6 +41,7 @@ class PageDetail(dict):
         index: Index of start of page in file.
         style: Page number style: "Arabic" or "Roman"
         number:
+
     """
 
     def __init__(
@@ -87,6 +88,7 @@ class PageDetails(dict[str, PageDetail]):
 
         Returns:
             The png number corresponding to the given label, or empty string.
+
         """
         for png, detail in self.items():
             if detail["label"] == label:
@@ -94,10 +96,11 @@ class PageDetails(dict[str, PageDetail]):
         return ""
 
     def copy_details_from(self, details: "PageDetails") -> None:
-        """Copy the style and number details from given PageDetails
+        """Copy the style and number details from given PageDetails.
 
         Args:
             details: Details to copy from.
+
         """
         for img, detail in details.items():
             self[img] = PageDetail("", detail["style"], detail["number"])
@@ -111,6 +114,7 @@ class PageDetailsDialog(OkApplyCancelDialog):
         master_details: Dictionary of page details as used by text file.
         details: Temporary dictionary to hold values as changed in dialog.
         changed: True if any changes have been made in dialog.
+
     """
 
     manual_page = "File_Menu#Configure_Page_Markers_and_Page_Labels"
@@ -171,7 +175,7 @@ class PageDetailsDialog(OkApplyCancelDialog):
             lambda _: self.item_clicked(NUMBER_COLUMN, reverse=True),
         )
 
-        def display_page(_event: Optional[tk.Event] = None) -> None:
+        def display_page(_event: tk.Event | None = None) -> None:
             """Display the page for the selected row."""
             try:
                 png = self.list.set(self.list.focus())[COL_HEAD_IMG]
@@ -209,6 +213,7 @@ class PageDetailsDialog(OkApplyCancelDialog):
         Args:
             details: PageDetails to be displayed in dialog.
             see_index: Index of item in list that should be made visible.
+
         """
         self.list.clear()
 
@@ -227,6 +232,7 @@ class PageDetailsDialog(OkApplyCancelDialog):
         Args:
             which: Event containing location of mouse click, or column to cycle
             reverse: True to "advance" in reverse!
+
         """
         if isinstance(which, str):
             row_id = self.list.focus()
@@ -267,7 +273,7 @@ class PageDetailsDialog(OkApplyCancelDialog):
             new_value: int | Any = NUMBERS[number_index]
             if new_value == NUMBER_PAGENUM:
                 pagenum = askinteger(self, "Set Number", "Enter page number")
-                new_value = pagenum if pagenum else value
+                new_value = pagenum or value
             self.details[row[COL_HEAD_IMG]]["number"] = str(new_value)
 
         # Refresh the list

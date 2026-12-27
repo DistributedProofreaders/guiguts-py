@@ -1,168 +1,164 @@
 #!/usr/bin/env python
-"""Guiguts - an application to support creation of ebooks for PG"""
+"""Guiguts - an application to support creation of ebooks for PG."""
 
 import argparse
+import contextlib
 import logging
-
-from importlib.metadata import version
 import os
 import sys
 import tkinter as tk
-from typing import Optional
 import unicodedata
 import webbrowser
-import darkdetect  # type: ignore[import-untyped]
+from importlib.metadata import version
+
+import darkdetect
 from packaging.version import Version
 
-
-from guiguts.ascii_tables import JustifyStyle
+from guiguts.ascii_tables import ASCIITableDialog, JustifyStyle
 from guiguts.checkers import CheckerDialog
 from guiguts.content_providing import (
+    CPCharSuitesDialog,
+    CPRenumberDialog,
+    DehyphenatorChecker,
+    HeadFootChecker,
+    cp_compress_pngs,
+    cp_fix_common_scannos,
+    cp_fix_empty_pages,
+    cp_fix_englifh,
+    cp_list_good_words,
+    cp_show_process_dialog,
     export_prep_text_files,
     import_prep_text_files,
     import_tia_ocr_file,
-    DehyphenatorChecker,
-    HeadFootChecker,
-    cp_fix_common_scannos,
-    cp_fix_englifh,
-    cp_fix_empty_pages,
-    cp_compress_pngs,
-    CPCharSuitesDialog,
-    CPRenumberDialog,
-    cp_list_good_words,
-    cp_show_process_dialog,
 )
-
-from guiguts.file import File, the_file, NUM_RECENT_FILES
-from guiguts.footnotes import footnote_check, FootnoteIndexStyle, footnote_mask
+from guiguts.file import NUM_RECENT_FILES, File, the_file
+from guiguts.footnotes import FootnoteIndexStyle, footnote_check, footnote_mask
 from guiguts.html_convert import HTMLGeneratorDialog, HTMLMarkupTypes
 from guiguts.html_tools import (
-    HTMLImageAutoDialog,
-    HTMLImageEditDialog,
-    HTMLImageManualDialog,
-    HTMLValidator,
-    HTMLLinkChecker,
-    HTMLAltTextChecker,
     CSSValidator,
     EbookmakerChecker,
     EbookmakerCheckerAPI,
-    HTMLAutoTableDialog,
+    HTMLAltTextChecker,
     HTMLAutoListDialog,
-    HTMLMarkupDialog,
+    HTMLAutoTableDialog,
+    HTMLImageAutoDialog,
+    HTMLImageEditDialog,
+    HTMLImageManualDialog,
+    HTMLLinkChecker,
     HTMLLinksDialog,
+    HTMLMarkupDialog,
+    HTMLValidator,
+    latex_convert_pageseps,
     latex_svg_convert,
     latex_undo_autogen,
-    latex_convert_pageseps,
 )
 from guiguts.illo_sn_fixup import illosn_check
-
-from guiguts.ascii_tables import ASCIITableDialog
 from guiguts.maintext import (
-    maintext,
-    menubar_metadata,
-    MenuMetadata,
-    SeparatorMetadata,
+    CUSTOM_TEAROFF_PERFORATIONS,
     ButtonMetadata,
     CheckbuttonMetadata,
     Menu,
+    MenuMetadata,
+    SeparatorMetadata,
     create_tearoff,
-    CUSTOM_TEAROFF_PERFORATIONS,
+    maintext,
+    menubar_metadata,
 )
 from guiguts.mainwindow import (
-    MainWindow,
-    menubar,
-    StatusBar,
-    statusbar,
-    ErrorHandler,
-    mainimage,
     AutoImageState,
-    image_autofit_width_callback,
-    image_autofit_height_callback,
     CustomMenuDialog,
+    ErrorHandler,
+    MainWindow,
+    StatusBar,
+    image_autofit_height_callback,
+    image_autofit_width_callback,
+    mainimage,
+    menubar,
+    statusbar,
 )
 from guiguts.misc_dialogs import (
-    PreferencesDialog,
-    ComposeSequenceDialog,
+    CommandPaletteDialog,
     ComposeHelpDialog,
+    ComposeSequenceDialog,
+    DidYouKnowDialog,
+    HelpAboutDialog,
+    PreferencesDialog,
+    ReleaseNotesDialog,
+    SurroundWithDialog,
     UnicodeBlockDialog,
     UnicodeSearchDialog,
-    HelpAboutDialog,
-    ReleaseNotesDialog,
-    DidYouKnowDialog,
-    CommandPaletteDialog,
-    SurroundWithDialog,
 )
 from guiguts.misc_tools import (
-    BasicFixup,
-    page_separator_fixup,
-    PageSepAutoType,
-    unmatched_dp_markup,
-    unmatched_html_markup,
-    unmatched_brackets,
-    unmatched_block_markup,
-    FractionConvertType,
-    fraction_convert,
-    unicode_normalize,
-    ProoferCommentChecker,
-    asterisk_check,
-    TextMarkupConvertorDialog,
-    stealth_scannos,
-    library_regexes,
-    DEFAULT_SCANNOS_DIR,
-    DEFAULT_REGEX_SCANNOS,
-    DEFAULT_STEALTH_SCANNOS,
+    DEFAULT_DASHES_REGEX_LIBRARY,
+    DEFAULT_DIACRITICAL_MARKS_REGEX_LIBRARY,
+    DEFAULT_ITALIC_SEMANTIC_REGEX_LIBRARY,
     DEFAULT_MISSPELLED_SCANNOS,
     DEFAULT_REGEX_LIBRARY_DIR,
-    DEFAULT_DASHES_REGEX_LIBRARY,
-    DEFAULT_ITALIC_SEMANTIC_REGEX_LIBRARY,
-    DEFAULT_DIACRITICAL_MARKS_REGEX_LIBRARY,
-    convert_to_curly_quotes,
+    DEFAULT_REGEX_SCANNOS,
+    DEFAULT_SCANNOS_DIR,
+    DEFAULT_STEALTH_SCANNOS,
+    BasicFixup,
+    FractionConvertType,
+    PageSepAutoType,
+    ProoferCommentChecker,
+    RegexCheckerDialog,
+    ScannoCheckerDialog,
+    TextMarkupConvertorDialog,
+    align_selection,
+    asterisk_check,
     check_curly_quotes,
+    convert_sequential,
+    convert_to_curly_quotes,
+    fraction_convert,
+    indent_selection,
+    library_regexes,
+    open_ngram,
+    page_separator_fixup,
     protect_html_straight_quotes,
     restore_html_straight_quotes,
-    indent_selection,
-    align_selection,
     right_align_numbers,
-    ScannoCheckerDialog,
-    RegexCheckerDialog,
-    convert_sequential,
-    open_ngram,
+    stealth_scannos,
+    unicode_normalize,
+    unmatched_block_markup,
+    unmatched_brackets,
+    unmatched_dp_markup,
+    unmatched_html_markup,
 )
 from guiguts.page_details import PageDetailsDialog
-from guiguts.preferences import preferences, PrefKey, PersistentBoolean
-from guiguts.root import root
+from guiguts.preferences import PersistentBoolean, PrefKey, preferences
+from guiguts.root import install_macos_hide_workaround, root
 from guiguts.search import (
-    show_search_dialog,
+    SearchDialog,
     find_next,
     replace_matched_string,
-    SearchDialog,
+    show_search_dialog,
 )
-from guiguts.spell import spell_check
+from guiguts.spell import LanguageFinder, spell_check
 from guiguts.tools.bookloupe import bookloupe_check
-from guiguts.tools.jeebies import jeebies_check, JeebiesParanoiaLevel
-from guiguts.tools.levenshtein import levenshtein_check, LevenshteinEditDistance
-from guiguts.tools.pptxt import pptxt
-from guiguts.tools.pphtml import PPhtmlChecker
+from guiguts.tools.jeebies import JeebiesParanoiaLevel, jeebies_check
+from guiguts.tools.levenshtein import LevenshteinEditDistance, levenshtein_check
 from guiguts.tools.ppcomp import PPcompChecker, PPcompDisplayType
+from guiguts.tools.pphtml import PPhtmlChecker
+from guiguts.tools.pptxt import pptxt
 from guiguts.utilities import (
-    is_mac,
-    is_windows,
-    is_x11,
     folder_dir_str,
     get_keyboard_layout,
-    is_test,
     is_debug,
+    is_mac,
+    is_test,
+    is_windows,
+    is_x11,
 )
 from guiguts.widgets import (
-    themed_style,
-    ToplevelDialog,
     GLOBAL_FONT_NAME,
+    ToplevelDialog,
+    themed_style,
 )
 from guiguts.word_frequency import (
-    word_frequency,
     WFDisplayType,
     WFSortType,
     WordFrequencyDialog,
+    word_frequency,
 )
 
 logger = logging.getLogger(__package__)
@@ -174,11 +170,11 @@ DEBUG_FORMAT = "%(asctime)s: %(levelname)s - %(filename)s:%(lineno)d - %(message
 class Guiguts:
     """Top level Guiguts application."""
 
-    def __init__(self, args: Optional[list[str]] = None) -> None:
+    def __init__(self, args: list[str] | None = None) -> None:
         """Initialize Guiguts class.
 
-        Creates windows and sets default preferences."""
-
+        Creates windows and sets default preferences.
+        """
         self.parse_args(args)
 
         if self.args.version:
@@ -203,9 +199,9 @@ class Guiguts:
         self.update_title()
 
         # Recent menu is saved to allow deletion & re-creation when files loaded/saved
-        self.recent_menu: Optional[MenuMetadata] = None
+        self.recent_menu: MenuMetadata | None = None
         # Similarly for custom menu when it is customized
-        self.custom_menu: Optional[MenuMetadata] = None
+        self.custom_menu: MenuMetadata | None = None
         self.init_menus()
 
         self.init_statusbar(statusbar())
@@ -232,10 +228,9 @@ class Guiguts:
 
         def check_save_and_destroy() -> None:
             if self.file.check_save():
-                try:
+                # Nothing we can do at this stage if Tcl/Tk fails to shut down nicely
+                with contextlib.suppress(tk.TclError):
                     root().destroy()
-                except tk.TclError:
-                    pass  # Nothing we can do at this stage if Tcl/Tk fails to shut down nicely
 
         root().protocol("WM_DELETE_WINDOW", check_save_and_destroy)
 
@@ -243,7 +238,7 @@ class Guiguts:
 
         # Don't pop startup dialogs if debug flag given (for tester's sake!)
         if not is_debug():
-            dlg: Optional[ToplevelDialog] = None
+            dlg: ToplevelDialog | None = None
             # If user hasn't seen the current (or later!) release notes, show them
             ver = version("guiguts")
             if Version(ver) > Version(preferences.get(PrefKey.RELEASE_NOTES_SHOWN)):
@@ -258,8 +253,8 @@ class Guiguts:
                 dlg.after_idle(dlg.lift)
                 dlg.after_idle(dlg.focus_set)
 
-    def parse_args(self, args: Optional[list[str]] = None) -> None:
-        """Parse command line args"""
+    def parse_args(self, args: list[str] | None = None) -> None:
+        """Parse command line args."""
         if args is None:
             args = sys.argv[1:]
         else:
@@ -307,16 +302,16 @@ class Guiguts:
 
     def load_file_if_given(self) -> None:
         """If filename, or recent number, given on command line
-        load the relevant file."""
-
+        load the relevant file.
+        """
         if self.args.filename:
             self.file.load_file(self.args.filename)
         elif self.args.recent:
             index = self.args.recent - 1
-            try:
+            with contextlib.suppress(
+                IndexError
+            ):  # Skip if not enough recent files to load the requested one
                 self.file.load_file(preferences.get(PrefKey.RECENT_FILES)[index])
-            except IndexError:
-                pass  # Not enough recent files to load the requested one
 
     def auto_image_callback(self, value: bool) -> None:
         """Callback when auto_image preference is changed."""
@@ -395,13 +390,15 @@ class Guiguts:
 
         Args:
             filename: Optional filename - prompt user if none given.
+
         """
         if self.file.open_file(filename):
             self.mainwindow.clear_image()
 
     def close_command(self) -> None:
         """Close top-level dialog with focus, or close the file if it's
-        the main window."""
+        the main window.
+        """
         try:
             focus_widget = maintext().focus_get()
         except KeyError:  # Weird stuff allowed to happen if dialog being closed
@@ -552,6 +549,12 @@ class Guiguts:
         preferences.set_default(PrefKey.PREF_TAB_CURRENT, 0)
         preferences.set_default(PrefKey.SPELL_THRESHOLD, 3)
         preferences.set_default(PrefKey.SPELL_SUGGESTIONS, True)
+        preferences.set_default(PrefKey.LANGUAGE_FINDER_EXCLUDE, "en")
+        preferences.set_default(PrefKey.LANGUAGE_FINDER_INCLUDE, "fr")
+        preferences.set_default(PrefKey.LANGUAGE_FINDER_EXCLUDE_HISTORY, ["en"])
+        preferences.set_default(
+            PrefKey.LANGUAGE_FINDER_INCLUDE_HISTORY, ["de", "es", "fr", "nl", "pt"]
+        )
         preferences.set_default(PrefKey.UNMATCHED_NESTABLE, False)
         preferences.set_default(PrefKey.UNMATCHED_WITHIN_PARA, False)
         preferences.set_default(
@@ -681,7 +684,9 @@ class Guiguts:
                     (
                         'start "$f"'
                         if is_windows()
-                        else 'open "$f"' if is_mac() else 'xdg-open "$f"'
+                        else 'open "$f"'
+                        if is_mac()
+                        else 'xdg-open "$f"'
                     ),
                 ],
                 ["Onelook.com (several dictionaries)", "https://www.onelook.com/?w=$t"],
@@ -716,6 +721,7 @@ class Guiguts:
         preferences.set_default(PrefKey.AUTOTABLE_DEFAULT_ALIGNMENT, "left")
         preferences.set_default(PrefKey.AUTOTABLE_COLUMN_ALIGNMENT, "")
         preferences.set_default(PrefKey.AUTOTABLE_COLUMN_ALIGNMENT_HISTORY, [])
+        preferences.set_default(PrefKey.AUTOTABLE_LISTFLEX, False)
         preferences.set_default(PrefKey.AUTOLIST_MULTILINE, False)
         preferences.set_default(PrefKey.AUTOLIST_TYPE, HTMLAutoListDialog.UNORDERED)
         preferences.set_default(PrefKey.SURROUND_WITH_BEFORE, "")
@@ -867,6 +873,7 @@ class Guiguts:
             )
             root().createcommand("tk::mac::OpenDocument", self.open_document)
             root().createcommand("tk::mac::Quit", self.quit_program)
+            install_macos_hide_workaround(root())
 
         menubar_metadata().set_shortcuts_from_prefs()
         self.recreate_menus()
@@ -897,13 +904,13 @@ class Guiguts:
         self.populate_recent_menu()
 
     def populate_recent_menu(self) -> None:
-        """Populate recent menu with recent filenames"""
+        """Populate recent menu with recent filenames."""
         assert self.recent_menu is not None
         self.recent_menu.entries = []
         for count, file in enumerate(preferences.get(PrefKey.RECENT_FILES), start=1):
             self.recent_menu.add_button(
                 f"~{count}: {file}",
-                lambda fn=file: self.open_file(fn),  # type: ignore[misc]
+                lambda fn=file: self.open_file(fn),
                 add_to_command_palette=False,
             )
 
@@ -925,8 +932,8 @@ class Guiguts:
             WordFrequencyDialog.highlight_charsuite_refresh(),
         )
         cp_menu.add_separator()
-        cp_menu.add_button("Run ~Dehyphenator...", lambda: DehyphenatorChecker().run())
         cp_menu.add_button("~Filter File...", cp_show_process_dialog)
+        cp_menu.add_button("Run ~Dehyphenator...", lambda: DehyphenatorChecker().run())
         cp_menu.add_button("Fix ~Common English Scannos...", cp_fix_common_scannos)
         cp_menu.add_button("Add [~Blank Page] to Empty Pages", cp_fix_empty_pages)
         cp_menu.add_button("Fix ~Olde Englifh...", cp_fix_englifh)
@@ -1181,14 +1188,14 @@ class Guiguts:
             bookmark_menu.add_button(
                 # Add tilde before one of the letters in "okmar"
                 "Set Bo" + "okmar"[: bm - 1] + "~" + "okmar"[bm - 1 :] + f"k ~{bm}",
-                lambda num=bm: self.file.set_bookmark(num),  # type: ignore[misc]
+                lambda num=bm: self.file.set_bookmark(num),
                 f"Ctrl+Shift+Key-{keys[kbd]}",
             )
 
         for bm in range(1, len(shortcuts) + 1):
             bookmark_menu.add_button(
                 f"Go To Bookmark ~{bm}",
-                lambda num=bm: self.file.goto_bookmark(num),  # type: ignore[misc]
+                lambda num=bm: self.file.goto_bookmark(num),
                 f"Ctrl+Key-{bm}",
             )
         bookmark_menu.add_separator()
@@ -1313,6 +1320,7 @@ class Guiguts:
             "Google Books Ngram ~Viewer (opens in browser)",
             open_ngram,
         )
+        tools_menu.add_separator()
 
     def init_text_menu(self) -> None:
         """Create the Text menu."""
@@ -1352,6 +1360,7 @@ class Guiguts:
         html_menu.add_button(
             "HTML Ext~ract Alt Text", lambda: HTMLAltTextChecker().run()
         )
+        html_menu.add_button("HTML Language ~Finder", lambda: LanguageFinder().run())
         html_menu.add_separator()
         html_menu.add_button("~Unmatched HTML Tags", unmatched_html_markup)
         html_menu.add_button("HTML Lin~k Checker", lambda: HTMLLinkChecker().run())
@@ -1504,10 +1513,10 @@ class Guiguts:
                 entry.tk_menu = None
 
         # Now clear this menu’s items
-        try:
+        with contextlib.suppress(
+            tk.TclError
+        ):  # menu might already be empty from previous destroy
             tk_menu.delete(0, tk_menu.index("end"))
-        except tk.TclError:
-            pass  # menu might already be empty from previous destroy
 
     def add_entries(self, menu_metadata: MenuMetadata) -> None:
         """Recursively add all entries to tk Menu corresponding to given menu_metadata."""
@@ -1515,7 +1524,7 @@ class Guiguts:
         assert tk_menu is not None
         # Add custom tear-off if needed
         if preferences.get(PrefKey.TEAROFF_MENU_TYPE) == "custom":
-            tk_menu.add_button(  # type: ignore[attr-defined]
+            tk_menu.add_button(  # ty: ignore[missing-attribute]
                 CUSTOM_TEAROFF_PERFORATIONS, lambda: create_tearoff(menu_metadata)
             )
 
@@ -1525,12 +1534,12 @@ class Guiguts:
                 entry.tk_menu = Menu(tk_menu, entry.label)  # Create the tk menu
                 self.add_entries(entry)  # Add its entries
             elif isinstance(entry, ButtonMetadata):
-                tk_menu.add_button(  # type: ignore[attr-defined]
+                tk_menu.add_button(  # ty: ignore[missing-attribute]
                     entry.label, entry.command, entry.shortcut, bind_all=entry.bind_all
                 )
                 menubar_metadata().store_shortcut(entry.shortcut, entry.bind_all)
             elif isinstance(entry, CheckbuttonMetadata):
-                tk_menu.add_checkbox(  # type: ignore[attr-defined]
+                tk_menu.add_checkbox(  # ty: ignore[missing-attribute]
                     entry.label.removesuffix(" (toggle)"),
                     PersistentBoolean(entry.pref_key),
                     entry.command_on,
@@ -1623,25 +1632,23 @@ class Guiguts:
             if count >= n_entries:
                 self.recent_menu.add_button(
                     f"~{count + 1}: {file}",
-                    lambda fn=file: self.open_file(fn),  # type: ignore[misc]
+                    lambda fn=file: self.open_file(fn),
                     add_to_command_palette=False,
                 )
                 tk_menu.add_command(
                     label=f"~{count + 1}: {file}",
-                    command=lambda fn=file: self.open_file(fn),  # type: ignore[misc]
+                    command=lambda fn=file: self.open_file(fn),
                 )
             else:
                 # Or just reconfigure the metadata entry and the menu button
-                self.recent_menu.entries[count].label = (
-                    f"~{count + 1}: {file_list[count]}"
-                )
-                self.recent_menu.entries[count].command = (  # type: ignore[attr-defined]
+                self.recent_menu.entries[count].label = f"~{count + 1}: {file}"
+                self.recent_menu.entries[count].command = (  # ty: ignore[missing-attribute]
                     lambda fn=file: self.open_file(fn),
-                )  # type: ignore[misc]
+                )
                 tk_menu.entryconfigure(
                     count + offset,
                     label=f"{count + 1}: {file}",
-                    command=lambda fn=file: self.open_file(fn),  # type: ignore[misc]
+                    command=lambda fn=file: self.open_file(fn),
                 )
 
     def init_statusbar(self, the_statusbar: StatusBar) -> None:
@@ -1731,6 +1738,7 @@ class Guiguts:
 
             Returns:
                 "Start-End" for a regular selection, and "R:rows C:cols" for column selection.
+
             """
             maintext().selection_cursor()
             ranges = maintext().selected_ranges()
@@ -1765,11 +1773,12 @@ class Guiguts:
             "languages label", StatusBar.BTN_1, self.file.set_languages
         )
 
-        def ordinal_name_display(force: Optional[bool] = None) -> None:
+        def ordinal_name_display(force: bool | None = None) -> None:
             """Set, unset, or toggle, name display in ordinal button.
 
             Args:
-                Force: True to set, False to unset, omit to toggle.
+                force: True to set, False to unset, omit to toggle.
+
             """
             if force is None:
                 force = not preferences.get(PrefKey.ORDINAL_NAMES)
@@ -1777,7 +1786,8 @@ class Guiguts:
 
         def ordinal_str() -> str:
             """Format ordinal of single selected char, or char at current insert
-            index for statusbar."""
+            index for statusbar.
+            """
             char = maintext().current_character()
             if not char:
                 return "    "
@@ -1859,7 +1869,6 @@ class Guiguts:
 
         Assumes mainwindow has created the message_log handler.
         """
-
         # Message log is approximate GUI equivalent to console output
         if self.args.debug:
             message_log_level = logging.DEBUG
@@ -1881,7 +1890,8 @@ class Guiguts:
         """Callback for when THEME_NAME preference is changed.
 
         Responsible for starting auto-dark-detection loop for Default theme,
-        if theme was not Default at startup."""
+        if theme was not Default at startup.
+        """
         # This copes with old theme names (Dark ,Light, Default) as well as being
         # the setting for which theme to use (selected dark theme, selected light
         # theme, selected theme to match OS dark/light mode)
@@ -1915,7 +1925,8 @@ class Guiguts:
 
     def update_theme(self) -> None:
         """Self-calling method to check OS dark mode on a repeating cycle,
-        updating application theme if necessary."""
+        updating application theme if necessary.
+        """
         if preferences.get(PrefKey.THEME_NAME) == "Default":
             os_mode = darkdetect.theme()
             tk_theme = themed_style().theme_use()
@@ -1929,7 +1940,7 @@ class Guiguts:
             root().after(2500, self.update_theme)
 
     def high_contrast_callback(self, _value: bool) -> None:
-        """Callback for when HIGH_CONTRAST preference is changed"""
+        """Callback for when HIGH_CONTRAST preference is changed."""
         # re-display image
         mainimage().show_image()
         # change theme colors for text areas

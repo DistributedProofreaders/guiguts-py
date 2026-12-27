@@ -1,16 +1,18 @@
-"""PPtxt tool"""
+"""PPtxt tool."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from tkinter import ttk
-from typing import Dict, Sequence, List, Any
+from typing import Any
+
 import regex as re
 
 from guiguts.checkers import CheckerDialog
 from guiguts.file import ProjectDict
 from guiguts.maintext import maintext
 from guiguts.misc_tools import tool_save
-from guiguts.preferences import preferences, PrefKey, PersistentBoolean
-from guiguts.utilities import IndexRowCol, IndexRange, non_text_line, sing_plur
+from guiguts.preferences import PersistentBoolean, PrefKey, preferences
+from guiguts.utilities import IndexRange, IndexRowCol, non_text_line, sing_plur
 
 
 class PPtxtCheckerDialog(CheckerDialog):
@@ -41,7 +43,7 @@ class PPtxtCheckerDialog(CheckerDialog):
 
         frame = ttk.LabelFrame(self.custom_frame, text="Checks")
         frame.grid(row=1, column=0, sticky="NSEW")
-        for col in range(0, 5):
+        for col in range(5):
             frame.columnconfigure(col, weight=1)
 
         for cnt, (prefkey, label) in enumerate(
@@ -94,7 +96,8 @@ shortest_line: tuple[int, int]
 @dataclass
 class MsgInfo:
     """Class to store info for potential message.
-    Stores message when found so can later be processed to avoid near duplicates."""
+    Stores message when found so can later be processed to avoid near duplicates.
+    """
 
     msg: str
     text_range: IndexRange
@@ -244,11 +247,8 @@ def get_words_on_line(line: str) -> list[str]:
     line = re29.sub(r"^", line)
     line = re30.sub(r"&", line)
 
-    # Create a list of whole words from the line.
-
-    line_list = line.split()
-
-    return line_list
+    # Return a list of whole words from the line.
+    return line.split()
 
 
 ######################################################################
@@ -258,7 +258,6 @@ def get_words_on_line(line: str) -> list[str]:
 
 def spacing_check() -> None:
     """Blank line spacing check that flags other than 4121, 421 or 411 spacing."""
-
     checker_dialog.add_header(
         "----- Paragraph spacing check - expecting 4121, 421 or 411 spacing -------------"
     )
@@ -288,17 +287,16 @@ def spacing_check() -> None:
             # Blank line.
             bl_cnt += 1
             prev_line_was_bl = True
-        elif not blank_line and prev_line_was_bl:
+        elif prev_line_was_bl:
             if bl_cnt == 3 or bl_cnt > 4:
                 # i.e. 5..131.., 4..151.., etc, spacing.
                 bl_spacing_issues.append((bl_cnt, line_number))
             elif bl_cnt == 4:
                 four_line_spacing_found = True
                 no_other_spacing_issues = True
-            elif bl_cnt == 2:
-                if prev_bl_cnt == 2:
-                    # i.e. 4..1221..., etc, spacing.
-                    bl_spacing_issues.append((bl_cnt, line_number))
+            elif bl_cnt == 2 and prev_bl_cnt == 2:
+                # i.e. 4..1221..., etc, spacing.
+                bl_spacing_issues.append((bl_cnt, line_number))
             prev_bl_cnt = bl_cnt
             bl_cnt = 0
             prev_line_was_bl = False
@@ -369,7 +367,6 @@ def spacing_check() -> None:
 
 def repeated_words_check() -> None:
     """Repeated words check."""
-
     checker_dialog.add_header(
         "----- Repeated words check - can be last word on a line and first on next ------"
     )
@@ -522,6 +519,7 @@ def consolidate_messages(repeat_msg: list[MsgInfo], limit: int = 0) -> None:
     Args:
         repeat_msg: List of messages to be consolidated.
         limit: If > 0, limit number of messages output.
+
     """
     prev_msg_info = None
     build_msg = None
@@ -600,7 +598,6 @@ def consolidate_messages(repeat_msg: list[MsgInfo], limit: int = 0) -> None:
 
 def hyphenated_words_check() -> None:
     """Repeated words check."""
-
     checker_dialog.add_header(
         "----- Hyphenated/non-hyphenated words check ------------------------------------"
     )
@@ -716,8 +713,8 @@ def hyphenated_words_check() -> None:
 def weird_characters_check() -> None:
     """Collects lines containing unusual characters. Lines in the report
     are grouped by unusual character and each instance of the character
-    on a report line is highlighted."""
-
+    on a report line is highlighted.
+    """
     checker_dialog.add_header(
         "----- Uncommon Characters ------------------------------------------------------"
     )
@@ -725,10 +722,10 @@ def weird_characters_check() -> None:
     first_header = True
     none_found = True
 
-    weirdos_lines_dictionary: Dict[str, list[int]] = {}
-    weirdos_counts_dictionary: Dict[str, int] = {}
+    weirdos_lines_dictionary: dict[str, list[int]] = {}
+    weirdos_counts_dictionary: dict[str, int] = {}
     # List of chars that are not weird for common languages
-    weirdos_not_language: Dict[str, str] = {
+    weirdos_not_language: dict[str, str] = {
         "de": "äöüÄÖÜß",
         "es": "áéíóúüñÁÉÍÓÚÜÑ",
         "fr": "àâæçéèêëîïôœùûüÿÀÂÆÇÉÈÊËÎÏÔŒÙÛÜŸ",
@@ -852,7 +849,6 @@ def weird_characters_check() -> None:
 
 def specials_check(project_dict: ProjectDict) -> None:
     """A series of textual checks done on a single read of the book lines."""
-
     checker_dialog.add_header(
         "----- Special situations checks ------------------------------------------------"
     )
@@ -883,7 +879,6 @@ def specials_check(project_dict: ProjectDict) -> None:
         2. Find remaining matches of pattern in this obscured line.
         3. Highlight text in same position on actual line.
         """
-
         line_copy = line
         # This function is within the scope of specials_check() function from where it is called.
         line_number = line_index + 1
@@ -925,7 +920,6 @@ def specials_check(project_dict: ProjectDict) -> None:
         1. Find the word on the line.
         2. Highlight text in same position on actual line.
         """
-
         # This function is within the scope of specials_check() function from where it is called.
         line_number = line_index + 1
         something_to_report = True
@@ -957,7 +951,7 @@ def specials_check(project_dict: ProjectDict) -> None:
                     )
                 )
 
-    specials_report: Dict[str, list[MsgInfo]] = {}
+    specials_report: dict[str, list[MsgInfo]] = {}
 
     ####
     # The following series of checks operate on text of each line.
@@ -971,7 +965,7 @@ def specials_check(project_dict: ProjectDict) -> None:
     for line_index, line in enumerate(book):
         if non_text_line(line):
             continue
-        exceptions: List[str] = []
+        exceptions: list[str] = []
         # Allow Illustrations, Greek, Music or number in '[]'
         heading = "Opening square bracket followed by other than I, G, M, S or digit."
         exceptions.append(r"\[Blank Page\]")
@@ -1228,16 +1222,16 @@ def specials_check(project_dict: ProjectDict) -> None:
             # Looks for mixed case within word but not if the word is in
             # the good words list or occurs more than once in the book.
             # Also allow "MacDonald", "McARTHUR", etc.
-            if word_list_map_count[word] == 1 and word not in project_dict.good_words:
-                if re.search(r".\p{Ll}+(?<!-)\p{Lu}", word) and not re.fullmatch(
-                    r"Ma?c\p{Uppercase_Letter}\p{Letter}+", word
-                ):
-                    # NB word occurs only once in the book and isn't in good_words.
-                    # Generate dialog tuples.
-                    heading = (
-                        "Mixed case in word (excluding words in project dictionary)."
-                    )
-                    process_word(word, [], line)
+            if (
+                word_list_map_count[word] == 1
+                and word not in project_dict.good_words
+                and re.search(r".\p{Ll}+(?<!-)\p{Lu}", word)
+                and not re.fullmatch(r"Ma?c\p{Uppercase_Letter}\p{Letter}+", word)
+            ):
+                # NB word occurs only once in the book and isn't in good_words.
+                # Generate dialog tuples.
+                heading = "Mixed case in word (excluding words in project dictionary)."
+                process_word(word, [], line)
 
             # Word start and word endings checks.
 
@@ -1308,7 +1302,7 @@ def specials_check(project_dict: ProjectDict) -> None:
                 # Generate dialog tuples only if not an exception.
                 heading = "Query mixed letters/digits in word (excluding exceptions)."
                 # NB 'heading' is accessed in the 'process_word' function
-                #    which is in same scope. flake8 complains about it.
+                #    which is in same scope.
                 process_word(word, exceptions, line)
 
             # If the word occurs again on this line we will not
@@ -1358,7 +1352,6 @@ def specials_check(project_dict: ProjectDict) -> None:
 
 def html_check() -> None:
     """Abandoned HTML tag check."""
-
     checker_dialog.add_header(
         "----- Abandoned HTML tag check -------------------------------------------------"
     )
@@ -1405,7 +1398,6 @@ def html_check() -> None:
 
 def unicode_numeric_character_check() -> None:
     """Unicode numeric character references check."""
-
     checker_dialog.add_header(
         "----- Unicode numeric character references check -------------------------------"
     )
@@ -1457,7 +1449,6 @@ def unicode_numeric_character_check() -> None:
 
 def adjacent_spaces_check() -> None:
     """Scans text of each book line for adjacent spaces."""
-
     checker_dialog.add_header(
         "----- Adjacent spaces check (poetry, block-quotes, etc., are ignored) ----------"
     )
@@ -1491,8 +1482,8 @@ def double_dash_replace(matchobj: re.Match) -> str:
 
     Args:
         matchobj: A regex match object.
-    """
 
+    """
     return matchobj.group(1) + "—" + matchobj.group(2)
 
 
@@ -1505,8 +1496,9 @@ def report_multiple_occurrences_on_line(
         pattern: A regex of the pattern to be matched and highlighted.
         line: The string on which to match the pattern.
         line_number: The line number of the line in the file.
-    """
+        flags: Optional flags to pass to re.finditer
 
+    """
     matches = list(re.finditer(pattern, line, flags=flags))
     if not matches:
         return
@@ -1530,8 +1522,8 @@ def report_all_occurrences_on_line(pattern: str, line: str, line_number: int) ->
         pattern: A regex of the pattern to be matched and highlighted.
         line: The string on which to match the pattern.
         line_number: The line number of the line in the file.
-    """
 
+    """
     count_of_matches = 0
     for match_obj in re.finditer(pattern, line):
         # Get start/end of error in file.
@@ -1562,7 +1554,6 @@ def report_all_occurrences_on_line(pattern: str, line: str, line_number: int) ->
 
 def ellipsis_check() -> None:
     """Ellipses check."""
-
     checker_dialog.add_header(
         "----- Ellipsis check -----------------------------------------------------------"
     )
@@ -1633,7 +1624,6 @@ def ellipsis_check() -> None:
 
 def curly_quote_check() -> None:
     """Curly quote check."""
-
     checker_dialog.add_header(
         "----- Basic (positional) curly-quote check -------------------------------------"
     )
@@ -1710,7 +1700,6 @@ def curly_quote_check() -> None:
 
 def file_analysis_check() -> None:
     """Check for mixed straight/curly quotes & line lengths."""
-
     checker_dialog.add_header(
         "----- File analysis check -------------------------------------------------------",
         "",
@@ -1755,7 +1744,6 @@ def file_analysis_check() -> None:
 
 def dash_review_check() -> None:
     """Hyphen/dashes check."""
-
     checker_dialog.add_header(
         "----- Hyphen/dashes check (one or more present on line) ------------------------"
     )
@@ -1854,19 +1842,18 @@ def dash_review_check() -> None:
             # Replace only one occurrence; i.e. the prefixing one.
             dbuf[line_index] = dbuf[line_index].replace("—", "", 1)
 
-        else:
-            # General case. I.e. paragraphs preceded by an empty line OR
-            # the first line of the file contains text which does not
-            # start with an em-dash.
-            #
-            # The purpose of the loop is to obfuscate an em-dash if it
-            # appears at the start of a paragraph. NB em-dash can be
-            # separated from the left-margin by one or more Unicode
-            # space characters.
+        # General case. I.e. paragraphs preceded by an empty line OR
+        # the first line of the file contains text which does not
+        # start with an em-dash.
+        #
+        # The purpose of the loop is to obfuscate an em-dash if it
+        # appears at the start of a paragraph. NB em-dash can be
+        # separated from the left-margin by one or more Unicode
+        # space characters.
 
-            if dbuf[line_index] == "" and re.match(r"\p{Zs}*—", dbuf[line_index + 1]):
-                # Replace only one occurrence; i.e. the prefixing one.
-                dbuf[line_index + 1] = dbuf[line_index + 1].replace("—", "", 1)
+        elif dbuf[line_index] == "" and re.match(r"\p{Zs}*—", dbuf[line_index + 1]):
+            # Replace only one occurrence; i.e. the prefixing one.
+            dbuf[line_index + 1] = dbuf[line_index + 1].replace("—", "", 1)
 
         line_index += 1
 
@@ -2238,14 +2225,14 @@ def dash_review_check() -> None:
 
 def scanno_check() -> None:
     """Checks the 'words' on a line against a long list
-    of commonly misspelled words."""
-
+    of commonly misspelled words.
+    """
     checker_dialog.add_header(
         "----- Scannos check ------------------------------------------------------------"
     )
 
     scanno_dictionary = build_scanno_dictionary()
-    scanno_outrecs: Dict[str, list[tuple]] = {}
+    scanno_outrecs: dict[str, list[tuple]] = {}
     no_scannos_found = True
 
     for line_index, line in enumerate(book):
@@ -2341,9 +2328,8 @@ def scanno_check() -> None:
 ######################################################################
 
 
-def build_scanno_dictionary() -> Dict[str, int]:
+def build_scanno_dictionary() -> dict[str, int]:
     """Builds a dictionary from a list of common misspelled words."""
-
     # List of common scannos. Add additions to end of the list.
     # Duplicates will be dealt with when building the dictionary.
 

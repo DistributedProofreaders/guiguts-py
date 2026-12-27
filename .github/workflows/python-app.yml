@@ -26,19 +26,15 @@ jobs:
       run: |
         curl -sSL https://install.python-poetry.org | python3 -
         poetry install
-    - name: Lint with flake8
+    - name: Lint with ruff
       run: |
-        poetry run flake8 .
-    - name: Lint with pylint
+        poetry run ruff check .
+    - name: Check format with ruff
       run: |
-        poetry run pylint --recursive y .
-    - name: Check format with black
+        poetry run ruff format --check .
+    - name: Static type check with ty
       run: |
-        poetry run black --check --verbose .
-    - name: Static type check with mypy
-      run: |
-        poetry run mypy --disallow-untyped-defs -p guiguts
-        poetry run mypy --disallow-untyped-defs tests
+        poetry run ty check .
     - name: Install Xvfb
       run: sudo apt-get update && sudo apt-get install -y xvfb
     - name: Test with pytest (headless)

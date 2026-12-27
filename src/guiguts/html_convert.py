@@ -1,12 +1,11 @@
 """Functions to convert from text to HTML."""
 
-from enum import StrEnum, auto
 import importlib.resources
 import logging
-from pathlib import Path
 import tkinter as tk
-from tkinter import ttk, messagebox
-from typing import Optional
+from enum import StrEnum, auto
+from pathlib import Path
+from tkinter import messagebox, ttk
 
 import regex as re
 
@@ -16,24 +15,24 @@ from guiguts.maintext import maintext
 from guiguts.misc_tools import tool_save
 from guiguts.page_details import PAGE_LABEL_PREFIX, PageDetail
 from guiguts.preferences import (
-    preferences,
-    PrefKey,
-    PersistentString,
     PersistentBoolean,
+    PersistentString,
+    PrefKey,
+    preferences,
 )
 from guiguts.utilities import (
-    IndexRange,
     DiacriticRemover,
+    IndexRange,
     IndexRowCol,
     is_test,
     process_accel,
 )
-from guiguts.widgets import ToplevelDialog, Busy
+from guiguts.widgets import Busy, ToplevelDialog
 
 logger = logging.getLogger(__package__)
 
 css_indents: set[int] = set()
-BOOK_TITLE: Optional[str] = None
+BOOK_TITLE: str | None = None
 DEFAULT_HTML_DIR = importlib.resources.files(html)
 HTML_HEADER_NAME = "html_header.txt"
 PAGE_ID_PREFIX = "Page_"
@@ -82,7 +81,7 @@ class HTMLGeneratorDialog(ToplevelDialog):
         self.title_entry.focus_set()
 
         def clean_entry(event: tk.Event) -> None:
-            """Schedule cleanup after paste has occurred"""
+            """Schedule cleanup after paste has occurred."""
             assert isinstance(event.widget, ttk.Entry)
             widget = event.widget
             widget.after_idle(lambda: sanitize_entry(widget))
@@ -227,7 +226,8 @@ def remove_trailing_spaces() -> None:
 
 def html_convert_entities() -> None:
     """Replace occurrences of ampersand, less & greater than, non-breaking space
-    with HTML entities (except for things like `<i>`)."""
+    with HTML entities (except for things like `<i>`).
+    """
     maintext().replace_all("&", "&amp;")
     maintext().replace_all("\xa0", "&nbsp;")
     maintext().replace_all("--", "—")
@@ -298,7 +298,8 @@ def html_convert_title() -> None:
 
 def html_convert_inline() -> None:
     """Replace occurrences of <i>...</i> and other inline markup
-    with em/span depending on settings."""
+    with em/span depending on settings.
+    """
     for key, (letter, classname) in inline_conversion_dict.items():
         match preferences.get(key):
             case HTMLMarkupTypes.EM:
@@ -374,9 +375,10 @@ def html_convert_body() -> None:
 
     def check_valid_open_markup() -> None:
         """Raise exception if already inside block markup, or if no blank line
-        immediately preceding."""
+        immediately preceding.
+        """
         if (
-            pre_flag  # pylint: disable=too-many-boolean-expressions
+            pre_flag
             or front_flag
             or poetry_flag
             or list_flag
@@ -406,6 +408,7 @@ def html_convert_body() -> None:
 
         Args:
             start_idx: Index of start of line of block open markup
+
         """
         if maintext().get(f"{start_idx}-4l", start_idx) != "\n\n\n\n":
             return False
@@ -421,6 +424,7 @@ def html_convert_body() -> None:
         Args:
             chapter_div_open: True if there's currently a chapter div open.
             next_step: Line number of next line to be processed.
+
         """
         if not chapter_div_open:
             return 0
@@ -429,7 +433,8 @@ def html_convert_body() -> None:
 
     def get_class(line: str) -> str:
         """Extract optional `{classname}` from line`.
-        If no classname, return empty string."""
+        If no classname, return empty string.
+        """
         match = re.search(r"\{([^}]*)\}", line)
         return match[1] if match else ""
 
@@ -861,6 +866,9 @@ def html_convert_body() -> None:
                         f"{line_start}-1l lineend",
                         "  </h2>\n",
                     )
+                    # Want to re-process the blank line - could be before section heading
+                    # Decrement next_step, to cancel out increment below
+                    next_step -= 1
                 else:
                     maintext().insert(line_start, "  </h2>\n")
                 # If stopping due to blockquote/poetry/footnote/etc, don't advance through file
@@ -873,7 +881,7 @@ def html_convert_body() -> None:
                 chap_heading = re.sub(r"\[.{1,5}\]", "", chap_heading)
                 auto_toc += "\n".join(
                     [
-                        '  <li class="toc-entry">',
+                        '  <li class="autoflex-entry">',
                         '    <!--<span class="toc-num">##</span>-->',
                         f'    <a class="toc-title" href="#{sec_chap_id}">{chap_heading}</a>',
                         '    <!--<span class="toc-page">NN</span>-->',
@@ -1000,10 +1008,10 @@ def html_convert_body() -> None:
                     "",
                     "<!-- Autogenerated TOC. Modify or delete as required. -->",
                     '<nav data-epub-type="toc">',
-                    '<div class="toc-wrap">',
-                    '<ul class="toc-list">',
+                    '<div class="autoflex-width">',
+                    '<ul class="autoflex-list">',
                     "  <!-- Header row -->",
-                    '  <!--<li class="toc-entry toc-head">',
+                    '  <!--<li class="autoflex-entry toc-head">',
                     '    <span class="toc-num">Chap.</span>',
                     '    <span class="toc-title">Title</span>',
                     '    <span class="toc-page">Page</span>',
@@ -1039,23 +1047,25 @@ def do_per_line_markup(
         line_start: Index of start of line.
         line_end: Index of end of line.
         ibs_flags: Global dictionary of flags keeping track of which markups are active.
+
     """
     if not selection:
         return
-    for ch in ibs_flags.keys():
+    for ch, is_open in ibs_flags.items():
         # Add open at start if already in markup when we got to this line
-        if ibs_flags[ch]:
+        if is_open:
             maintext().insert(line_start, f"<{ch}>")
         # Check status at end of line
         open_idx = selection.rfind(f"<{ch}>")
         close_idx = selection.rfind(f"</{ch}>")
         if open_idx > close_idx:
-            ibs_flags[ch] = True  # Markup was left open
+            is_open = True  # Markup was left open
         if close_idx > open_idx:
-            ibs_flags[ch] = False  # Markup was left closed
+            is_open = False  # Markup was left closed
         # Add close at end of line if markup was left open
-        if ibs_flags[ch]:
+        if is_open:
             maintext().insert(line_end, f"</{ch}>")
+        ibs_flags[ch] = is_open  # Store potentially-updated openness
 
 
 def end_of_css() -> str:
@@ -1063,6 +1073,7 @@ def end_of_css() -> str:
 
     Returns:
         Index of beginning of line containing </style>
+
     """
     style_end = maintext().search("</style>", "1.0", regexp=False)
     if not style_end:
@@ -1081,16 +1092,16 @@ def flush_css_indents() -> None:
         return
 
     css_strings: list[str] = ["\n/* Poetry indents */\n"]
-    for indent in sorted(css_indents):
-        # Default verse with no extra spaces has 3em padding, and -3em text-indent to
-        # give hanging indent in case of a continuation line.
-        # Every two spaces causes +1em indent, but continuation lines need to align at 3em,
-        # so, add the half the space indent to -3em to set the em text-indent for each line
-        # For example, if 4 space indent, use 4 * 0.5 - 3 = -1em text-indent, i.e.
-        #    .poetry .indent4 {text-indent: -1em;}
-        css_strings.append(
-            f".poetry .indent{indent} {{text-indent: {indent * 0.5 - 3}em;}}\n"
-        )
+    # Default verse with no extra spaces has 3em padding, and -3em text-indent to
+    # give hanging indent in case of a continuation line.
+    # Every two spaces causes +1em indent, but continuation lines need to align at 3em,
+    # so, add the half the space indent to -3em to set the em text-indent for each line
+    # For example, if 4 space indent, use 4 * 0.5 - 3 = -1em text-indent, i.e.
+    #    .poetry .indent4 {text-indent: -1em;}
+    css_strings.extend(
+        f".poetry .indent{indent} {{text-indent: {indent * 0.5 - 3}em;}}\n"
+        for indent in sorted(css_indents)
+    )
     css_strings.append("\n")
     maintext().insert(end_of_css(), "".join(css_strings))
 
@@ -1119,6 +1130,7 @@ def html_convert_sub_super(selection: str, line_start: str, line_end: str) -> st
 
     Returns:
         The modified text of the line.
+
     """
     selection, nsubs = re.subn(r"_\{(.+?)\}", r"<sub>\1</sub>", selection)
     selection, nsups1 = re.subn(r"\^{(.+?)\}", r"<sup>\1</sup>", selection)
@@ -1138,6 +1150,7 @@ def html_convert_tb(selection: str, line_start: str, line_end: str) -> int:
 
     Returns:
         True if line was a thoughtbreak.
+
     """
     selection, nsubs = re.subn(r"^(       \*){5}$", '<hr class="tb">', selection)
     if nsubs:
@@ -1206,6 +1219,7 @@ def replace_header_keywords(header: str) -> str:
 
     Returns:
         Header with keywords replaced.
+
     """
     assert HTMLGeneratorDialog.book_title is not None
     header = header.replace("TITLE", HTMLGeneratorDialog.book_title.get())
@@ -1218,10 +1232,11 @@ def make_anchor_id(string: str) -> str:
     accented characters, punctuation, etc.
 
     Args:
-        string - String to be converted to HTML id.
+        string: String to be converted to HTML id.
 
     Returns:
         Valid HTML id.
+
     """
     # Remove any accents
     string = DiacriticRemover.remove_diacritics(string)
@@ -1231,6 +1246,8 @@ def make_anchor_id(string: str) -> str:
     # Remove super/subscripted text as well as other HTML markup
     string = re.sub("<su[bp]>.+?</subp>", "", string)
     string = re.sub(r"</?[\p{Letter}\p{Number}]+?>", "", string)
+    # Treat newlines as spaces
+    string = string.replace("\n", " ")
     # Remove anything else undesirable
     string = re.sub(r"[^-_\p{Letter}\p{Number}\p{Separator}]", "", string)
     # Replace spaces, etc. with _
@@ -1251,6 +1268,7 @@ def get_title() -> str:
 
     Returns:
         Best guess at book title.
+
     """
     complete_title = ""
     in_title = False
@@ -1354,6 +1372,7 @@ def html_convert_page_anchors() -> None:
         Returns:
             Safe index, which is after pnum_index by as far is necessary
             to avoid mid-word page spans.
+
         """
         pnum_rowcol = IndexRowCol(pnum_index)
         if pnum_rowcol.col > 0:  # Not at beginning of line
@@ -1364,7 +1383,7 @@ def html_convert_page_anchors() -> None:
                 move = len(re.sub(r"[\s<].*", "", check_str)) - 1
                 if move > 0:
                     pnum_index = maintext().index(f"{pnum_index}+{move}c")
-        else:  # At beginning of line - check it's in suitable place if within index
+        else:  # At beginning of line - check it's in suitable place if within index or h2 markup
             # Skip blank lines and get potential index line
             skip = pnum_index
             line = ""
@@ -1380,11 +1399,15 @@ def html_convert_page_anchors() -> None:
                 if col >= 0:
                     pnum_rowcol.col = col + 1
                     pnum_index = pnum_rowcol.index()
+            elif re.match(" *</h2>", line):
+                # This line is closing /h2, put pagenum on the line below
+                pnum_index = maintext().index(f"{skip} +1l linestart")
         return pnum_index
 
     def outside_paragraph(index: str) -> bool:
         """Return True if given index is not within `<p>` markup, and
-        also not within poetry (best guess)."""
+        also not within poetry (best guess).
+        """
         prev_pl_markup = maintext().find_match(
             r"(<(p|li)[> ]|</(p|li)>)",
             IndexRange(index, "1.0"),
@@ -1476,14 +1499,38 @@ def html_convert_footnotes() -> None:
     while fn_start := maintext().search(
         r"<p>\[Footnote .+?:", fn_end, tk.END, regexp=True
     ):
+        # Find start of next footnote - don't want to search beyond that point
+        # (cf footnotes.py:run_check)
+        # Not doing full nested search because footnote may have solitary"["
+        line_below = maintext().rowcol(f"{fn_start}+1l linestart")
+        if search_end_match := maintext().find_match(
+            r"<p>\[Footnote .+?:",
+            IndexRange(line_below, maintext().end()),
+            regexp=True,
+            nocase=True,
+        ):
+            search_end_index = search_end_match.rowcol.index()
+        else:
+            search_end_index = tk.END
         # Find end of footnote
-        fn_end = maintext().search(r"]</p>$", fn_start, tk.END, regexp=True)
-        if not fn_end:
-            raise SyntaxError(
-                f"No paragraph break at footnote end:\n{maintext().get(f'{fn_start}+3c', f'{fn_start} lineend')}"
+        this_start = fn_start
+        while True:
+            fn_end = maintext().search(
+                r"]</p>$", this_start, search_end_index, regexp=True
             )
+            if not fn_end:
+                raise SyntaxError(
+                    f"Unable to find footnote end:\n{maintext().get(f'{fn_start}+3c', f'{fn_start} lineend')}"
+                )
+            # Ignore embedded single line illustration
+            if not re.fullmatch(
+                r"<p>\[(Illustration|Sidenote)[^]]*]</p>",
+                maintext().get(f"{fn_end} linestart", f"{fn_end} lineend"),
+            ):
+                break
+            this_start = maintext().index(f"{fn_end}+1l linestart")
         # Extract label for footnote
-        fn_label_end = maintext().search(":", fn_start, tk.END)
+        fn_label_end = maintext().search(":", fn_start, fn_end)
         fn_label = maintext().get(f"{fn_start}+13c", fn_label_end)
         fn_number += 1
         fn_id = f"Footnote_{fn_label}_{fn_number}"
@@ -1496,15 +1543,19 @@ def html_convert_footnotes() -> None:
             fn_cutoff = fn_end
         # Add markup for footnote
         maintext().replace(fn_cutoff, f"{fn_end} lineend", "</p></aside>")
+        code_prior_to_fn_label = 'class="label" role="doc-backlink"'
         maintext().replace(
             fn_start,
             f"{fn_label_end}+1c",
-            f'<aside class="footnote" id="{fn_id}" role="doc-footnote" data-epub-type="footnote"><p><a href="#{an_id}" class="label" role="doc-backlink">[{fn_label}]</a>',
+            f'<aside class="footnote" id="{fn_id}" role="doc-footnote" data-epub-type="footnote"><p><a href="#{an_id}" {code_prior_to_fn_label}>[{fn_label}]</a>',
         )
 
         # Search backwards for another footnote with the same label (or start of file)
         an_search_start = maintext().search(
-            f'class="label">[{fn_label}]</a>', fn_start, "1.0", backwards=True
+            f"{code_prior_to_fn_label}>[{fn_label}]</a>",
+            fn_start,
+            "1.0",
+            backwards=True,
         )
         if an_search_start:
             an_search_start += (
@@ -1537,7 +1588,7 @@ def html_convert_footnote_landing_zones() -> None:
     Apple Books, for example, removes footnote text from file under some circumstances.
     """
     lz_end = "1.0"
-    fnhead_regex = "(<p>|<h3.*>\n  )FOOTNOTES:(</p>|\n</h3)"
+    fnhead_regex = "(<p>| *<h[23].*>\n +)FOOTNOTES:(</p>|\n *</h[23])"
     while lz_start := maintext().search(fnhead_regex, lz_end, tk.END, regexp=True):
         # Find next LZ (or end of file) to help find the end of this LZ
         lz_next = maintext().search(
@@ -1558,7 +1609,7 @@ def html_convert_footnote_landing_zones() -> None:
             lz_end = f"{lz_start}"
         lz_end += "+1l lineend"  # Allow for lines added below
         maintext().insert(lz_end, "\n</section>")
-        # FOOTNOTES heading may be marked with p or h3 markup
+        # FOOTNOTES heading may be marked with p or h2/h3 markup
         # <p>FOOTNOTES:</p> ==> <section class="footnotes"><h3>FOOTNOTES:</h3>
         if maintext().get(lz_start, f"{lz_start}+2c") == "<p":
             maintext().replace(f"{lz_start}+15c", f"{lz_start}+16c", "h3")
@@ -1585,10 +1636,11 @@ def html_convert_footnote_landing_zones() -> None:
 
 def html_add_chapter_divs() -> None:
     """Add chapter divs where there are h2 headings, attempting to
-    enclose pagenum spans where appropriate."""
+    enclose pagenum spans where appropriate.
+    """
     h2_end = "1.0"
     while h2_start := maintext().search("  <h2", h2_end, tk.END):
-        h2_end = f'{maintext().search("</h2>", h2_start, tk.END)} lineend'
+        h2_end = f"{maintext().search('</h2>', h2_start, tk.END)} lineend"
         prev_page_break = maintext().search(
             '<span class="pagenum"', h2_start, "1.0", backwards=True
         )
@@ -1612,7 +1664,8 @@ def html_add_chapter_divs() -> None:
 
 def html_wrap_long_lines() -> None:
     """Wrap lines that are longer than 200 characters, typically where an index line
-    has many linked page numbers."""
+    has many linked page numbers.
+    """
     wrap_limit = 200
     index = "1.0"
     # Find lines longer than 200 characters

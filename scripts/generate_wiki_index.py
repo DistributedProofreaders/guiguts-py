@@ -9,9 +9,9 @@ For now, it just writes to "Guiguts_Index.wiki" in the current dir.
 import argparse
 import html
 
-from bs4 import BeautifulSoup
 import regex as re
 import requests
+from bs4 import BeautifulSoup
 
 parser = argparse.ArgumentParser()
 parser.add_argument(
@@ -105,10 +105,10 @@ else:
 all_headings: list[tuple[str, str, str]] = []
 
 
-def add_heading(head_text, pg) -> None:
+def add_heading(head_text: str, pg: str) -> None:
     """Pre-process then add index entry to list."""
     head_text = re.sub(r"^(a |the |and |\.)+", "", head_text, flags=re.IGNORECASE)
-    heading_id = span["id"].replace("[", "%5B").replace("]", "%5D")
+    heading_id = span["id"].replace("[", "%5B").replace("]", "%5D")  # ty: ignore[missing-union-attribute, not-subscriptable]
     all_headings.append((head_text, pg, heading_id))
 
 
@@ -133,7 +133,7 @@ for page, page_html in pages:
         # Add an entry for each small connecting word.
         for i, word in enumerate(words):
             if 0 < i < len(words) - 1 and word.lower() in INDEX_SPLIT_WORDS:
-                index_text = f"{' '.join(words[i + 1:])}, {' '.join(words[:i + 1])}"
+                index_text = f"{' '.join(words[i + 1 :])}, {' '.join(words[: i + 1])}"
                 add_heading(index_text, page)
 
 # Sort alphabetically by heading text

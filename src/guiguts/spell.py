@@ -1,31 +1,34 @@
-"""Spell checking functionality"""
+"""Spell checking functionality."""
 
 import importlib.resources
 import logging
-from pathlib import Path
 import tkinter as tk
+import unicodedata
+from collections.abc import Callable
+from pathlib import Path
 from tkinter import ttk
-from typing import Callable, Optional, Any
+from typing import Any
+
+import regex as re
 from rapidfuzz import process
 from rapidfuzz.distance import Levenshtein
-import regex as re
 
+from guiguts.checkers import CheckerDialog, CheckerEntry, CheckerMatchType
 from guiguts.data import dictionaries
 from guiguts.file import ProjectDict, the_file
-from guiguts.checkers import CheckerDialog, CheckerEntry
-from guiguts.maintext import maintext, FindMatch
+from guiguts.maintext import FindMatch, maintext
 from guiguts.misc_tools import tool_save
-from guiguts.preferences import preferences, PersistentInt, PrefKey
+from guiguts.preferences import PersistentInt, PersistentString, PrefKey, preferences
 from guiguts.utilities import (
-    IndexRowCol,
     IndexRange,
-    load_wordfile_into_dict,
+    IndexRowCol,
     cmd_ctrl_string,
-    process_accel,
-    non_text_line,
     is_test,
+    load_wordfile_into_dict,
+    non_text_line,
+    process_accel,
 )
-from guiguts.widgets import ToolTip, mouse_bind
+from guiguts.widgets import Busy, Combobox, ToolTip, mouse_bind
 
 logger = logging.getLogger(__package__)
 
@@ -35,13 +38,14 @@ SPELL_CHECK_OK_YES = 0
 SPELL_CHECK_OK_NO = 1
 SPELL_CHECK_OK_BAD = 2
 
-_THE_SPELL_CHECKER: Optional["SpellChecker"] = None
+_THE_SPELL_CHECKER: "SpellChecker | None" = None
 
 
 class DictionaryNotFoundError(Exception):
     """Raised when no dictionary found to match languages."""
 
     def __init__(self, language: str) -> None:
+        """Initialize Dictionary Not Found Error exception."""
         self.language = language
 
 
@@ -54,9 +58,10 @@ class SpellingError(FindMatch):
         word: Word spelt wrongly.
         frequency: Number of occurrences of word.
         bad_word: True if word is in project's bad word list
+
     """
 
-    def __init__(self, index: IndexRowCol, word: str, bad_word: bool):
+    def __init__(self, index: IndexRowCol, word: str, bad_word: bool) -> None:
         """Initialize SpellingError class."""
         super().__init__(index, len(word))
         self.word = word
@@ -218,6 +223,15 @@ class SpellCheckerDialog(CheckerDialog):
             f"{cmd_ctrl_string()}+I or Shift+right-click message",
         )
 
+        # Add bindings for right-click, because CheckerDialog doesn't add them when
+        # the Hide buttons are not displayed
+        mouse_bind(self.text, "3", self.remove_entry_by_click)
+        mouse_bind(
+            self.text,
+            "Shift+3",
+            lambda event: self.remove_entry_by_click(event, all_matching=True),
+        )
+
         # When we add to global/project dict using (Shift+)Cmd/Ctrl click, we also want to
         # remove all entries from the list, so need to override default checker bindings.
         def select_invoke_and_break(evt: tk.Event, button: ttk.Button) -> str:
@@ -345,18 +359,24 @@ class SpellCheckerDialog(CheckerDialog):
 class SpellChecker:
     """Provides spell check functionality."""
 
-    def __init__(self) -> None:
-        """Initialize SpellChecker class."""
+    def __init__(self, default_only: bool = False) -> None:
+        """Initialize SpellChecker class.
+
+        Args:
+            default_only: If true, do not load user dictionary if there's a default dictionary.
+
+        """
         self.dictionary: dict[str, bool] = {}
         self.language_list = maintext().get_language_list()
         for lang in self.language_list:
-            self.add_words_from_language(lang)
+            self.add_words_from_language(lang, default_only)
 
     def do_spell_check(self, project_dict: ProjectDict) -> list[SpellingError]:
         """Spell check the currently loaded file, or just the selected range(s).
 
         Returns:
             List of spelling errors.
+
         """
         spelling_errors = []
         spelling_counts: dict[str, int] = {}
@@ -386,6 +406,9 @@ class SpellChecker:
             # Don't spellcheck page separators, etc.
             if non_text_line(line):
                 continue
+
+            # Mask HTML code, like `<span...>`, `</div>`, etc. (to preserve columns)
+            line = re.sub(r"<[^>]*", lambda m: "." * len(m.group()), line)
 
             words = re.split(r"[^\p{Alnum}\p{Mark}'’]", line)
             next_col = 0
@@ -438,11 +461,13 @@ class SpellChecker:
 
         Args:
             word: Word to be checked.
+            project_dict: Project dictionary to also be used when checking
 
         Returns:
             SPELL_CHECK_OK_BAD if word is in the bad_words list
             SPELL_CHECK_OK_YES if word is in dictionary
             SPELL_CHECK_OK_NO if neither (wrong spelling)
+
         """
         word_status = self.spell_check_word_apos(word, project_dict)
         # If it's a bad word or in the dictionary, we're done
@@ -473,7 +498,7 @@ class SpellChecker:
         # Now check numbers
         if (
             # word is all digits
-            re.fullmatch(r"\d+", word)  # pylint: disable=too-many-boolean-expressions
+            re.fullmatch(r"\d+", word)
             # ...1st, ...21st, ...31st, etc
             or re.fullmatch(r"(\d*[02-9])?1st", word, flags=re.IGNORECASE)
             # ...2nd, ...22nd, ...32nd, etc (also 2d, 22d, etc)
@@ -517,11 +542,13 @@ class SpellChecker:
 
         Args:
             word: Word to be checked.
+            project_dict: Project dictionary to also be used when checking
 
         Returns:
             SPELL_CHECK_OK_BAD if word is in the bad_words list
             SPELL_CHECK_OK_YES if word is in dictionary
             SPELL_CHECK_OK_NO if neither (wrong spelling)
+
         """
         word_status = self.spell_check_word_case(word, project_dict)
         # If it's a bad word or in the dictionary, we're done
@@ -545,11 +572,13 @@ class SpellChecker:
 
         Args:
             word: Word to be checked.
+            project_dict: Project dictionary to also be used when checking
 
         Returns:
             SPELL_CHECK_OK_BAD if word is in the bad_words list
             SPELL_CHECK_OK_YES if word is in dictionary
             SPELL_CHECK_OK_NO if neither (wrong spelling)
+
         """
         # Check if word is a bad word - case must match for bad words
         if word in project_dict.bad_words:
@@ -579,16 +608,20 @@ class SpellChecker:
 
         return SPELL_CHECK_OK_NO
 
-    def add_words_from_language(self, lang: str) -> None:
+    def add_words_from_language(self, lang: str, default_only: bool) -> None:
         """Add dictionary words for given language.
 
-        Attempts to load default and user dictionaries.
+        Attempts to load default and optionally user dictionaries.
         Outputs warning if default dictionary doesn't exist.
         Raises DictionaryNotFoundError exception if neither dictionary exists.
 
         Args:
             lang: Language to be loaded.
+            default_only: If default dictionary exists, just load it not user dictionary.
+
         """
+        if not lang:  # No language --> empty dictionary
+            return
         path = DEFAULT_DICTIONARY_DIR.joinpath(f"dict_{lang}_default.txt")
         words_loaded = load_wordfile_into_dict(path, self.dictionary)
         if not words_loaded:
@@ -597,7 +630,10 @@ class SpellChecker:
         # Don't load user dictionary if testing or it will skew results
         if not is_test():
             path = Path(preferences.prefsdir, f"dict_{lang}_user.txt")
-            if load_wordfile_into_dict(path, self.dictionary):
+            # If no default dictionary, or if default_only is False, add user dictionary too
+            if (not words_loaded or not default_only) and load_wordfile_into_dict(
+                path, self.dictionary
+            ):
                 words_loaded = True
             if not words_loaded:  # Neither default nor user dictionary exist
                 raise DictionaryNotFoundError(lang)
@@ -609,8 +645,8 @@ def get_spell_checker() -> SpellChecker | None:
 
     Returns:
         A SpellChecker object if required dictionary present, otherwise None
-    """
 
+    """
     global _THE_SPELL_CHECKER
 
     # If we already have a spell checker with the wrong languages, delete it
@@ -636,7 +672,7 @@ def process_suggestion(checker_entry: CheckerEntry) -> None:
     end_mark = SpellCheckerDialog.mark_from_rowcol(checker_entry.text_range.end)
     word = re.sub(r" \(.+\)$", "", checker_entry.text)
     match_text = maintext().get(start_mark, end_mark)
-    dialog: Optional[SpellCheckerDialog] = SpellCheckerDialog.get_dialog()
+    dialog: SpellCheckerDialog | None = SpellCheckerDialog.get_dialog()
     assert dialog is not None
     replacement_text = dialog.suggestion_var.get()
     if word != match_text or replacement_text == dialog.no_suggestions:
@@ -650,7 +686,6 @@ def spell_check(
     add_global_word_callback: Callable[[str], None],
 ) -> None:
     """Spell check the currently loaded file."""
-
     if not tool_save():
         return
 
@@ -693,3 +728,252 @@ def spell_check(
         # Sort by frequency in descending order
         checker_dialog.entries[-1].custom_data = -spelling.frequency
     checker_dialog.display_entries()
+
+
+class LanguageFinderDialog(CheckerDialog):
+    """HTML Language Finder dialog."""
+
+    manual_page = "HTML_Menu#Language_Finder"
+
+    def __init__(self, **kwargs: Any) -> None:
+        """Initialize Language Finder dialog."""
+        super().__init__(
+            "Language Finder Results",
+            tooltip="\n".join(
+                [
+                    "Left click: Select & find word",
+                    "Right click: Remove word from list",
+                    "Shift Right click: Remove all matching words",
+                    f"{cmd_ctrl_string()}-click: Add language markup to word",
+                    f"Shift {cmd_ctrl_string()}-click: Add language markup to all matching words",
+                ]
+            ),
+            **kwargs,
+        )
+        ttk.Label(self.custom_frame, text="Exclude: ").grid(row=0, column=0)
+        self.exclude_combo = Combobox(
+            self.custom_frame,
+            PrefKey.LANGUAGE_FINDER_EXCLUDE_HISTORY,
+            textvariable=PersistentString(PrefKey.LANGUAGE_FINDER_EXCLUDE),
+        )
+        self.exclude_combo.grid(row=0, column=1)
+        ttk.Label(self.custom_frame, text="Include: ").grid(
+            row=0, column=2, padx=(10, 0)
+        )
+        self.include_combo = Combobox(
+            self.custom_frame,
+            PrefKey.LANGUAGE_FINDER_INCLUDE_HISTORY,
+            textvariable=PersistentString(PrefKey.LANGUAGE_FINDER_INCLUDE),
+        )
+        self.include_combo.grid(row=0, column=3)
+        merge_btn = ttk.Button(
+            self.custom_frame, text="Merge Spans", command=self.merge_language_spans
+        )
+        self.custom_frame.columnconfigure(4, weight=1)
+        merge_btn.grid(row=0, column=4, sticky="E")
+
+    def merge_language_spans(self) -> None:
+        """Merge adjacent spans having the first "include" language.
+
+        Spans may be separated by whitespace and/or punctuation.
+        """
+        Busy.busy()
+        lang = preferences.get(PrefKey.LANGUAGE_FINDER_INCLUDE).strip().split("+")[0]
+        text = maintext().get("1.0", "end-1c")
+
+        span_re = re.compile(
+            rf"""<span\b(?=[^>]*\blang\s*=\s*(?:"{re.escape(lang)}"|
+            '{re.escape(lang)}'))[^>]*>.*?</span>""",
+            re.IGNORECASE | re.DOTALL | re.VERBOSE,
+        )
+        spans = list(span_re.finditer(text))
+
+        def is_mergeable(gap: str) -> bool:
+            """Return True if the gap contains only whitespace/punctuation."""
+            return all(
+                char.isspace() or unicodedata.category(char).startswith("P")
+                for char in gap
+            )
+
+        # Identify groups of consecutive spans to merge.
+        deletions: list[tuple[int, int]] = []
+        i = 0
+
+        while i < len(spans):
+            j = i + 1
+
+            while j < len(spans):
+                gap = text[spans[j - 1].end() : spans[j].start()]
+                if not is_mergeable(gap):
+                    break
+                j += 1
+
+            if j - i > 1:
+                # Remove closing tags of all but the last span,
+                # and opening tags of all but the first span.
+                for k in range(i, j - 1):
+                    deletions.append((spans[k].end() - len("</span>"), spans[k].end()))
+                    next_span = spans[k + 1]
+                    deletions.append(
+                        (
+                            next_span.start(),
+                            next_span.start() + next_span.group().find(">") + 1,
+                        )
+                    )
+
+            i = j
+
+        # Apply deletions backwards to preserve character offsets.
+        maintext().undo_block_begin()
+        for start, end in reversed(deletions):
+            start_index = maintext().index(f"1.0 + {start} chars")
+            end_index = maintext().index(f"1.0 + {end} chars")
+            maintext().delete(start_index, end_index)
+        Busy.unbusy()
+
+
+class LanguageFinder:
+    """HTML Language Finder."""
+
+    def __init__(self) -> None:
+        """Initialize HTML Language Finder."""
+        self.dialog = LanguageFinderDialog.show_dialog(
+            rerun_command=self.run,
+            match_on_highlight=CheckerMatchType.HIGHLIGHT,
+            show_process_buttons=False,
+            process_command=self.add_markup,
+        )
+
+        # Taken from CheckerDialog
+        fix_btn = ttk.Button(
+            self.dialog.message_controls_frame,
+            text="Add Markup",
+            command=lambda: self.dialog.process_entry_current(all_matching=False),
+        )
+        fix_btn.grid(row=0, column=2, sticky="NSEW")
+        ToolTip(
+            fix_btn, f"Add language markup round word ({cmd_ctrl_string()} left-click)"
+        )
+        fixall_btn = ttk.Button(
+            self.dialog.message_controls_frame,
+            text="Add to Matching",
+            command=lambda: self.dialog.process_entry_current(all_matching=True),
+        )
+        fixall_btn.grid(row=0, column=3, sticky="NSEW")
+        ToolTip(
+            fixall_btn,
+            f"Add language markup round all occurrences of word (Shift {cmd_ctrl_string()} left-click)",
+        )
+        fixrem_btn = ttk.Button(
+            self.dialog.message_controls_frame,
+            text="Add&Hide",
+            command=lambda: self.dialog.process_remove_entry_current(
+                all_matching=False
+            ),
+        )
+        fixrem_btn.grid(row=0, column=4, sticky="NSEW")
+        ToolTip(
+            fixrem_btn,
+            f"Add language markup & hide message ({cmd_ctrl_string()} right-click)",
+        )
+        fixremall_btn = ttk.Button(
+            self.dialog.message_controls_frame,
+            text="Add&Hide Matching",
+            command=lambda: self.dialog.process_remove_entry_current(all_matching=True),
+        )
+        fixremall_btn.grid(row=0, column=5, sticky="NSEW")
+        ToolTip(
+            fixremall_btn,
+            f"Add language markup & hide all matching selected word (Shift {cmd_ctrl_string()} right-click)",
+        )
+
+    def run(self) -> None:
+        """Do the actual check and add messages to the dialog."""
+        self.dialog.reset()
+        self.dialog.update_count_label(working=True)
+        # Create string of excluded/included language(s) in standard format, e.g. "en+de"/"fr"
+        lang_exclude = preferences.get(PrefKey.LANGUAGE_FINDER_EXCLUDE)
+        if lang_exclude:
+            self.dialog.exclude_combo.add_to_history(lang_exclude)
+        exclude_lang = "+".join(
+            [lang for lang in re.split(r"\W", lang_exclude) if lang]
+        )
+        lang_include = preferences.get(PrefKey.LANGUAGE_FINDER_INCLUDE)
+        if lang_include:
+            self.dialog.include_combo.add_to_history(lang_include)
+        include_lang = "+".join(
+            [lang for lang in re.split(r"\W", lang_include) if lang]
+        )
+        if not lang_include:
+            logger.error("Include lanuage list cannot be empty")
+            self.dialog.display_entries(complete_msg=False)
+            self.dialog.lift()
+            return
+        # Create exclude/include spellcheckers
+        saved_langs = "+".join(maintext().get_language_list())
+        maintext().set_languages(exclude_lang)
+        try:
+            checker_exclude = SpellChecker(default_only=True)
+        except DictionaryNotFoundError as exc:
+            logger.error(f"Dictionary not found for language: {exc.language}")
+            self.dialog.display_entries(complete_msg=False)
+            self.dialog.lift()
+            return
+        maintext().set_languages(include_lang)
+        try:
+            checker_include = SpellChecker(default_only=True)
+        except DictionaryNotFoundError as exc:
+            logger.error(f"Dictionary not found for language: {exc.language}")
+            self.dialog.display_entries(complete_msg=False)
+            self.dialog.lift()
+            return
+        maintext().set_languages(saved_langs)
+        # Get list of spellings not in excluded languages (e.g. "en") dictionaries
+        no_project_dict = ProjectDict()
+        potentials: list[SpellingError] = checker_exclude.do_spell_check(
+            no_project_dict
+        )
+        # For each such word, check if it is included languages (e.g. "fr") dictionaries
+        found: list[SpellingError] = []
+        found_counts: dict[str, int] = {}
+        for potential in potentials:
+            spell_check_result = checker_include.spell_check_word(
+                potential.word, no_project_dict
+            )
+            if spell_check_result == SPELL_CHECK_OK_YES:
+                found.append(
+                    SpellingError(
+                        potential.rowcol,
+                        potential.word,
+                        False,
+                    )
+                )
+                try:
+                    found_counts[potential.word] += 1
+                except KeyError:
+                    found_counts[potential.word] = 1
+
+        for spelling in found:
+            end_rowcol = IndexRowCol(
+                maintext().index(spelling.rowcol.index() + f"+{spelling.count}c")
+            )
+            self.dialog.add_entry(
+                f"{spelling.word} ({found_counts[spelling.word]})",
+                IndexRange(spelling.rowcol, end_rowcol),
+            )
+        self.dialog.display_entries()
+
+    def add_markup(self, checker_entry: CheckerEntry) -> None:
+        """Add markup around the word."""
+        if checker_entry.text_range is None:
+            return
+        start_mark = LanguageFinderDialog.mark_from_rowcol(
+            checker_entry.text_range.start
+        )
+        end_mark = LanguageFinderDialog.mark_from_rowcol(checker_entry.text_range.end)
+        lang_include = (
+            preferences.get(PrefKey.LANGUAGE_FINDER_INCLUDE).strip().split("+")[0]
+        )
+        maintext().undo_block_begin()
+        maintext().insert(end_mark, "</span>")
+        maintext().insert(start_mark, f'<span lang="{lang_include}">')

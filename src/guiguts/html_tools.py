@@ -1,62 +1,66 @@
 """Tools relating to HTML."""
 
-from enum import StrEnum
+import contextlib
 import gzip
-from html.parser import HTMLParser
 import io
 import json
 import logging
 import os
-from pathlib import Path
-import subprocess
-import tkinter as tk
-from tkinter import ttk
-from typing import Optional, Any, Callable
-import xml.sax
 import shutil
+import subprocess
 import threading
+import tkinter as tk
 import webbrowser
+import xml.sax
 import zipfile
+from collections.abc import Callable
+from enum import StrEnum
+from html.parser import HTMLParser
+from importlib.metadata import version
+from pathlib import Path
+from tkinter import ttk
+from typing import Any, ClassVar
+from urllib.parse import urlsplit
 
-from PIL import Image, ImageTk, UnidentifiedImageError
 import regex as re
 import requests
-import roman  # type: ignore[import-untyped]
+import roman
+from PIL import Image, ImageTk, UnidentifiedImageError
 
 from guiguts.checkers import CheckerDialog, CheckerEntry, CheckerEntrySeverity
 from guiguts.file import the_file
 from guiguts.html_convert import make_anchor_id
-from guiguts.maintext import maintext, menubar_metadata, HighlightTag
+from guiguts.maintext import HighlightTag, maintext, menubar_metadata
 from guiguts.page_details import (
-    PageDetail,
-    PageDetails,
     STYLE_ARABIC,
     STYLE_ROMAN,
+    PageDetail,
+    PageDetails,
 )
 from guiguts.preferences import (
-    PersistentString,
     PersistentBoolean,
+    PersistentString,
     PrefKey,
     preferences,
 )
 from guiguts.utilities import (
-    IndexRange,
-    sound_bell,
     DiacriticRemover,
+    IndexRange,
     IndexRowCol,
     folder_dir_str,
     is_windows,
     make_anchor,
+    sound_bell,
 )
 from guiguts.widgets import (
-    ToplevelDialog,
     Busy,
     Combobox,
-    ToolTip,
-    TreeviewList,
-    mouse_bind,
-    grab_focus,
     FileDialog,
+    ToolTip,
+    ToplevelDialog,
+    TreeviewList,
+    grab_focus,
+    mouse_bind,
 )
 
 logger = logging.getLogger(__package__)
@@ -70,7 +74,7 @@ SEP_CHAR = "―"
 
 
 class ImageDialogType(StrEnum):
-    """Enum class to store image dialog types - use dialog title as value"""
+    """Enum class to store image dialog types - use dialog title as value."""
 
     AUTO_ILLUS = "Auto-Illustrations"
     ADD_ILLUS = "HTML Images"
@@ -87,14 +91,15 @@ class HTMLImageBaseDialog(ToplevelDialog):
 
         Args:
             dlg_type: Which type of dialog this is
+
         """
         super().__init__(str(dlg_type))
 
-        self.image: Optional[Image.Image] = None
-        self.imagetk: Optional[ImageTk.PhotoImage] = None
+        self.image: Image.Image | None = None
+        self.imagetk: ImageTk.PhotoImage | None = None
         self.width = 0
         self.height = 0
-        self.illo_range: Optional[IndexRange] = None
+        self.illo_range: IndexRange | None = None
         self.mark_img_start = HTMLImageEditDialog.get_dlg_name() + "ImgStart"
         self.mark_img_end = HTMLImageEditDialog.get_dlg_name() + "ImgEnd"
         self.mark_alt_start = HTMLImageEditDialog.get_dlg_name() + "AltStart"
@@ -375,7 +380,7 @@ class HTMLImageBaseDialog(ToplevelDialog):
                 text=f"Find Next {markup_string}",
                 command=self.generic_advance,
             ).grid(row=1, column=2, sticky="NSEW", padx=2)
-            for col in range(0, 2):
+            for col in range(2):
                 btn_frame.columnconfigure(col, uniform="btn_frame")
 
         self.generic_advance()
@@ -486,6 +491,7 @@ class HTMLImageBaseDialog(ToplevelDialog):
 
         Args:
             reverse: True to load previous file instead.
+
         """
         # If no current file, can't get "next", so make user choose one
         current_fn = self.filename_textvariable.get()
@@ -515,7 +521,8 @@ class HTMLImageBaseDialog(ToplevelDialog):
 
     def find_illo_markup(self) -> None:
         """Find next unconverted illo markup in file and
-        advance to the next file."""
+        advance to the next file.
+        """
         self.illo_range = None
         idxrng = (
             maintext().start_to_end()
@@ -587,6 +594,7 @@ class HTMLImageBaseDialog(ToplevelDialog):
 
         Args:
             load: True if next file should be loaded. False to reload current img.
+
         """
         if load:
             idxrng = IndexRange(
@@ -767,7 +775,6 @@ class HTMLImageBaseDialog(ToplevelDialog):
 
     def update_markup(self) -> None:
         """Update HTML with new alt text & "decorative" flag."""
-
         maintext().undo_block_begin()
 
         # Update (or insert) alt text - escape any double quotes
@@ -872,12 +879,11 @@ class HTMLImageBaseDialog(ToplevelDialog):
         unit_type = preferences.get(PrefKey.HTML_IMAGE_UNIT)
         width = self.width_textvariable.get()
         height = self.height_textvariable.get()
-        img_size = img_class = fig_class = style = ""
+        img_size = fig_class = style = ""
         if unit_type == "px":
             img_size = f' width="{width}" height="{height}"'
             style = f' style="width: {width}px;"'
         else:
-            img_class = ' class="w100"'
             fig_class = " illow"
             fig_class += "p" if unit_type == "%" else "e"
             fig_class += width.replace(".", "_")
@@ -895,7 +901,7 @@ class HTMLImageBaseDialog(ToplevelDialog):
             html = f'<hr class="hrimage {hr_class}">'
         else:
             html = f'<figure class="{alignment}{fig_class}" id="{image_id}"{style}>\n'
-            html += f'  <img{img_class} src="{filename}"{img_size}{alt}{role}>\n'
+            html += f'  <img src="{filename}"{img_size}{alt}{role}>\n'
             html += f"{caption}</figure>"
 
         maintext().undo_block_begin()
@@ -994,6 +1000,7 @@ class HTMLImageBaseDialog(ToplevelDialog):
 
         Return:
             String containing expected height of image (or "--")
+
         """
         try:
             width_fl = float(width)
@@ -1043,13 +1050,13 @@ class HTMLImageEditDialog(HTMLImageBaseDialog):
 
 class HTMLValidatorDialog(CheckerDialog):
     """Minimal class to identify dialog type so that it can exist
-    simultaneously with other checker dialogs."""
+    simultaneously with other checker dialogs.
+    """
 
     manual_page = "HTML_Menu#HTML_Validator"
 
     def __init__(self, **kwargs: Any) -> None:
         """Initialize HTML Validator dialog."""
-
         super().__init__(
             "HTML Validator Results",
             tooltip="\n".join(
@@ -1084,6 +1091,7 @@ class HTMLValidator:
             Args:
                 message: Initial part of message to user.
                 exc: Exception that was thrown, or a string describing the problem
+
             """
             logger.error(f"{message}\nValidate manually online.\nError details:\n{exc}")
             self.dialog.display_entries()
@@ -1187,20 +1195,14 @@ class HTMLValidator:
                 end = None
             # Missing start line means it's all on one line, so same as end line
             try:
-                start_row = int(message["firstLine"])
+                start_row: int | None = int(message["firstLine"])
             except KeyError:
-                if end is None:
-                    start_row = None
-                else:
-                    start_row = end.row
+                start_row = None if end is None else end.row
             # Missing start column means it's just one character
             try:
-                start_col = int(message["firstColumn"]) - 1
+                start_col: int | None = int(message["firstColumn"]) - 1
             except KeyError:
-                if end is None:
-                    start_col = None
-                else:
-                    start_col = end.col - 1
+                start_col = None if end is None else end.col - 1
             if start_row is None or start_col is None:
                 start = None
             else:
@@ -1219,7 +1221,7 @@ class HTMLValidator:
             except KeyError:
                 line = "Data error - no message found"
             try:
-                error_type = f'{message["type"].upper()}: '
+                error_type = f"{message['type'].upper()}: "
             except KeyError:
                 error_type = ""
 
@@ -1232,7 +1234,8 @@ class HTMLValidator:
 class CSSValidatorDialog(CheckerDialog):
     """Dialog to show CSS validation results.
 
-    Uses SOAP/XML interface to CSS validator."""
+    Uses SOAP/XML interface to CSS validator.
+    """
 
     manual_page = "HTML_Menu#CSS_Validator"
 
@@ -1284,6 +1287,7 @@ class CSSValidator:
             Args:
                 message: Initial part of message to user.
                 exc: Exception that was thrown, or a string describing the problem
+
             """
             logger.error(f"{message}\nValidate manually online.\nError details:\n{exc}")
             self.dialog.display_entries()
@@ -1319,22 +1323,24 @@ class CSSValidator:
             return
 
         class XMLHandler(xml.sax.ContentHandler):
-            """Class to handle SOAP 1.2 / XML response from validator"""
+            """Class to handle SOAP 1.2 / XML response from validator."""
 
-            def __init__(self, dialog: CSSValidatorDialog):
+            def __init__(self, dialog: CSSValidatorDialog) -> None:
                 super().__init__()
                 self.dialog = dialog
                 self.current_tag = ""
                 self.line = ""
                 self.skippedstring = ""
                 self.message = ""
-                self.pass_fail = "FAILED"
+                self.ok_fail = "FAILED"
 
-            def startElement(self, name: str, _: Any) -> None:
+            def startElement(self, name: str, attrs: Any) -> None:  # noqa: N802
                 """Handle an XML start tag.
 
                 Args:
                     name: Name of tag.
+                    attrs: Unused.
+
                 """
                 match name:
                     case "m:error":
@@ -1355,13 +1361,14 @@ class CSSValidator:
                         self.message += re.sub("\n+", RETURN_ARROW, content).strip()
                     case "m:validity":
                         if content.strip() == "true":
-                            self.pass_fail = "PASSED"
+                            self.ok_fail = "PASSED"
 
-            def endElement(self, name: str) -> None:
-                """Handle an XML end tag - add error to dialog
+            def endElement(self, name: str) -> None:  # noqa: N802
+                """Handle an XML end tag - add error to dialog.
 
                 Args:
                     name: Name of tag.
+
                 """
                 match name:
                     case "m:validity":
@@ -1370,7 +1377,7 @@ class CSSValidator:
                         else:
                             level = "CSS Level 2.1"
                         self.dialog.add_header(
-                            f"{self.pass_fail} {level} validation.", ""
+                            f"{self.ok_fail} {level} validation.", ""
                         )
                     case "m:error":
                         message = re.sub(f"^{RETURN_ARROW}+", "", self.message)
@@ -1385,7 +1392,7 @@ class CSSValidator:
                         self.dialog.add_entry(message, location)
 
         xml_handler = XMLHandler(self.dialog)
-        xml.sax.parseString(response.text, xml_handler)
+        xml.sax.parseString(response.text, xml_handler)  # noqa: S317 - trust XML from CSS validator
 
         self.dialog.display_entries()
 
@@ -1397,7 +1404,6 @@ class HTMLLinkCheckerDialog(CheckerDialog):
 
     def __init__(self, **kwargs: Any) -> None:
         """Initialize HTML Link Checker dialog."""
-
         super().__init__(
             "HTML Link Checker Results",
             tooltip="\n".join(
@@ -1416,7 +1422,6 @@ class HTMLLinkChecker:
 
     def __init__(self) -> None:
         """Initialize HTML Link checker."""
-
         self.dialog = HTMLLinkCheckerDialog.show_dialog(rerun_command=self.run)
 
     def run(self) -> None:
@@ -1430,12 +1435,13 @@ class HTMLLinkChecker:
             def __init__(
                 self, attr: str, value: str, position: tuple[int, int]
             ) -> None:
-                """Initialize attribute pos class
+                """Initialize attribute pos class.
 
                 Args:
                     attr: Attribute name, e.g. "href".
                     value: Reference to file or location, e.g. "images/i1.jpg" or "#page1".
                     position: Line & column number of start of attribute in file.
+
                 """
                 self.attr = attr
                 self.value = value
@@ -1447,12 +1453,13 @@ class HTMLLinkChecker:
             def __init__(
                 self, value: str, position: tuple[int, int], count: int
             ) -> None:
-                """Initialize url pos class
+                """Initialize url pos class.
 
                 Args:
                     value: File name, e.g. "images/i1.jpg".
                     position: Line & column number of start of `style` attribute in file.
                     count: Which url("...") within `style` attribute
+
                 """
                 self.value = value
                 self.rowcol = IndexRowCol(position[0], position[1])
@@ -1468,6 +1475,7 @@ class HTMLLinkChecker:
 
                 Args:
                     position: Line & column number of start of `id` in file.
+
                 """
                 self.rowcol = IndexRowCol(position[0], position[1])
                 self.used = False
@@ -1482,7 +1490,7 @@ class HTMLLinkChecker:
             def handle_starttag(
                 self, tag: str, attrs: list[tuple[str, str | None]]
             ) -> None:
-                """Handle an HTML start tag"""
+                """Handle an HTML start tag."""
                 for attr in attrs:
                     match attr:
                         case ("href" | "src", value) if value is not None:
@@ -1500,6 +1508,7 @@ class HTMLLinkChecker:
 
             Args:
                 link: Info about tag and attribute.
+
             """
             rgx = rf"""{link.attr} *= *["'][^'"]*["']"""
             length = tk.IntVar()
@@ -1516,6 +1525,7 @@ class HTMLLinkChecker:
 
             Args:
                 url: Info about tag and attribute.
+
             """
             rgx = r"""url\(['"][^'"]*['"]\)"""
             length = tk.IntVar()
@@ -1546,6 +1556,26 @@ class HTMLLinkChecker:
         # Parse HTML - tags trigger calls to handle_starttag above
         parser = HTMLParserLink()
         parser.feed(maintext().get_text())
+
+        # Also check style block for refs to image files, e.g. `background-image: url('images/illo.jpg')`
+        if end_style := maintext().search("</style>", "1.0", tk.END):
+            end_rowcol = IndexRowCol(end_style)
+            search_start = IndexRowCol("1.0")
+            while True:
+                search_range = IndexRange(search_start, end_rowcol)
+                match = maintext().find_match(
+                    r"url *\(.*?\)", search_range, regexp=True
+                )
+                if match is None:
+                    break
+                text = maintext().get_match_text(match)
+                text = re.sub(r"^.*?['\"]", "", text)
+                text = re.sub(r"['\"].*$", "", text)
+                # Store position 5 characters before "url" since `get_url_range` expects that
+                temp_rowcol = maintext().rowcol(f"{match.rowcol.index()}-5c")
+                urls.append(UrlPos(text, (temp_rowcol.row, temp_rowcol.col), 0))
+                search_start = match.rowcol
+                search_start.col += match.count
 
         n_externals = 0
         # Report on any broken links
@@ -1657,7 +1687,6 @@ class HTMLAltTextCheckerDialog(CheckerDialog):
 
     def __init__(self, **kwargs: Any) -> None:
         """Initialize HTML Alt Text Checker dialog."""
-
         super().__init__(
             "HTML Alt Text Extraction Results",
             tooltip="\n".join(
@@ -1677,7 +1706,6 @@ class HTMLAltTextChecker:
 
     def __init__(self) -> None:
         """Initialize HTML Alt Text checker."""
-
         self.dialog = HTMLAltTextCheckerDialog.show_dialog(rerun_command=self.run)
 
     def run(self) -> None:
@@ -1689,11 +1717,12 @@ class HTMLAltTextChecker:
             """Class to store alt text & position in file."""
 
             def __init__(self, value: str, position: tuple[int, int]) -> None:
-                """Initialize alt pos class
+                """Initialize alt pos class.
 
                 Args:
                     value: Value of alt attribute.
                     position: Line & column number of start of attribute in file.
+
                 """
                 self.value = value
                 self.rowcol = IndexRowCol(position[0], 0)
@@ -1706,12 +1735,14 @@ class HTMLAltTextChecker:
             def handle_starttag(
                 self, tag: str, attrs: list[tuple[str, str | None]]
             ) -> None:
-                """Handle an HTML start tag"""
+                """Handle an HTML start tag."""
                 if tag != "img":
                     return
-                for attr in attrs:
-                    if attr[0] == "alt" and attr[1] is not None:
-                        alts.append(AltPos(attr[1], self.getpos()))
+                alts.extend(
+                    AltPos(attr[1], self.getpos())
+                    for attr in attrs
+                    if attr[0] == "alt" and attr[1] is not None
+                )
 
         # Parse HTML - img tags trigger calls to handle_starttag above
         parser = HTMLParserLink()
@@ -1740,6 +1771,8 @@ class EbookmakerCheckerDialog(CheckerDialog):
 
         Args:
             api: Set to True if API is to be used.
+            kwargs: Optional arguments to be passed to CheckerDialog.
+
         """
         if "simple_text_widget" not in kwargs:
             kwargs["simple_text_widget"] = True
@@ -1862,11 +1895,16 @@ class EbookmakerChecker:
     """Ebookmaker checker."""
 
     # Rank error prefixes for sorting purposes
-    severities = {"CRITICAL": 0, "ERROR": 1, "WARNING": 2, "INFO": 3, "DEBUG": 4}
+    severities: ClassVar[dict] = {
+        "CRITICAL": 0,
+        "ERROR": 1,
+        "WARNING": 2,
+        "INFO": 3,
+        "DEBUG": 4,
+    }
 
     def __init__(self) -> None:
         """Initialize ebookmaker checker."""
-
         self.dialog = EbookmakerCheckerDialog.show_dialog(
             rerun_command=self.run,
             sort_key_alpha=ebookmaker_sort_key_type,
@@ -1876,7 +1914,7 @@ class EbookmakerChecker:
         Busy.unbusy()
 
     def run(self) -> None:
-        """Run ebookmaker"""
+        """Run ebookmaker."""
         self.dialog.reset()
         self.dialog.update_count_label(working=True)
         cwd = preferences.get(PrefKey.EBOOKMAKER_PATH)
@@ -1906,7 +1944,7 @@ class EbookmakerChecker:
 
         # Find the proper path to the venv
         result = subprocess.run(
-            ["pipenv", "--venv"],
+            ["pipenv", "--venv"],  # noqa: S607 - don't want to specify complete path to command
             capture_output=True,
             text=True,
             cwd=cwd,
@@ -1966,7 +2004,7 @@ class EbookmakerChecker:
         command.append(f"--title={title}")
         command.append(file_name)
 
-        result = subprocess.run(
+        result = subprocess.run(  # noqa: S603 - command is not "untrusted input"
             command,
             capture_output=False,
             stdout=subprocess.PIPE,
@@ -2000,7 +2038,7 @@ class EbookmakerCheckerAPI:
 
     def __init__(self) -> None:
         """Initialize ebookmaker checker."""
-
+        self.headers = {"user-agent": f"guiguts/{version('guiguts')}"}
         self.dialog = EbookmakerCheckerAPIDialog.show_dialog(
             rerun_command=self.run,
             sort_key_alpha=ebookmaker_sort_key_type,
@@ -2045,6 +2083,7 @@ class EbookmakerCheckerAPI:
             Args:
                 message: Initial part of message to user.
                 exc: Exception that was thrown, or a string describing the problem
+
             """
             self._ui(
                 lambda: logger.error(
@@ -2102,6 +2141,8 @@ class EbookmakerCheckerAPI:
                     for root, _, files in os.walk(folder_path):
                         for f in files:
                             full_path = os.path.join(root, f)
+                            if os.path.islink(full_path):
+                                continue
                             arcname = os.path.relpath(
                                 full_path, start=os.path.dirname(folder_path)
                             )
@@ -2125,6 +2166,7 @@ class EbookmakerCheckerAPI:
                     "title": get_title(),
                 },
                 timeout=timeout,
+                headers=self.headers,
             )
         except (requests.exceptions.Timeout, TimeoutError) as exc:
             report_exception(f"Initial request to {url} timed out.", exc)
@@ -2135,7 +2177,10 @@ class EbookmakerCheckerAPI:
         except requests.exceptions.RequestException as exc:
             report_exception("Ebookmaker request failed.", exc)
             return
-        # Check if HTTP request was unsuccessful
+        except Exception as exc:
+            report_exception(f"Unexpected error during request to {url}.", exc)
+            return  # Check if HTTP request was unsuccessful
+
         try:
             response.raise_for_status()
         except (
@@ -2146,12 +2191,37 @@ class EbookmakerCheckerAPI:
             return
 
         result = response.json()
+
+        def is_valid_ebookmaker_url(url: str) -> bool:
+            """Check that a URL belongs to the Ebookmaker service."""
+            try:
+                parsed = urlsplit(url)
+                return (
+                    parsed.scheme == "https" and parsed.netloc == "ebookmaker.pglaf.org"
+                )
+            except ValueError:
+                return False
+
         output_txt_url = result["output_log"]
+        if not is_valid_ebookmaker_url(output_txt_url):
+            report_exception(
+                "Ebookmaker returned an invalid output.txt URL.",
+                output_txt_url,
+            )
+            return
         output_dir = result["output_dir"]
+        if not is_valid_ebookmaker_url(output_dir):
+            report_exception(
+                "Ebookmaker returned an invalid output directory URL.",
+                output_dir,
+            )
+            return
 
         # Get output.txt
         try:
-            output_response = requests.get(output_txt_url, timeout=timeout)
+            output_response = requests.get(
+                output_txt_url, timeout=timeout, headers=self.headers
+            )
         except (requests.exceptions.Timeout, TimeoutError) as exc:
             report_exception("Download request for output.txt timed out.", exc)
             return
@@ -2179,7 +2249,9 @@ class EbookmakerCheckerAPI:
             get_name = f"{ebooknum}-{ftype}"
             put_name = f"{file_base}-{ftype}"
             try:
-                response = requests.get(f"{output_dir}/{get_name}", timeout=timeout)
+                response = requests.get(
+                    f"{output_dir}/{get_name}", timeout=timeout, headers=self.headers
+                )
             except (requests.exceptions.Timeout, TimeoutError) as exc:
                 report_exception(f"Download request for {put_name} timed out.", exc)
                 break
@@ -2231,7 +2303,8 @@ def process_ebookmaker_messages(
     """Process output from ebookmaker and display in dialog.
 
     Args:
-        ebm_output:
+        ebm_output: Output from ebookmaker run.
+        dialog: The CheckerDialog where results are to be displayed.
 
     """
     # Clear previous messages, but don't want complete reset
@@ -2281,7 +2354,8 @@ def ebookmaker_sort_key_type(
     entry: CheckerEntry,
 ) -> tuple[int, int]:
     """Sort key function to sort ebookmaker entries by error prefix, then
-    retaining the order within that error type."""
+    retaining the order within that error type.
+    """
     return (EbookmakerChecker.severities.get(entry.error_prefix, 10), entry.initial_pos)
 
 
@@ -2376,18 +2450,24 @@ class HTMLAutoTableDialog(ToplevelDialog):
 
         ttk.Checkbutton(
             self.top_frame,
+            text="Use List/Flex Layout",
+            variable=PersistentBoolean(PrefKey.AUTOTABLE_LISTFLEX),
+        ).grid(row=0, column=0, sticky="NSEW", pady=3)
+
+        ttk.Checkbutton(
+            self.top_frame,
             text="Multi-line (rows separated by blank lines)",
             variable=PersistentBoolean(PrefKey.AUTOTABLE_MULTILINE),
-        ).grid(row=0, column=0, sticky="NSEW", pady=3)
+        ).grid(row=1, column=0, sticky="NSEW", pady=3)
 
         ttk.Checkbutton(
             self.top_frame,
             text='Wide Table (add "overflow-x" div)',
             variable=PersistentBoolean(PrefKey.AUTOTABLE_WIDE_FLAG),
-        ).grid(row=1, column=0, sticky="NSEW", pady=3)
+        ).grid(row=2, column=0, sticky="NSEW", pady=3)
 
         align_frame = ttk.LabelFrame(self.top_frame, text="Alignment", padding=3)
-        align_frame.grid(row=2, column=0, sticky="NSEW")
+        align_frame.grid(row=3, column=0, sticky="NSEW")
 
         default_align_frame = ttk.Frame(align_frame)
         default_align_frame.grid(row=0, column=0, sticky="NSEW", pady=2)
@@ -2441,7 +2521,7 @@ class HTMLAutoTableDialog(ToplevelDialog):
         )
 
         ttk.Button(self.top_frame, text="Convert to HTML", command=self.convert).grid(
-            row=3, column=0, sticky="NS", pady=(5, 2)
+            row=4, column=0, sticky="NS", pady=(5, 2)
         )
 
     def convert(self) -> None:
@@ -2458,6 +2538,9 @@ class HTMLAutoTableDialog(ToplevelDialog):
         table_text = maintext().get(
             sel_ranges[0].start.index(), sel_ranges[-1].end.index()
         )
+        # Save point just before table to move cursor to when all finished
+        start_mark = "autotable_start"
+        maintext().mark_set(start_mark, f"{sel_ranges[0].start.index()}-1l")
         # Trim blank lines at end of selected text
         table_lines = table_text.splitlines()
         for idx in range(len(table_lines) - 1, -1, -1):
@@ -2484,7 +2567,7 @@ class HTMLAutoTableDialog(ToplevelDialog):
                     strip_line = cell_line.strip(" ")
                     if col >= len(the_table[-1]):
                         the_table[-1].append(strip_line)  # Start new cell
-                    else:
+                    elif strip_line:
                         the_table[-1][col] += f"\n{strip_line}"  # Add to existing
         # "Square off" table, making all rows have max_cols columns
         max_cols = max(len(row) for row in the_table)
@@ -2493,42 +2576,92 @@ class HTMLAutoTableDialog(ToplevelDialog):
                 row.append("")
 
         maintext().undo_block_begin()
+        end_linenum = sel_ranges[-1].end.row
         # Work backwards through table rows to avoid affecting later indexes into file,
         # since typically replacement text will consist of more lines than original.
         # Also work a row at a time to avoid moving page markers.
-        end_linenum = sel_ranges[-1].end.row
-        close_row = (
-            "</table>\n</div>\n"
-            if preferences.get(PrefKey.AUTOTABLE_WIDE_FLAG)
-            else "</table>\n"
-        )
-        maintext().insert(f"{end_linenum}.0", close_row)
-        for rev_row_num, text_row in enumerate(reversed(text_rows)):
-            n_lines = text_row.count("\n") + 1  # No. of lines in original table row
-            start_linenum = end_linenum - n_lines
-            html = self.html_row_from_text(the_table[-1 - rev_row_num])
-            # If multiline, and not the top row of the table, allow for blank line or "|  |" line above
-            if (
-                multiline
-                and rev_row_num < len(text_rows) - 1
-                and re.fullmatch(
-                    r"[| \u00a0]*",
-                    maintext().get(
-                        f"{start_linenum}.0 -1l", f"{start_linenum}.0 -1l lineend"
-                    ),
-                )
-            ):
-                start_linenum -= 1
-            maintext().replace(f"{start_linenum}.0", f"{end_linenum - 1}.end", html)
-            end_linenum = start_linenum
-        open_row = (
-            '<div style="overflow-x:auto;">\n<table class="autotable">\n'
-            if preferences.get(PrefKey.AUTOTABLE_WIDE_FLAG)
-            else '<table class="autotable">\n'
-        )
-        maintext().insert(f"{end_linenum}.0", open_row)
+        if preferences.get(PrefKey.AUTOTABLE_LISTFLEX):
+            close_row = (
+                "</ul>\n</div>\n</div>\n"
+                if preferences.get(PrefKey.AUTOTABLE_WIDE_FLAG)
+                else "</ul>\n</div>"
+            )
+            maintext().insert(f"{end_linenum}.0", close_row)
+            for rev_row_num, text_row in enumerate(reversed(text_rows)):
+                n_lines = text_row.count("\n") + 1  # No. of lines in original table row
+                start_linenum = end_linenum - n_lines
+                html = self.html_list_element_from_text(the_table[-1 - rev_row_num])
+                # If multiline, and not the top row of the table, allow for blank line or "|  |" line above
+                if (
+                    multiline
+                    and rev_row_num < len(text_rows) - 1
+                    and re.fullmatch(
+                        r"[| \u00a0]*",
+                        maintext().get(
+                            f"{start_linenum}.0 -1l", f"{start_linenum}.0 -1l lineend"
+                        ),
+                    )
+                ):
+                    start_linenum -= 1
+                maintext().replace(f"{start_linenum}.0", f"{end_linenum - 1}.end", html)
+                end_linenum = start_linenum
+            open_row = (
+                '<div style="overflow-x:auto;">\n<div class="autoflex-width">\n<ul class="autoflex-list">\n'
+                if preferences.get(PrefKey.AUTOTABLE_WIDE_FLAG)
+                else '<div class="autoflex-width">\n<ul class="autoflex-list">\n'
+            )
+            maintext().insert(f"{end_linenum}.0", open_row)
+
+            # Now add CSS at end of style block
+            if insert_point := maintext().search("</style", "1.0", tk.END):
+                cssdef = ""
+                for col in range(max_cols):
+                    colname = f".autoflex-col{col + 1}"
+                    # Only add if definition not already in file
+                    if not maintext().search(colname, "1.0", insert_point):
+                        cssdef += (
+                            ("\n" if col == 0 else "")  # Separate from CSS above
+                            + f"{colname} {{\n    flex-grow: 0;\n    flex-shrink: 0;\n    flex-basis: 10em;\n"
+                            + ("    margin-left: 1em;\n" if col > 0 else "")
+                            + "}\n"
+                        )
+                maintext().insert(f"{insert_point} linestart", cssdef)
+        else:
+            close_row = (
+                "</table>\n</div>\n"
+                if preferences.get(PrefKey.AUTOTABLE_WIDE_FLAG)
+                else "</table>\n"
+            )
+            maintext().insert(f"{end_linenum}.0", close_row)
+            for rev_row_num, text_row in enumerate(reversed(text_rows)):
+                n_lines = text_row.count("\n") + 1  # No. of lines in original table row
+                start_linenum = end_linenum - n_lines
+                html = self.html_row_from_text(the_table[-1 - rev_row_num])
+                # If multiline, and not the top row of the table, allow for blank line or "|  |" line above
+                if (
+                    multiline
+                    and rev_row_num < len(text_rows) - 1
+                    and re.fullmatch(
+                        r"[| \u00a0]*",
+                        maintext().get(
+                            f"{start_linenum}.0 -1l", f"{start_linenum}.0 -1l lineend"
+                        ),
+                    )
+                ):
+                    start_linenum -= 1
+                maintext().replace(f"{start_linenum}.0", f"{end_linenum - 1}.end", html)
+                end_linenum = start_linenum
+            open_row = (
+                '<div style="overflow-x:auto;">\n<table>\n'
+                if preferences.get(PrefKey.AUTOTABLE_WIDE_FLAG)
+                else "<table>\n"
+            )
+            maintext().insert(f"{end_linenum}.0", open_row)
+
         maintext().clear_selection()
-        maintext().set_insert_index(IndexRowCol(end_linenum, 0))
+        maintext().set_insert_index(
+            maintext().rowcol(f"{start_mark}+1l"), top_of_page=True
+        )
 
         self.column_align_text.add_to_history(
             preferences.get(PrefKey.AUTOTABLE_COLUMN_ALIGNMENT)
@@ -2539,12 +2672,29 @@ class HTMLAutoTableDialog(ToplevelDialog):
 
         Args:
             row_cells: List of strings with contents of a row of cells.
+
         """
         html = ["<tr>"]
         for col_num, cell in enumerate(row_cells):
             col_align = self.get_align_class(col_num)
             html.append(f'<td class="{col_align}">\n{cell}\n</td>')
         html.append("</tr>")
+        return "\n".join(html)
+
+    def html_list_element_from_text(self, row_cells: list[str]) -> str:
+        """Convert list of strings defining row of cells to HTML list element.
+
+        Args:
+            row_cells: List of strings with contents of a row of cells.
+
+        """
+        html = ['<li class="autoflex-entry">']
+        for col_num, cell in enumerate(row_cells):
+            col_align = self.get_align_class(col_num)
+            html.append(
+                f'<span class="autoflex-col{col_num + 1} {col_align}">\n{cell}\n</span>'
+            )
+        html.append("</li>")
         return "\n".join(html)
 
     def get_align_class(self, col_num: int) -> str:
@@ -2555,6 +2705,7 @@ class HTMLAutoTableDialog(ToplevelDialog):
 
         Returns:
             "tdl", "tdc", or "tdr" for left/center/right alignment.
+
         """
         # Get default l/c/r setting
         align = preferences.get(PrefKey.AUTOTABLE_DEFAULT_ALIGNMENT)[0]
@@ -2577,7 +2728,7 @@ class HTMLMarkupDialog(ToplevelDialog):
 
     manual_page = "HTML_Menu#HTML_Markup"
 
-    markup_types = [
+    markup_types: ClassVar[list] = [
         ("<i>", "</i>"),
         ("<em>", "</em>"),
         ("<cite>", "</cite>"),
@@ -2604,14 +2755,14 @@ class HTMLMarkupDialog(ToplevelDialog):
         ("<br>", ""),
         ("&nbsp;", ""),
     ]
-    custom_types = ["div", "span", "i"]
-    attribute_keys = [
+    custom_types: ClassVar[list] = ["div", "span", "i"]
+    attribute_keys: ClassVar[list] = [
         PrefKey.CUSTOM_MARKUP_ATTRIBUTE_0,
         PrefKey.CUSTOM_MARKUP_ATTRIBUTE_1,
         PrefKey.CUSTOM_MARKUP_ATTRIBUTE_2,
         PrefKey.CUSTOM_MARKUP_ATTRIBUTE_3,
     ]
-    history_keys = [
+    history_keys: ClassVar[list] = [
         PrefKey.CUSTOM_MARKUP_ATTRIBUTE_0_HISTORY,
         PrefKey.CUSTOM_MARKUP_ATTRIBUTE_1_HISTORY,
         PrefKey.CUSTOM_MARKUP_ATTRIBUTE_2_HISTORY,
@@ -2631,7 +2782,7 @@ class HTMLMarkupDialog(ToplevelDialog):
             ttk.Button(
                 markup_frame,
                 text="<blkq>" if mopen == "<blockquote>" else mopen,  # too long
-                command=lambda mopen=mopen, mclose=mclose: self.add_markup(  # type: ignore[misc]
+                command=lambda mopen=mopen, mclose=mclose: self.add_markup(
                     mopen,
                     mclose,
                 ),
@@ -2657,8 +2808,8 @@ class HTMLMarkupDialog(ToplevelDialog):
                 ttk.Button(
                     markup_frame,
                     text=f"<{markup}>",
-                    command=lambda attr_key=attr_key, markup=markup, cbx=cbx: self.add_custom_markup(  # type: ignore[misc]
-                        attr_key, markup, cbx
+                    command=lambda attr_key=attr_key, markup=markup, cbx=cbx: (
+                        self.add_custom_markup(attr_key, markup, cbx)
                     ),
                 ).grid(
                     row=first_row + row,
@@ -2695,7 +2846,7 @@ class HTMLMarkupDialog(ToplevelDialog):
 
     @classmethod
     def add_custom_markup(
-        cls, attr_key: PrefKey, markup: str, cbx: Optional[Combobox]
+        cls, attr_key: PrefKey, markup: str, cbx: Combobox | None
     ) -> None:
         """Add custom markup around selected text, or if none, just insert it.
 
@@ -2704,6 +2855,7 @@ class HTMLMarkupDialog(ToplevelDialog):
                 `myclass` or `lang="fr"`.
             markup: Type of markup to add, e.g. `div`.
             cbx: Combobox to add history to (or None)
+
         """
         attr: str = preferences.get(attr_key)
         if cbx is not None:
@@ -2722,6 +2874,7 @@ class HTMLMarkupDialog(ToplevelDialog):
         Args:
             pre_markup: markup to add before selection
             post_markup: markup to add after selection
+
         """
         maintext().undo_block_begin()
 
@@ -2863,11 +3016,12 @@ class HTMLLinksDialog(ToplevelDialog):
             anchor_frame, text="Insert Anchor At Selection", command=self.insert_anchor
         ).grid(row=0, column=0)
 
-    def insert_ilink(self, event: Optional[tk.Event]) -> None:
+    def insert_ilink(self, event: tk.Event | None) -> None:
         """Insert internal link corresponding to row clicked.
 
         Args:
             event: Event containing location of mouse click. If None, use focused row.
+
         """
         if event is None:
             row_id = self.internal_list.focus()
@@ -2892,7 +3046,7 @@ class HTMLLinksDialog(ToplevelDialog):
         maintext().set_insert_index(sel_ranges[0].start, focus=False)
 
     def ilist_populate(self) -> None:
-        """Populate list with internal id values"""
+        """Populate list with internal id values."""
         for child in self.internal_list.get_children():
             self.internal_list.delete(child)
 
@@ -2925,10 +3079,7 @@ class HTMLLinksDialog(ToplevelDialog):
         if sel_text := maintext().selected_text():
             sel_text = make_anchor(sel_text)
             l_test = f"#{sel_text}".lower()
-            matching_links = []
-            for link in link_list:
-                if l_test == link.lower():
-                    matching_links.append(link)
+            matching_links = [link for link in link_list if l_test == link.lower()]
             # Separate identical links from matching links
             if matching_links:
                 matching_links.append(separator)
@@ -3014,7 +3165,7 @@ def latex_svg_convert() -> None:
         f.write(maintext().get_text())
     # Run m2svg and capture stdout & stderr
     with open(err_file, "w", encoding="utf-8") as err:
-        subprocess.run(
+        subprocess.run(  # noqa: S603 - command is not "untrusted input"
             [m2svg, "-i", tmp_file, "-o", svg_file],
             stdout=err,
             stderr=subprocess.STDOUT,
@@ -3025,7 +3176,7 @@ def latex_svg_convert() -> None:
         )
     # Check if anything in err_file, except "...Finished"
     try:
-        with open(err_file, "r", encoding="utf-8") as fh:
+        with open(err_file, encoding="utf-8") as fh:
             for line in fh:
                 if (
                     line == ""
@@ -3037,16 +3188,13 @@ def latex_svg_convert() -> None:
                 break
     except OSError:
         logger.error("Unable to read m2svg results")
-    try:
+    with contextlib.suppress(OSError):
         os.remove(tmp_file)
-    except OSError:
-        pass
     Busy.unbusy()
 
 
 def latex_undo_autogen() -> None:
     """Undo some of the changes that HTML autogen makes."""
-
     changes = {
         "&amp;": "&",
         "&lt;": "<",
@@ -3087,7 +3235,7 @@ def latex_undo_autogen() -> None:
 
 
 def latex_convert_pageseps() -> None:
-    """Convert LaTeX page seps `\\PageSep{nnn}` to GG page seps."""
+    r"""Convert LaTeX page seps `\\PageSep{nnn}` to GG page seps."""
     Busy.busy()
     maintext().undo_block_begin()
 

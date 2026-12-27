@@ -1,53 +1,53 @@
-"""Handle file operations"""
+"""Handle file operations."""
 
 import hashlib
 import json
 import logging
 import os.path
-from pathlib import Path
 import tkinter as tk
+from collections.abc import Callable
+from pathlib import Path
 from tkinter import messagebox
-from typing import Any, Callable, Final, Literal, Optional
+from typing import Any, Final, Literal
 
 import regex as re
 
-from guiguts.mainwindow import mainimage, MainWindow, AutoImageState
 from guiguts.maintext import (
-    maintext,
-    HighlightTag,
     PAGEMARK_PIN,
-    img_from_page_mark,
-    page_mark_from_img,
+    HighlightTag,
     MainText,
     TextPeer,
+    img_from_page_mark,
+    maintext,
+    page_mark_from_img,
 )
+from guiguts.mainwindow import AutoImageState, MainWindow, mainimage
 from guiguts.page_details import (
-    PageDetail,
-    PageDetails,
-    PAGE_LABEL_PREFIX,
     NUMBER_INCREMENT,
+    PAGE_LABEL_PREFIX,
     STYLE_ARABIC,
     STYLE_DITTO,
+    PageDetail,
+    PageDetails,
 )
-from guiguts.preferences import preferences, PrefKey
-from guiguts.project_dict import ProjectDict, GOOD_WORDS_FILENAME, BAD_WORDS_FILENAME
+from guiguts.preferences import PrefKey, preferences
+from guiguts.project_dict import BAD_WORDS_FILENAME, GOOD_WORDS_FILENAME, ProjectDict
 from guiguts.root import root
-
 from guiguts.utilities import (
-    load_dict_from_json,
-    IndexRowCol,
     IndexRange,
-    sound_bell,
+    IndexRowCol,
     folder_dir_str,
     is_test,
+    load_dict_from_json,
+    sound_bell,
 )
 from guiguts.widgets import (
-    grab_focus,
-    ToplevelDialog,
     Busy,
     FileDialog,
+    ToplevelDialog,
     askinteger,
     askstring,
+    grab_focus,
 )
 
 logger = logging.getLogger(__package__)
@@ -99,16 +99,17 @@ class File:
         _languages_callback: Function to be called whenever languages are set.
         _image_dir: Directory containing scan images.
         _project_id: Project ID.
+
     """
 
     def __init__(
         self,
         filename_callback: Callable[[], None],
         languages_callback: Callable[[], None],
-    ):
-        """
-        Args:
-            filename_callback: Function to be called whenever filename is set.
+    ) -> None:
+        """Args:
+        filename_callback: Function to be called whenever filename is set.
+
         """
         self._filename = ""
         self._filename_callback = filename_callback
@@ -119,14 +120,15 @@ class File:
         self.charsuites = {"Basic Latin": True}
         self.page_details = PageDetails()
         self.project_dict = ProjectDict()
-        self.mainwindow: Optional[MainWindow] = None
+        self.mainwindow: MainWindow | None = None
         self.autosave_id = ""
 
     @property
     def filename(self) -> str:
         """Name of currently loaded file.
 
-        When assigned to, executes callback function to update interface"""
+        When assigned to, executes callback function to update interface
+        """
         return self._filename
 
     @filename.setter
@@ -139,7 +141,8 @@ class File:
     def image_dir(self) -> Any:
         """Directory containing scan images.
 
-        If unset, defaults to pngs subdir of project dir"""
+        If unset, defaults to pngs subdir of project dir
+        """
         if (not self._image_dir) and self.filename:
             proj_dir = os.path.dirname(self.filename)
             maybe_dir = os.path.join(proj_dir, "pngs")
@@ -175,18 +178,19 @@ class File:
         self._project_id = value
 
     @property
-    def languages(self) -> Any:
+    def languages(self) -> str:
         """Languages of currently loaded file.
 
         Multiple languages are separated by "+"
-        When assigned to, executes callback function to update interface"""
+        When assigned to, executes callback function to update interface
+        """
         return self._languages
 
     @languages.setter
     def languages(self, value: str) -> None:
         value = value.strip()
         if not value:
-            value = self._languages if self._languages else "en"
+            value = self._languages or "en"
         if re.fullmatch(r"[a-z_]+(\+[a-z_]+)*", value) is None:
             logger.error("Invalid language code(s): valid examples are 'en' or 'de fr'")
             return
@@ -199,7 +203,8 @@ class File:
     def reset(self) -> None:
         """Reset file internals to defaults, e.g. filename, page markers, etc.
 
-        Also reset any open dialogs, since they will refer to the previous file."""
+        Also reset any open dialogs, since they will refer to the previous file.
+        """
         self.filename = ""
         self.image_dir = ""
         self.project_id = ""
@@ -211,9 +216,10 @@ class File:
         """Open and load a text file.
 
         Args:
-            Optional filename - if not given, ask user to select file
+            filename: File to open. If not given, ask user to select file
         Returns:
             Name of file opened - empty string if cancelled.
+
         """
         if self.check_save():
             if not filename:
@@ -233,6 +239,7 @@ class File:
 
         Returns:
             True if file was closed, so OK to continue with another operation.
+
         """
         if self.check_save():
             self.reset()
@@ -261,6 +268,7 @@ class File:
 
         Args:
             filename: Name of file to be loaded. Bin filename has ".bin" appended.
+
         """
         self.reset()
         try:
@@ -318,6 +326,7 @@ class File:
 
         Returns:
             Current filename or "" if save is cancelled
+
         """
         # We want to call "busy", partly to ensure everything has finished running
         # and dialogs have been updated. However, we don't want it to be busy if
@@ -362,7 +371,7 @@ class File:
             logger.error(
                 f"Unable to save backup file.\n"
                 f"If problem persists, try saving as a different name or in a different {folder_dir_str(lowercase=True)}.\n"
-                f"Error details:\n{str(exc)}"
+                f"Error details:\n{exc!s}"
             )
         try:
             maintext().do_save(self.filename)
@@ -370,7 +379,7 @@ class File:
             logger.error(
                 f"Unable to save file.\n"
                 f"If problem persists, try saving as a different name or in a different {folder_dir_str(lowercase=True)}.\n"
-                f"Error details:\n{str(exc)}"
+                f"Error details:\n{exc!s}"
             )
         try:
             self.save_bin(self.filename)
@@ -378,7 +387,7 @@ class File:
             logger.error(
                 f"Unable to save project json file.\n"
                 f"If problem persists, try saving as a different name or in a different {folder_dir_str(lowercase=True)}.\n"
-                f"Error details:\n{str(exc)}"
+                f"Error details:\n{exc!s}"
             )
         self.reset_autosave()
         # May be too quick for user to see without a delay
@@ -393,6 +402,7 @@ class File:
 
         Returns:
             Chosen filename or "" if save is cancelled
+
         """
         # If no current extension, or ".txt" extension, set extension to ".html"
         # if it's an HTML file. Similarly for text files, otherwise leave alone.
@@ -432,7 +442,8 @@ class File:
 
     def save_copy_as_file(self) -> None:
         """Save copy of current text as new file, without affecting
-        current filename or "modified" flag."""
+        current filename or "modified" flag.
+        """
         if fn := FileDialog.asksaveasfilename(
             initialfile=os.path.basename(self.filename),
             initialdir=os.path.dirname(self.filename),
@@ -448,6 +459,7 @@ class File:
 
         Args:
             filename: Name to save file as.
+
         """
         self.store_recent_file(filename)
         self.store_recent_file(self.filename)
@@ -466,11 +478,11 @@ class File:
         if filename:
             insert_point = maintext().get_insert_index().index()
             try:
-                with open(filename, "r", encoding="utf-8") as fh:
+                with open(filename, encoding="utf-8") as fh:
                     maintext().insert(insert_point, maintext().reverse_rtl(fh.read()))
             except UnicodeDecodeError:
                 logger.warning("Unable to open as UTF-8, so opened as ISO-8859-1.")
-                with open(filename, "r", encoding="iso-8859-1") as fh:
+                with open(filename, encoding="iso-8859-1") as fh:
                     maintext().insert(insert_point, fh.read())
         grab_focus(root(), maintext())
 
@@ -480,6 +492,7 @@ class File:
 
         Returns:
             True if OK to continue with intended operation.
+
         """
         # Good(?) place to ensure image position gets saved
         mainimage().handle_configure(None)
@@ -497,13 +510,14 @@ class File:
         if save is None:
             return False
         # Trap Cancel from save-as dialog
-        if save and not self.save_file():
+        if save and not self.save_file():  # noqa: SIM103
             return False
         return True
 
     def reset_autosave(self) -> None:
         """Clear any autosave timer, and start a fresh one if the
-        Preference is turned on."""
+        Preference is turned on.
+        """
         if self.autosave_id:
             root().after_cancel(self.autosave_id)
             self.autosave_id = ""
@@ -519,10 +533,11 @@ class File:
         If bin file not found, returns silently.
 
         Args:
-            basename - name of current text file - bin file has ".bin" appended.
+            basename: name of current text file - bin file has ".bin" appended.
 
         Returns:
             True if no bin, or bin matches main file; False otherwise
+
         """
         bin_dict = load_dict_from_json(bin_name(basename))
         if bin_dict is None:
@@ -534,6 +549,7 @@ class File:
 
         Args:
             basename: name of current text file - bin file has ".bin" appended.
+
         """
         binfile_name = bin_name(basename)
         bin_dict = self.create_bin()
@@ -548,6 +564,7 @@ class File:
 
         Returns:
             True if main file and text file match, False otherwise.
+
         """
         self.set_initial_position(bin_dict.get(BINFILE_KEY_INSERTPOS), maintext())
         self.set_initial_position(
@@ -566,11 +583,11 @@ class File:
         self.languages = bin_dict.get(BINFILE_KEY_LANGUAGES, "")
         if charsuites := bin_dict.get(BINFILE_KEY_CHARSUITES):
             self.charsuites = charsuites
-        bookmarks: Optional[dict[str, str]]
+        bookmarks: dict[str, str] | None
         if bookmarks := bin_dict.get(BINFILE_KEY_BOOKMARKS):
             for key, value in bookmarks.items():
                 self.set_bookmark_index(key, value)
-        image_rotations: Optional[dict[str, int]]
+        image_rotations: dict[str, int] | None
         if image_rotations := bin_dict.get(BINFILE_KEY_IMAGEROTATE):
             mainimage().rotation_details = image_rotations
 
@@ -583,6 +600,7 @@ class File:
 
         Returns:
             Dictionary of settings to be saved in bin file
+
         """
         self.update_page_marks(self.page_details)
         bin_dict = {
@@ -604,14 +622,16 @@ class File:
 
         Returns:
             MD5 checksum
+
         """
-        return hashlib.md5(maintext().get_text().encode()).hexdigest()
+        return hashlib.md5(maintext().get_text().encode()).hexdigest()  # noqa: S324 - hash is not for security
 
     def store_recent_file(self, filename: str) -> None:
         """Store given filename in list of recent files.
 
         Args:
             filename: Name of new file to add to list.
+
         """
         recents: list[str] = preferences.get(PrefKey.RECENT_FILES)
         if filename in recents:
@@ -626,6 +646,7 @@ class File:
 
         Args:
             page_details: Dictionary of page details, including indexes.
+
         """
         self.remove_page_marks()
         if page_details:
@@ -641,6 +662,7 @@ class File:
         Args:
             index: Location for insert cursor. If none, go to start.
             widget: The widget to set insert cursor for.
+
         """
         if not index:
             index = "1.0"
@@ -651,6 +673,7 @@ class File:
 
         Args:
             page_details: Dictionary of page details, including indexes.
+
         """
         mark = "1.0"
         while mark := maintext().page_mark_next(mark):
@@ -659,7 +682,7 @@ class File:
             page_details[img]["index"] = maintext().index(mark)
 
     def reset_page_marks(self) -> None:
-        """Reset all page marks"""
+        """Reset all page marks."""
         if not maintext().search(
             PAGE_SEPARATOR_REGEX, maintext().start().index(), regexp=True
         ):
@@ -715,6 +738,7 @@ class File:
 
         Returns:
             True if file contains page marks.
+
         """
         return maintext().page_mark_next("1.0") != ""
 
@@ -725,6 +749,7 @@ class File:
         Returns:
             Name of the image file for the current page, or the empty string
             if unable to get image file name.
+
         """
         basename = maintext().get_current_image_name()
         if self.image_dir and basename:
@@ -743,8 +768,8 @@ class File:
         ):
             self.choose_image_dir(os.path.dirname(self.filename))
 
-    def choose_image_dir(self, initialdir: Optional[str] = None) -> None:
-        """Allow user to select directory containing png image files"""
+    def choose_image_dir(self, initialdir: str | None = None) -> None:
+        """Allow user to select directory containing png image files."""
         self.image_dir = FileDialog.askdirectory(
             initialdir=initialdir,
             mustexist=True,
@@ -774,6 +799,7 @@ class File:
 
         Returns:
             Page label of current page. Empty string if none found.
+
         """
         img = maintext().get_current_image_name()
         if img == "":
@@ -786,7 +812,9 @@ class File:
         Multiple languages may be separated by any non-word character
         which will be converted to "+"
         """
-        languages = askstring(maintext(), "Set Language(s)", "Language(s)")
+        languages = askstring(
+            maintext(), "Set Language(s)", "Language(s)", default=self.languages
+        )
         if languages:
             lang_list = re.split(r"\W", languages)
             lang_list2 = [lang for lang in lang_list if lang]
@@ -794,23 +822,24 @@ class File:
             maintext().set_modified(True)  # Because bin file needs saving
 
     def goto_line(self) -> None:
-        """Go to the line number the user enters"""
+        """Go to the line number the user enters."""
         line_num = askinteger(maintext(), "Go To Line", "Line number")
         if line_num is not None:
             maintext().set_insert_index(IndexRowCol(line_num, 0))
 
     def goto_image(self) -> None:
-        """Go to the image the user enters"""
+        """Go to the image the user enters."""
         image_num = askstring(maintext(), "Go To Page (png)", "Image number")
         if image_num is not None:
             image_num = re.sub(r"\.png$", "", image_num)
             self.do_goto_image(image_num)
 
-    def do_goto_image(self, image_num: Optional[str]) -> None:
+    def do_goto_image(self, image_num: str | None) -> None:
         """Go to page corresponding to the given image number.
 
         Args:
             image_num: Number of image to go to, e.g. "001" (can omit leading zeroes)
+
         """
         if image_num is None:
             return
@@ -835,11 +864,11 @@ class File:
             self.do_goto_image(image_num)
 
     def prev_page(self) -> None:
-        """Go to the start of the previous page"""
+        """Go to the start of the previous page."""
         self._next_prev_page(-1)
 
     def next_page(self) -> None:
-        """Go to the start of the next page"""
+        """Go to the start of the next page."""
         self._next_prev_page(1)
 
     def _next_prev_page(self, direction: Literal[1, -1]) -> None:
@@ -849,6 +878,7 @@ class File:
 
         Args:
             direction: +1 to go to next page; -1 for previous page
+
         """
         insert = maintext().get_insert_index().index()
         mark = maintext().get_current_page_mark() or insert
@@ -900,6 +930,7 @@ class File:
 
         Returns:
             True if page marker flags were present.
+
         """
         mark = "1.0"
         flag_matches = maintext().find_matches(
@@ -941,6 +972,7 @@ class File:
 
         Returns:
             True if `.bn` commands were present.
+
         """
         regex = r"^\.bn +(.+?)\.png"
         flag_matches = maintext().find_matches(
@@ -974,7 +1006,6 @@ class File:
 
     def add_good_and_bad_words(self) -> None:
         """Load the words from the good and bad words files into the project dictionary."""
-
         gw_load = self.project_dict.add_good_bad_words(
             self.filename, load_good_words=True
         )
@@ -993,6 +1024,7 @@ class File:
 
         Args:
             word: The word to be added.
+
         """
         if self.project_dict.add_good_word(word):
             self.project_dict.save(self.filename)
@@ -1002,6 +1034,7 @@ class File:
 
         Args:
             word: The word to be added.
+
         """
         main_lang = maintext().get_language_list()[0]
         path = Path(preferences.prefsdir, f"dict_{main_lang}_user.txt")
@@ -1015,6 +1048,7 @@ class File:
             section_range: Range of text to be wrapped.
             bq_depth: Starting blockquote depth (only 0 or 1 supported)
             skip_indented: If True, skip paragraphs that begin with a space
+
         """
         ranges = maintext().selected_ranges()
         if not ranges:
@@ -1046,6 +1080,7 @@ class File:
             section_range: Range of text to be wrapped.
             bq_depth: Starting blockquote depth (only 0 or 1 supported)
             skip_indented: If True, skip paragraphs that begin with a space
+
         """
         maintext().selection_ranges_store_with_marks()
 
@@ -1099,6 +1134,7 @@ class File:
 
         Returns:
             List of page mark names in reverse order to pass to `unpin_page_marks`.
+
         """
         # Ensure no pins left around from previous wraps - should never happen,
         # but if it has, we want to clear them.
@@ -1119,6 +1155,7 @@ class File:
 
         Args:
             mark_list: List of page mark names in reverse order from `pin_page_marks`.
+
         """
         # First set each page mark to the pinned location - this avoids setting two
         # page marks adjacent to one another (due to the pin character) because their
@@ -1138,6 +1175,7 @@ class File:
         Args:
             bm_name: Name of bookmark to set (assumed valid).
             idx: Index of bookmark position in file.
+
         """
         maintext().set_mark_position(bm_name, maintext().rowcol(idx))
 
@@ -1147,6 +1185,7 @@ class File:
 
         Args:
             bm_num: Number of bookmark to add (must be 1 to 5).
+
         """
         assert 1 <= bm_num <= 5
         maintext().set_mark_position(
@@ -1169,6 +1208,7 @@ class File:
 
         Args:
             bm_num: Number of bookmark to find (must be 1 to 5).
+
         """
         assert 1 <= bm_num <= 5
         try:
@@ -1192,6 +1232,7 @@ class File:
 
         Args:
             bm_num: Number of bookmark to find (must be 1 to 5).
+
         """
         assert 1 <= bm_num <= 5
         maintext().tag_add(
@@ -1223,6 +1264,7 @@ def bin_name(basename: str) -> str:
 
     Returns:
         Name of associated bin file.
+
     """
     return basename + BINFILE_SUFFIX
 
@@ -1232,8 +1274,8 @@ def bin_name(basename: str) -> str:
 _THE_FILE = None
 
 
-def the_file(file: Optional[File] = None) -> File:
-    """Store and return the single File widget"""
+def the_file(file: File | None = None) -> File:
+    """Store and return the single File widget."""
     global _THE_FILE
     if file is not None:
         assert _THE_FILE is None
