@@ -4,6 +4,7 @@ from enum import StrEnum
 import gzip
 from html.parser import HTMLParser
 import io
+import json
 import logging
 import os
 from pathlib import Path
@@ -1127,7 +1128,53 @@ class HTMLValidator:
             )
             return
 
-        # Add a line to the checker dialog for each message
+        self.show_messages(messages)
+
+
+    def runlocal(self) -> None:
+        """Do the check locally with vnu and add messages to the dialog."""
+        self.dialog.rerun_command = self.runlocal
+        self.dialog.reset()
+        self.dialog.update_count_label(working=True)
+
+        current_fn = the_file().filename
+
+        def report_exception(message: str, exc: Exception | str) -> None:
+            """Report exception to user and suggest manual validation.
+            Also call `display_entries to clear "busy" message.
+
+            Args:
+                message: Initial part of message to user.
+                exc: Exception that was thrown, or a string describing the problem
+
+            """
+            logger.error(f"{message}\nTry using online HTML Validator.\nError details:\n{exc}")
+            self.dialog.display_entries()
+
+        try:
+            req = subprocess.run(
+                ["vnu", "--stdout", "--format", "json", current_fn],
+                capture_output=True,
+                text=True,
+                env=os.environ
+            )
+        except FileNotFoundError as exc:
+            report_exception(f"To install vnu locally see <https://github.com/validator/validator>.", exc)
+            return
+ 
+        # Even if there are no errors, there should still be a messages list
+        try:
+            messages = json.loads(req.stdout)["messages"]
+        except KeyError:
+            report_exception(
+                f"Invalid data returned from vnu.", 'No "messages" key'
+            )
+            return
+
+        self.show_messages(messages)
+        
+    def show_messages(self, messages) -> None:
+        """Add a line to the checker dialog for each message."""
         for message in messages:
             try:
                 end = IndexRowCol(int(message["lastLine"]), int(message["lastColumn"]))
@@ -1176,7 +1223,6 @@ class HTMLValidator:
         if not messages:
             self.dialog.add_entry("No errors reported by validator")
         self.dialog.display_entries()
-
 
 class CSSValidatorDialog(CheckerDialog):
     """Dialog to show CSS validation results.
