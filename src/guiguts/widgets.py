@@ -1612,8 +1612,18 @@ class AskStringDialog(tk.Toplevel):
         title: str,
         prompt: str,
         integer: bool = False,
+        default: str = "",
     ) -> None:
-        """Initialize AskString Dialog."""
+        """Initialize AskString Dialog.
+
+        Args:
+            parent: Parent widget.
+            title: Dialog title.
+            prompt: Prompt string for user.
+            integer: Set True if an integer is required.
+            default: Default value to show in dialog when created.
+
+        """
         super().__init__(parent)
         self.withdraw()
         self.title(title)
@@ -1636,6 +1646,8 @@ class AskStringDialog(tk.Toplevel):
             ),
         )
         self.entry.grid(row=1, column=0, pady=5)
+        self.entry.insert(0, default)
+        self.entry.selection_range(0, tk.END)
 
         button_frame = ttk.Frame(frame)
         button_frame.grid(row=2, column=0)
@@ -1682,9 +1694,11 @@ class AskStringDialog(tk.Toplevel):
         return proposed.isdigit() or proposed == ""
 
 
-def askstring(parent: tk.Widget | tk.Toplevel, title: str, prompt: str) -> str | None:
+def askstring(
+    parent: tk.Widget | tk.Toplevel, title: str, prompt: str, default: str = ""
+) -> str | None:
     """Show dialog to get string from user."""
-    dialog = AskStringDialog(parent, title, prompt)
+    dialog = AskStringDialog(parent, title, prompt, default=default)
     return dialog.result
 
 
