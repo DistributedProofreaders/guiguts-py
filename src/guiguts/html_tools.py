@@ -1130,14 +1130,11 @@ class HTMLValidator:
 
         self.show_messages(messages)
 
-
     def runlocal(self) -> None:
         """Do the check locally with vnu and add messages to the dialog."""
         self.dialog.rerun_command = self.runlocal
         self.dialog.reset()
         self.dialog.update_count_label(working=True)
-
-        current_fn = the_file().filename
 
         def report_exception(message: str, exc: Exception | str) -> None:
             """Report exception to user and suggest manual validation.
@@ -1151,6 +1148,14 @@ class HTMLValidator:
             logger.error(f"{message}\nTry using online HTML Validator.\nError details:\n{exc}")
             self.dialog.display_entries()
 
+        current_fn = the_file().filename
+        if not current_fn or not current_fn.endswith(".html"):
+            report_exception(
+                "No open HTML file.",
+                "Expected a filename ending in .html",
+            )
+            return
+            
         try:
             req = subprocess.run(
                 ["vnu", "--stdout", "--format", "json", current_fn],
@@ -1159,7 +1164,7 @@ class HTMLValidator:
                 env=os.environ
             )
         except FileNotFoundError as exc:
-            report_exception(f"To install vnu locally see <https://github.com/validator/validator>.", exc)
+            report_exception("To install vnu locally see <https://github.com/validator/validator>.", exc)
             return
  
         # Even if there are no errors, there should still be a messages list
@@ -1167,7 +1172,7 @@ class HTMLValidator:
             messages = json.loads(req.stdout)["messages"]
         except KeyError:
             report_exception(
-                f"Invalid data returned from vnu.", 'No "messages" key'
+                "Invalid data returned from vnu.", 'No "messages" key'
             )
             return
 
