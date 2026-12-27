@@ -1356,12 +1356,12 @@ class Guiguts:
         html_menu.add_button("~Unmatched HTML Tags", unmatched_html_markup)
         html_menu.add_button("HTML Lin~k Checker", lambda: HTMLLinkChecker().run())
         html_menu.add_button("~PPhtml", lambda: PPhtmlChecker().run())
-        html_menu.add_button("HTML5~/CSS Validator (local)", lambda: HTMLValidator().runlocal())
         html_menu.add_button("HTML5 ~Validator (online)", lambda: HTMLValidator().run())
         html_menu.add_button("~CSS Validator (online)", lambda: CSSValidator().run())
+        html_menu.add_button("HTML5~/CSS Validator (local installation)", lambda: HTMLValidator().runlocal())
         html_menu.add_separator()
-        html_menu.add_button("~Ebookmaker (local installation)...", EbookmakerChecker)
         html_menu.add_button("Ebookmaker (online using ~API)...", EbookmakerCheckerAPI)
+        html_menu.add_button("~Ebookmaker (local installation)...", EbookmakerChecker)
 
     def init_view_menu(self) -> None:
         """Create the View menu."""
