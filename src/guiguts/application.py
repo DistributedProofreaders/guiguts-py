@@ -152,6 +152,7 @@ from guiguts.utilities import (
 from guiguts.widgets import (
     GLOBAL_FONT_NAME,
     ToplevelDialog,
+    focus_next_window,
     themed_style,
 )
 from guiguts.word_frequency import (
@@ -1473,8 +1474,15 @@ class Guiguts:
         Currently only does anything on Macs
         """
         if is_mac():
-            # Window menu
-            Menu(menubar(), "Window", name="window")
+            # Window menu. The shortcuts being in a menu stops macOS from doing
+            # its own window cycling, which skips pinned dialogs.
+            window_menu = Menu(menubar(), "Window", name="window")
+            window_menu.add_button("Next Window", focus_next_window, "Cmd+quoteleft")
+            window_menu.add_button(
+                "Previous Window",
+                lambda: focus_next_window(reverse=True),
+                "Cmd+asciitilde",
+            )
 
     def recreate_menus(self) -> None:
         """Remove the contents of all the top-level menus and re-create them from the metadata.

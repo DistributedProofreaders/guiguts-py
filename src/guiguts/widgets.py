@@ -1187,6 +1187,68 @@ def grab_focus(
         focus_widget.focus_set()
 
 
+def _cyclable_windows() -> list[str]:
+    """Return Tk paths of windows user can cycle through: main window first,
+    then the others, pinned or not, in a fixed order (i.e. not stacking order).
+    Minimized windows are not included.
+
+    Tk paths are used because a floated image viewer is a toplevel window to Tk,
+    but tkinter still considers it to be a frame.
+    """
+    tk_call = root().tk.call
+    child_order = {name: idx for idx, name in enumerate(root().children)}
+
+    def sort_key(path: str) -> tuple[int, str]:
+        return child_order.get(path.split(".")[1], -1), path
+
+    windows = [
+        path
+        for path in map(str, root().tk.splitlist(tk_call("wm", "stackorder", ".")))
+        # Exclude tooltips, etc.
+        if not root().tk.getboolean(tk_call("wm", "overrideredirect", path))
+    ]
+    return sorted(windows, key=sort_key)
+
+
+def focus_next_window(reverse: bool = False) -> None:
+    """Move focus to the app's next window, including pinned dialogs.
+
+    Pinning only affects stacking: pinned dialogs stay above the main window.
+
+    Args:
+        reverse: True to move to previous window instead.
+
+    """
+    tk_call = root().tk.call
+    if tk_call("grab", "current"):
+        return  # Modal dialog must keep focus
+    windows = _cyclable_windows()
+    if not windows:
+        return
+    focus = tk_call("focus")
+    current = str(tk_call("winfo", "toplevel", focus)) if focus else ""
+    if current in windows:
+        step = -1 if reverse else 1
+        new_window = windows[(windows.index(current) + step) % len(windows)]
+    else:
+        new_window = windows[0]
+
+    def activate() -> None:
+        if not tk_call("winfo", "exists", new_window):
+            return
+        tk_call("raise", new_window)
+        # Return to the widget that last had focus in the window
+        tk_call("focus", "-force", tk_call("focus", "-lastfor", new_window))
+
+    if current and tk_call("winfo", "class", current) not in ("Toplevel", "Tk"):
+        # A floated image viewer is really a frame, so can't have the app's menus.
+        # Without the menu shortcut, macOS also does its own window cycling, so
+        # wait for that to finish, then override it.
+        root().after(50, activate)
+    else:
+        activate()
+
+
 def mouse_bind(
     widget: tk.Widget | tk.Toplevel, event: str, callback: Callable[[tk.Event], object]
 ) -> None:

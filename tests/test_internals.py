@@ -2,8 +2,11 @@
 
 from tkinter import ttk
 
+import pytest
+
 from guiguts.application import Guiguts
 from guiguts.file import File
+from guiguts.misc_dialogs import CommandPaletteDialog
 from guiguts.preferences import PrefKey, preferences
 from guiguts.root import root
 from guiguts.utilities import (
@@ -14,7 +17,7 @@ from guiguts.utilities import (
     process_accel,
     process_label,
 )
-from guiguts.widgets import ToolTip
+from guiguts.widgets import ToolTip, focus_next_window
 
 
 def test_which_os(guiguts_app: Guiguts) -> None:
@@ -92,3 +95,29 @@ def test_tooltip(guiguts_app: Guiguts) -> None:  # pylint: disable=unused-argume
     for sequence in ("<Enter>", "<Leave>", "<ButtonRelease>"):
         assert not widget.bind(sequence).strip()
     widget.destroy()
+
+
+@pytest.mark.skipif(not is_mac(), reason="Window cycling shortcuts are macOS only")
+def test_focus_next_window_pinned(guiguts_app: Guiguts) -> None:
+    """Test that window cycling includes a pinned dialog, in both directions."""
+    dialog = CommandPaletteDialog.show_dialog()
+    try:
+        if not dialog.is_pinned():
+            dialog.toggle_pin()
+        for reverse in (False, True):
+            root().focus_force()
+            root().update()
+            visited = set()
+            # Other windows may be open, so go far enough to visit them all
+            for _ in range(10):
+                focus_next_window(reverse=reverse)
+                root().update()
+                focus = root().tk.call("focus")
+                visited.add(str(root().tk.call("winfo", "toplevel", focus)))
+            assert {".", str(dialog)} <= visited
+            assert dialog.is_pinned()
+            assert str(root().tk.call("wm", "transient", dialog)) == "."
+    finally:
+        if dialog.is_pinned():
+            dialog.toggle_pin()
+        dialog.destroy()
