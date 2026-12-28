@@ -1144,7 +1144,7 @@ class HTMLValidator:
         self.dialog.reset()
         self.dialog.update_count_label(working=True)
 
-        def report_exception(message: str, exc: Exception | str) -> None:
+        def report_exception(message: str, exc: Exception | str | None) -> None:
             """Report exception to user and suggest manual validation.
             Also call `display_entries to clear "busy" message.
 
@@ -1153,7 +1153,9 @@ class HTMLValidator:
                 exc: Exception that was thrown, or a string describing the problem
 
             """
-            logger.error(f"{message}\nTry using online HTML Validator.\nError details:\n{exc}")
+            logger.error(
+                f"{message}\nTry using online HTML Validator.\nError details:\n{exc}"
+            )
             self.dialog.display_entries()
 
         current_fn = the_file().filename
@@ -1163,30 +1165,39 @@ class HTMLValidator:
                 "Expected a filename ending in .html",
             )
             return
-            
+
+        vnu_path = shutil.which("vnu")
+        if not vnu_path:
+            report_exception(
+                "To install vnu locally see <https://github.com/validator/validator>.",
+                None,
+            )
+            return
         try:
-            req = subprocess.run(
-                ["vnu", "--stdout", "--format", "json", current_fn],
+            req = subprocess.run(  # noqa: S603
+                [vnu_path, "--stdout", "--format", "json", current_fn],
+                check=False,
                 capture_output=True,
                 text=True,
-                env=os.environ
+                env=os.environ,
             )
         except FileNotFoundError as exc:
-            report_exception("To install vnu locally see <https://github.com/validator/validator>.", exc)
+            report_exception(
+                "To install vnu locally see <https://github.com/validator/validator>.",
+                exc,
+            )
             return
- 
+
         # Even if there are no errors, there should still be a messages list
         try:
             messages = json.loads(req.stdout)["messages"]
         except KeyError:
-            report_exception(
-                "Invalid data returned from vnu.", 'No "messages" key'
-            )
+            report_exception("Invalid data returned from vnu.", 'No "messages" key')
             return
 
         self.show_messages(messages)
-        
-    def show_messages(self, messages) -> None:
+
+    def show_messages(self, messages: list[dict[str, Any]]) -> None:
         """Add a line to the checker dialog for each message."""
         for message in messages:
             try:
@@ -1230,6 +1241,7 @@ class HTMLValidator:
         if not messages:
             self.dialog.add_entry("No errors reported by validator")
         self.dialog.display_entries()
+
 
 class CSSValidatorDialog(CheckerDialog):
     """Dialog to show CSS validation results.
