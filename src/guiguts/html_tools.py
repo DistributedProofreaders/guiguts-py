@@ -6,6 +6,7 @@ import io
 import json
 import logging
 import os
+import platform
 import shutil
 import subprocess
 import threading
@@ -1166,7 +1167,10 @@ class HTMLValidator:
             )
             return
 
-        vnu_path = shutil.which("vnu")
+        if platform.system() == "Windows":
+            vnu_path = shutil.which("vnu.bat")
+        else:
+            vnu_path = shutil.which("vnu")
         if not vnu_path:
             report_exception(
                 "To install vnu locally see <https://github.com/validator/validator>.",
