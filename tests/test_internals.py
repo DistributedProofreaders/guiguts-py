@@ -1,5 +1,6 @@
 """Test functions."""
 
+import ctypes
 from tkinter import ttk
 
 import pytest
@@ -8,7 +9,8 @@ from guiguts.application import Guiguts
 from guiguts.file import File
 from guiguts.misc_dialogs import CommandPaletteDialog
 from guiguts.preferences import PrefKey, preferences
-from guiguts.root import root
+from guiguts.root import _ns_ordered_windows, _objc_send, root
+from guiguts.search import SearchDialog
 from guiguts.utilities import (
     _is_system,
     is_mac,
@@ -121,3 +123,47 @@ def test_focus_next_window_pinned(guiguts_app: Guiguts) -> None:
         if dialog.is_pinned():
             dialog.toggle_pin()
         dialog.destroy()
+
+
+@pytest.mark.skipif(not is_mac(), reason="Window cycling shortcuts are macOS only")
+def test_focus_next_window_raises_pinned(guiguts_app: Guiguts) -> None:
+    """Test that moving to a pinned dialog raises it above other pinned dialogs."""
+
+    def mac_window_titles() -> list[str]:
+        """Return titles of windows in macOS stacking order, front to back."""
+        titles = []
+        for ns_window in _ns_ordered_windows():
+            ns_title = _objc_send(ctypes.c_void_p, ns_window, "title")
+            titles.append(_objc_send(ctypes.c_char_p, ns_title, "UTF8String").decode())
+        return titles
+
+    dialogs = [CommandPaletteDialog.show_dialog(), SearchDialog.show_dialog()]
+    try:
+        for dialog in dialogs:
+            if not dialog.is_pinned():
+                dialog.toggle_pin()
+        for reverse in (False, True):
+            root().focus_force()
+            root().update()
+            visited = set()
+            # Other windows may be open, so go far enough to visit them all
+            for _ in range(10):
+                focus_next_window(reverse=reverse)
+                root().update()
+                focus = root().tk.call("focus")
+                current = str(root().tk.call("winfo", "toplevel", focus))
+                titles = mac_window_titles()
+                positions = {str(dlg): titles.index(dlg.title()) for dlg in dialogs}
+                if current in positions:
+                    visited.add(current)
+                    assert positions[current] == min(positions.values())
+                for dialog in dialogs:
+                    assert dialog.is_pinned()
+                    assert str(root().tk.call("wm", "transient", dialog)) == "."
+                    assert positions[str(dialog)] < titles.index(root().title())
+            assert visited == {str(dialog) for dialog in dialogs}
+    finally:
+        for dialog in dialogs:
+            if dialog.is_pinned():
+                dialog.toggle_pin()
+            dialog.destroy()

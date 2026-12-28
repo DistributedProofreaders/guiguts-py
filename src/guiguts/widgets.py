@@ -1236,6 +1236,11 @@ def focus_next_window(reverse: bool = False) -> None:
     def activate() -> None:
         if not tk_call("winfo", "exists", new_window):
             return
+        # macOS won't raise a pinned dialog above other pinned dialogs, but
+        # the most recently pinned is on top, so re-pin it.
+        if master := tk_call("wm", "transient", new_window):
+            tk_call("wm", "transient", new_window, "")
+            tk_call("wm", "transient", new_window, master)
         tk_call("raise", new_window)
         # Return to the widget that last had focus in the window
         tk_call("focus", "-force", tk_call("focus", "-lastfor", new_window))
