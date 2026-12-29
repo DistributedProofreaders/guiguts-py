@@ -130,6 +130,8 @@ class ToplevelDialog(tk.Toplevel):
         # Keep a track of which dialog had focus last for help purposes
         self.bind("<FocusIn>", lambda _: self.got_focus())
 
+        bind_focus_next_window(self)
+
         grab_focus(self)
         self.after_idle(self.lift)
 
@@ -1210,7 +1212,7 @@ def _cyclable_windows() -> list[str]:
     return sorted(windows, key=sort_key)
 
 
-def focus_next_window(reverse: bool = False) -> None:
+def focus_next_window(reverse: bool = False) -> str:
     """Move focus to the app's next window, including pinned dialogs.
 
     Pinning only affects stacking: pinned dialogs stay above the main window.
@@ -1221,10 +1223,10 @@ def focus_next_window(reverse: bool = False) -> None:
     """
     tk_call = root().tk.call
     if tk_call("grab", "current"):
-        return  # Modal dialog must keep focus
+        return ""  # Modal dialog must keep focus
     windows = _cyclable_windows()
     if not windows:
-        return
+        return ""
     focus = tk_call("focus")
     current = str(tk_call("winfo", "toplevel", focus)) if focus else ""
     if current in windows:
@@ -1252,6 +1254,19 @@ def focus_next_window(reverse: bool = False) -> None:
         root().after(50, activate)
     else:
         activate()
+    return "break"
+
+
+def bind_focus_next_window(widget: tk.Widget | tk.Toplevel) -> None:
+    """Bind `focus_next_window` to appropriate keys for platform."""
+    if is_mac():
+        return
+    widget.bind("<Control-Tab>", lambda _: focus_next_window())
+    widget.bind("<Shift-Control-Tab>", lambda _: focus_next_window(reverse=True))
+    # Rather than check is_x11, just try it. Then if in future a system
+    # is X11 but uses Shift-Tab instead of ISO_Left_Tab, it'll work
+    with contextlib.suppress(tk.TclError):
+        widget.bind("<Control-ISO_Left_Tab>", lambda _: focus_next_window(reverse=True))
 
 
 def mouse_bind(
