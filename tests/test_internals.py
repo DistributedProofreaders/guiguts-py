@@ -99,7 +99,7 @@ def test_tooltip(guiguts_app: Guiguts) -> None:  # pylint: disable=unused-argume
     widget.destroy()
 
 
-@pytest.mark.skipif(not is_mac(), reason="Window cycling shortcuts are macOS only")
+@pytest.mark.skipif(not is_mac(), reason="Uses NSWindows - macOS only")
 def test_focus_next_window_pinned(guiguts_app: Guiguts) -> None:
     """Test that window cycling includes a pinned dialog, in both directions."""
     dialog = CommandPaletteDialog.show_dialog()
@@ -114,18 +114,19 @@ def test_focus_next_window_pinned(guiguts_app: Guiguts) -> None:
             for _ in range(10):
                 focus_next_window(reverse=reverse)
                 root().update()
-                focus = root().tk.call("focus")
-                visited.add(str(root().tk.call("winfo", "toplevel", focus)))
+                focus = root().focus_get()
+                assert focus is not None
+                visited.add(str(focus.winfo_toplevel()))
             assert {".", str(dialog)} <= visited
             assert dialog.is_pinned()
-            assert str(root().tk.call("wm", "transient", dialog)) == "."
+            assert str(dialog.transient()) == "."
     finally:
         if dialog.is_pinned():
             dialog.toggle_pin()
         dialog.destroy()
 
 
-@pytest.mark.skipif(not is_mac(), reason="Window cycling shortcuts are macOS only")
+@pytest.mark.skipif(not is_mac(), reason="Uses NSWindows - macOS only")
 def test_focus_next_window_raises_pinned(guiguts_app: Guiguts) -> None:
     """Test that moving to a pinned dialog raises it above other pinned dialogs."""
 
@@ -150,8 +151,9 @@ def test_focus_next_window_raises_pinned(guiguts_app: Guiguts) -> None:
             for _ in range(10):
                 focus_next_window(reverse=reverse)
                 root().update()
-                focus = root().tk.call("focus")
-                current = str(root().tk.call("winfo", "toplevel", focus))
+                focus = root().focus_get()
+                assert focus is not None
+                current = str(focus.winfo_toplevel())
                 titles = mac_window_titles()
                 positions = {str(dlg): titles.index(dlg.title()) for dlg in dialogs}
                 if current in positions:
@@ -159,7 +161,7 @@ def test_focus_next_window_raises_pinned(guiguts_app: Guiguts) -> None:
                     assert positions[current] == min(positions.values())
                 for dialog in dialogs:
                     assert dialog.is_pinned()
-                    assert str(root().tk.call("wm", "transient", dialog)) == "."
+                    assert str(root().transient(dialog)) == "."
                     assert positions[str(dialog)] < titles.index(root().title())
             assert visited == {str(dialog) for dialog in dialogs}
     finally:

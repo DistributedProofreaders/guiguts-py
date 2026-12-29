@@ -203,9 +203,7 @@ class ToplevelDialog(tk.Toplevel):
             self.transient(root())
             self.title(f"{self.base_title} 📌")
         else:
-            # Can't use `self.transient(None)` (old approach) since tkinter truncates
-            # the Tcl command at `None`, turning it into a query rather than an unset.
-            self.tk.call("wm", "transient", str(self), "")
+            self.transient("")  # ty: ignore[no-matching-overload]
             self.title(self.base_title)
             # Unpinning can drop dialog behind main window, so raise it. Dropping behind
             # the main window looks the same to the user as if the window closed; this
@@ -1197,7 +1195,6 @@ def _cyclable_windows() -> list[str]:
     Tk paths are used because a floated image viewer is a toplevel window to Tk,
     but tkinter still considers it to be a frame.
     """
-    tk_call = root().tk.call
     child_order = {name: idx for idx, name in enumerate(root().children)}
 
     def sort_key(path: str) -> tuple[int, str]:
@@ -1205,9 +1202,11 @@ def _cyclable_windows() -> list[str]:
 
     windows = [
         path
-        for path in map(str, root().tk.splitlist(tk_call("wm", "stackorder", ".")))
+        for path in map(
+            str, root().tk.splitlist(root().tk.call("wm", "stackorder", "."))
+        )
         # Exclude tooltips, etc.
-        if not root().tk.getboolean(tk_call("wm", "overrideredirect", path))
+        if not root().nametowidget(path).overrideredirect()
     ]
     return sorted(windows, key=sort_key)
 
@@ -1221,33 +1220,35 @@ def focus_next_window(reverse: bool = False) -> str:
         reverse: True to move to previous window instead.
 
     """
-    tk_call = root().tk.call
-    if tk_call("grab", "current"):
+    if root().grab_current():
         return ""  # Modal dialog must keep focus
     windows = _cyclable_windows()
     if not windows:
         return ""
-    focus = tk_call("focus")
-    current = str(tk_call("winfo", "toplevel", focus)) if focus else ""
+    focus = root().focus_get()
+    current = str(focus.winfo_toplevel()) if focus else ""
+    new_window: tk.Toplevel
     if current in windows:
         step = -1 if reverse else 1
-        new_window = windows[(windows.index(current) + step) % len(windows)]
+        new_window = root().nametowidget(
+            windows[(windows.index(current) + step) % len(windows)]
+        )
     else:
-        new_window = windows[0]
+        new_window = root().nametowidget(windows[0])
 
     def activate() -> None:
-        if not tk_call("winfo", "exists", new_window):
+        if not new_window.winfo_exists():
             return
-        # macOS won't raise a pinned dialog above other pinned dialogs, but
+        # Won't raise a pinned dialog above other pinned dialogs, but
         # the most recently pinned is on top, so re-pin it.
-        if master := tk_call("wm", "transient", new_window):
-            tk_call("wm", "transient", new_window, "")
-            tk_call("wm", "transient", new_window, master)
-        tk_call("raise", new_window)
+        if master := new_window.transient():
+            new_window.transient("")
+            new_window.transient(master)
+        new_window.lift()
         # Return to the widget that last had focus in the window
-        tk_call("focus", "-force", tk_call("focus", "-lastfor", new_window))
+        new_window.focus_lastfor().focus_force()
 
-    if current and tk_call("winfo", "class", current) not in ("Toplevel", "Tk"):
+    if current and root().nametowidget(current).winfo_class() not in ("Toplevel", "Tk"):
         # A floated image viewer is really a frame, so can't have the app's menus.
         # Without the menu shortcut, macOS also does its own window cycling, so
         # wait for that to finish, then override it.
