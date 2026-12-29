@@ -1194,7 +1194,7 @@ class HTMLValidator:
                 capture_output=True,
                 text=True,
                 env=os.environ,
-            ) # type: ignore
+            )  # type: ignore
         except FileNotFoundError:
             messagebox.showinfo(
                 title="Install vnu",
