@@ -9,7 +9,7 @@ from enum import StrEnum, auto
 from functools import cache
 from tkinter import ttk
 from types import TracebackType
-from typing import Any
+from typing import Any, cast
 
 from ttkthemes import ThemedTk
 
@@ -325,9 +325,10 @@ def _set_ns_window_fullscreen_none(window: tk.Misc) -> None:
     """
     if not window.winfo_exists() or window.winfo_toplevel() != window:
         return  # E.g. image viewer frame when docked
+    # Now we know it's a top-level window, cast it as such
+    window = cast(tk.Toplevel, window)
     full_screen_primary = 1 << 7  # NSWindowCollectionBehaviorFullScreenPrimary
     full_screen_none = 1 << 9  # NSWindowCollectionBehaviorFullScreenNone
-    assert isinstance(window, tk.Toplevel)
     title = window.title()
     try:
         # Tk doesn't expose the NSWindow, so temporarily give the window a unique
