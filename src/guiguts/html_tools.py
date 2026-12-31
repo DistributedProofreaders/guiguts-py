@@ -3,8 +3,10 @@
 import contextlib
 import gzip
 import io
+import json
 import logging
 import os
+import platform
 import shutil
 import subprocess
 import threading
@@ -17,7 +19,7 @@ from enum import StrEnum
 from html.parser import HTMLParser
 from importlib.metadata import version
 from pathlib import Path
-from tkinter import ttk
+from tkinter import messagebox, ttk
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
@@ -1095,6 +1097,10 @@ class HTMLValidator:
             logger.error(f"{message}\nValidate manually online.\nError details:\n{exc}")
             self.dialog.display_entries()
 
+        if not file_check(self.dialog):
+            self.dialog.update_count_label(working=False)
+            return
+
         try:
             req = requests.post(
                 validator_url,
@@ -1129,13 +1135,86 @@ class HTMLValidator:
         # Even if there are no errors, there should still be a messages list
         try:
             messages = req.json()["messages"]
+        except requests.exceptions.JSONDecodeError:
+            report_exception(
+                f"Invalid data returned from {validator_url}.",
+                "Invalid or missing JSON",
+            )
+            return
         except KeyError:
             report_exception(
                 f"Invalid data returned from {validator_url}.", 'No "messages" key'
             )
             return
 
-        # Add a line to the checker dialog for each message
+        self.show_messages(messages)
+
+    def runlocal(self) -> None:
+        """Do the check locally with vnu and add messages to the dialog."""
+        self.dialog.rerun_command = self.runlocal
+        self.dialog.reset()
+        self.dialog.update_count_label(working=True)
+
+        def report_exception(message: str, exc: Exception | str | None) -> None:
+            """Report exception to user and suggest manual validation.
+            Also call `display_entries to clear "busy" message.
+
+            Args:
+                message: Initial part of message to user.
+                exc: Exception that was thrown, or a string describing the problem
+
+            """
+            logger.error(
+                f"{message}\nTry using online HTML Validator.\nError details:\n{exc}"
+            )
+            self.dialog.display_entries()
+
+        if not file_check(self.dialog):
+            self.dialog.update_count_label(working=False)
+            return
+
+        # Locate and run vnu
+        if platform.system() == "Windows":
+            vnu_path = shutil.which("vnu.bat")
+            cmd = ["cmd.exe", "/c", vnu_path]
+        else:
+            vnu_path = shutil.which("vnu")
+            cmd = [vnu_path]
+        if not vnu_path:
+            messagebox.showinfo(
+                title="Install vnu",
+                message="This function requires local installation of vnu. See <https://github.com/validator/validator>.",
+            )
+            self.dialog.update_count_label(working=False)
+            return
+        try:
+            req = subprocess.run(  # noqa: S603
+                [*cmd, "--stdout", "--format", "json", the_file().filename],
+                check=False,
+                capture_output=True,
+                text=True,
+                env=os.environ,
+            )  # type: ignore
+        except FileNotFoundError:
+            messagebox.showinfo(
+                title="Install vnu",
+                message="This function requires local installation of vnu. See <https://github.com/validator/validator>.",
+            )
+            self.dialog.update_count_label(working=False)
+            return
+
+        # Even if there are no errors, there should still be a messages list
+        try:
+            messages = json.loads(req.stdout)["messages"]
+        except KeyError:
+            report_exception("Invalid data returned from vnu.", 'No "messages" key')
+            self.dialog.update_count_label(working=False)
+            return
+
+        self.show_messages(messages)
+
+    def show_messages(self, messages: list[dict[str, Any]]) -> None:
+        """Add a line to the checker dialog for each message."""
         for message in messages:
             try:
                 end = IndexRowCol(int(message["lastLine"]), int(message["lastColumn"]))
@@ -3092,6 +3171,36 @@ class HTMLLinksDialog(ToplevelDialog):
         sel_text = make_anchor_id(maintext().selected_text())
         maintext().insert(sel_ranges[0].start.index(), f'<a id="{sel_text}"></a>')
         maintext().set_insert_index(sel_ranges[0].start, focus=False)
+
+
+def file_check(dialog: CheckerDialog) -> bool:
+    """Check that there's an HTML file open and it's saved."""
+    current_fn = the_file().filename
+    # Ensure there's an open html file
+    if not current_fn or not current_fn.endswith(".html"):
+        messagebox.showinfo(
+            title="No Open HTML File",
+            message="To use this function, open an HTML file.",
+        )
+        return False
+    # If the file is modified, allow user to save first
+    if maintext().is_modified():
+        save = messagebox.askyesnocancel(
+            title="Save document?",
+            message="Save changes to document first?",
+            detail="Validator will not check any unsaved changes.",
+            icon=messagebox.WARNING,
+        )
+        # If Cancel from messagebox, return & do nothing
+        # If No from messagebox, continue to run tool without saving file
+        # If Yes from messagebox, save file before running tool
+        # if Cancel from save-as dialog (probably can't happen since we have a filename), return & do nothing
+        if save is None or (save and not the_file().save_file()):
+            Busy.unbusy()
+            dialog.lift()
+            return False
+        dialog.lift()
+    return True
 
 
 def latex_svg_convert() -> None:
