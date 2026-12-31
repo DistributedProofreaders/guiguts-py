@@ -1318,7 +1318,8 @@ class CSSValidator:
 
             """
             logger.error(f"{message}\nValidate manually online.\nError details:\n{exc}")
-            self.dialog.display_entries()
+            self.dialog.display_entries(complete_msg=False)
+            self.dialog.lift()
 
         # Send the text for validation & get SOAP1.2/XML response
         validator_url = "https://jigsaw.w3.org/css-validator/validator"
@@ -1420,8 +1421,14 @@ class CSSValidator:
                         self.dialog.add_entry(message, location)
 
         xml_handler = XMLHandler(self.dialog)
-        xml.sax.parseString(response.text, xml_handler)  # noqa: S317 - trust XML from CSS validator
-
+        try:
+            xml.sax.parseString(response.text, xml_handler)  # noqa: S317 - trust XML from CSS validator
+        except xml.sax.SAXParseException:
+            report_exception(
+                f"Invalid data returned from {validator_url}.",
+                "Invalid or missing SOAP1.2/XML",
+            )
+            return
         self.dialog.display_entries()
 
 
