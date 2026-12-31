@@ -1097,7 +1097,7 @@ class HTMLValidator:
             logger.error(f"{message}\nValidate manually online.\nError details:\n{exc}")
             self.dialog.display_entries()
 
-        if not file_check():
+        if not file_check(self.dialog):
             self.dialog.update_count_label(working=False)
             return
 
@@ -1169,7 +1169,7 @@ class HTMLValidator:
             )
             self.dialog.display_entries()
 
-        if not file_check():
+        if not file_check(self.dialog):
             self.dialog.update_count_label(working=False)
             return
 
@@ -3173,7 +3173,7 @@ class HTMLLinksDialog(ToplevelDialog):
         maintext().set_insert_index(sel_ranges[0].start, focus=False)
 
 
-def file_check() -> bool:
+def file_check(dialog: CheckerDialog) -> bool:
     """Check that there's an HTML file open and it's saved."""
     current_fn = the_file().filename
     # Ensure there's an open html file
@@ -3196,10 +3196,10 @@ def file_check() -> bool:
         # If Yes from messagebox, save file before running tool
         # if Cancel from save-as dialog (probably can't happen since we have a filename), return & do nothing
         if save is None or (save and not the_file().save_file()):
-            # Busy.unbusy()
-            # self.dialog.lift()
+            Busy.unbusy()
+            dialog.lift()
             return False
-        # self.dialog.lift()
+        dialog.lift()
     return True
 
 
