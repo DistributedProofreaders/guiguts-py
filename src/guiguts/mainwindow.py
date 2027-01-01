@@ -46,6 +46,7 @@ from guiguts.widgets import (
     ToolTip,
     ToplevelDialog,
     TreeviewList,
+    bind_focus_next_window,
     bind_shift_tab,
     focus_next_widget,
     focus_prev_widget,
@@ -650,6 +651,21 @@ class MainImage(tk.Frame):
 
         maintext().peer.bind("<Tab>", focus_next_widget)
         bind_shift_tab(maintext().peer, peer_reverse_tab)
+
+        for wgt in (
+            self.prev_img_button,
+            self.next_img_button,
+            self.browse_btn,
+            self.zoom_in_btn,
+            self.zoom_out_btn,
+            self.rotate_btn,
+            self.ftw_btn,
+            self.fth_btn,
+            self.invert_btn,
+            self.dock_btn,
+            self.close_btn,
+        ):
+            bind_focus_next_window(wgt)
 
         self.hbar = ttk.Scrollbar(top_frame, orient=tk.HORIZONTAL)
         self.hbar.grid(row=3, column=0, sticky="EW")
@@ -1274,6 +1290,7 @@ class StatusBar(ttk.Frame):
 
         """
         self.fields[key] = ttk.Button(self, **kwargs)
+        bind_focus_next_window(self.fields[key])
         self.callbacks[key] = update
         self.fields[key].grid(column=len(self.fields), row=0)
         if tooltip:
@@ -1565,6 +1582,7 @@ class MainWindow:
 
             if col >= 0:
                 self.tool_btns[name] = ttk.Button(toolbar_frame)
+                bind_focus_next_window(self.tool_btns[name])
                 if themed_style().is_dark_theme():
                     self.tool_btns[name].config(image=photo_dark)
                 else:

@@ -9,7 +9,7 @@ from enum import StrEnum, auto
 from functools import cache
 from tkinter import ttk
 from types import TracebackType
-from typing import Any
+from typing import Any, cast
 
 from ttkthemes import ThemedTk
 
@@ -323,18 +323,18 @@ def _set_ns_window_fullscreen_none(window: tk.Misc) -> None:
     Tk gives no control over this, so the NSWindow's collectionBehavior is
     changed via the Objective-C runtime. Any failure is logged and ignored.
     """
-    if not window.winfo_exists() or window.tk.call("winfo", "toplevel", window) != str(
-        window
-    ):
+    if not window.winfo_exists() or window.winfo_toplevel() != window:
         return  # E.g. image viewer frame when docked
+    # Now we know it's a top-level window, cast it as such
+    window = cast(tk.Toplevel, window)
     full_screen_primary = 1 << 7  # NSWindowCollectionBehaviorFullScreenPrimary
     full_screen_none = 1 << 9  # NSWindowCollectionBehaviorFullScreenNone
-    title = window.tk.call("wm", "title", window)
+    title = window.title()
     try:
         # Tk doesn't expose the NSWindow, so temporarily give the window a unique
         # title, and find the NSWindow with that title.
         unique_title = f"guiguts-fullscreen-none-{id(window)}"
-        window.tk.call("wm", "title", window, unique_title)
+        window.title(unique_title)
         window.update_idletasks()
         app = _ns_app()
         ns_windows = _objc_send(ctypes.c_void_p, app, "windows")
@@ -353,7 +353,7 @@ def _set_ns_window_fullscreen_none(window: tk.Misc) -> None:
     except Exception as exc:
         logger.debug(f"Unable to disable macOS native fullscreen: {exc}")
     finally:
-        window.tk.call("wm", "title", window, title)
+        window.title(title)
 
 
 def root() -> Root:

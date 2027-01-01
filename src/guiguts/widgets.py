@@ -130,6 +130,8 @@ class ToplevelDialog(tk.Toplevel):
         # Keep a track of which dialog had focus last for help purposes
         self.bind("<FocusIn>", lambda _: self.got_focus())
 
+        bind_focus_next_window(self)
+
         grab_focus(self)
         self.after_idle(self.lift)
 
@@ -201,9 +203,7 @@ class ToplevelDialog(tk.Toplevel):
             self.transient(root())
             self.title(f"{self.base_title} 📌")
         else:
-            # Can't use `self.transient(None)` (old approach) since tkinter truncates
-            # the Tcl command at `None`, turning it into a query rather than an unset.
-            self.tk.call("wm", "transient", str(self), "")
+            self.transient("")  # ty: ignore[no-matching-overload]
             self.title(self.base_title)
             # Unpinning can drop dialog behind main window, so raise it. Dropping behind
             # the main window looks the same to the user as if the window closed; this
@@ -1185,6 +1185,88 @@ def grab_focus(
     toplevel.focus_force()
     if focus_widget is not None:
         focus_widget.focus_set()
+
+
+def _cyclable_windows() -> list[str]:
+    """Return Tk paths of windows user can cycle through: main window first,
+    then the others, pinned or not, in a fixed order (i.e. not stacking order).
+    Minimized windows are not included.
+
+    Tk paths are used because a floated image viewer is a toplevel window to Tk,
+    but tkinter still considers it to be a frame.
+    """
+    child_order = {name: idx for idx, name in enumerate(root().children)}
+
+    def sort_key(path: str) -> tuple[int, str]:
+        return child_order.get(path.split(".")[1], -1), path
+
+    windows = [
+        path
+        for path in map(
+            str, root().tk.splitlist(root().tk.call("wm", "stackorder", "."))
+        )
+        # Exclude tooltips, etc.
+        if not root().nametowidget(path).overrideredirect()
+    ]
+    return sorted(windows, key=sort_key)
+
+
+def focus_next_window(reverse: bool = False) -> str:
+    """Move focus to the app's next window, including pinned dialogs.
+
+    Pinning only affects stacking: pinned dialogs stay above the main window.
+
+    Args:
+        reverse: True to move to previous window instead.
+
+    """
+    if root().grab_current():
+        return ""  # Modal dialog must keep focus
+    windows = _cyclable_windows()
+    if not windows:
+        return ""
+    focus = root().focus_get()
+    current = str(focus.winfo_toplevel()) if focus else ""
+    new_window: tk.Toplevel
+    if current in windows:
+        step = -1 if reverse else 1
+        new_window = root().nametowidget(
+            windows[(windows.index(current) + step) % len(windows)]
+        )
+    else:
+        new_window = root().nametowidget(windows[0])
+
+    def activate() -> None:
+        if not new_window.winfo_exists():
+            return
+        # Won't raise a pinned dialog above other pinned dialogs, but
+        # the most recently pinned is on top, so re-pin it.
+        if master := new_window.transient():
+            new_window.transient("")
+            new_window.transient(master)
+        new_window.lift()
+        # Return to the widget that last had focus in the window
+        new_window.focus_lastfor().focus_force()
+
+    if current and root().nametowidget(current).winfo_class() not in ("Toplevel", "Tk"):
+        # A floated image viewer is really a frame, so can't have the app's menus.
+        # Without the menu shortcut, macOS also does its own window cycling, so
+        # wait for that to finish, then override it.
+        root().after(50, activate)
+    else:
+        activate()
+    return "break"
+
+
+def bind_focus_next_window(widget: tk.Widget | tk.Toplevel) -> None:
+    """Bind `focus_next_window` to appropriate keys for Windows.
+    Mac binding is done via menus in `init_os_menu`.
+    Linux uses standard OS behavior.
+    """
+    if not is_windows():
+        return
+    widget.bind("<Control-Tab>", lambda _: focus_next_window())
+    widget.bind("<Shift-Control-Tab>", lambda _: focus_next_window(reverse=True))
 
 
 def mouse_bind(

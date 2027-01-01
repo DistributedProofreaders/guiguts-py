@@ -27,6 +27,7 @@ from guiguts.utilities import (
 )
 from guiguts.widgets import (
     ToplevelDialog,
+    bind_focus_next_window,
     bind_mouse_wheel,
     bind_shift_tab,
     focus_next_widget,
@@ -1408,6 +1409,8 @@ class MainText(tk.Text):
         self.bind_event(
             f"<{modifier}-Right>", lambda _: "", force_break=False, bind_peer=True
         )
+        bind_focus_next_window(self)
+        bind_focus_next_window(self.peer)
 
         # get the current bind tags
         bindtags = list(self.bindtags())
@@ -5618,6 +5621,7 @@ class ScrolledReadOnlyText(tk.Text):
         # By default Tab is accepted by text widget, but we want it to move focus
         self.bind("<Tab>", focus_next_widget)
         bind_shift_tab(self, focus_prev_widget)
+        bind_focus_next_window(self)
 
         # Redirect attempts to undo & redo to main text window
         # Keystrokes match those in Undo/Redo menu buttons, with case handled manually here
