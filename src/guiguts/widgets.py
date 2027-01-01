@@ -1259,15 +1259,14 @@ def focus_next_window(reverse: bool = False) -> str:
 
 
 def bind_focus_next_window(widget: tk.Widget | tk.Toplevel) -> None:
-    """Bind `focus_next_window` to appropriate keys for platform."""
-    if is_mac():
+    """Bind `focus_next_window` to appropriate keys for Windows.
+    Mac binding is done via menus in `init_os_menu`.
+    Linux uses standard OS behavior.
+    """
+    if not is_windows():
         return
     widget.bind("<Control-Tab>", lambda _: focus_next_window())
     widget.bind("<Shift-Control-Tab>", lambda _: focus_next_window(reverse=True))
-    # Rather than check is_x11, just try it. Then if in future a system
-    # is X11 but uses Shift-Tab instead of ISO_Left_Tab, it'll work
-    with contextlib.suppress(tk.TclError):
-        widget.bind("<Control-ISO_Left_Tab>", lambda _: focus_next_window(reverse=True))
 
 
 def mouse_bind(
